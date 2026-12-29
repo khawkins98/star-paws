@@ -4,9 +4,9 @@ extends "res://puzzles/receiver/paint.gd"
 ## The scan always lights every destination together, including distractors.
 const LEGENDS := [
 	[["Echo Woods", "pine"], ["Echo Caves", "cave"], ["Moon Caves", "moon"]],
-	[["Echo Falls", "north"], ["Ice Caves", "east"], ["Echo Caves", "south"]],
-	[["Echo Caves", "shell"], ["Echo Bay", "nut"], ["Ice Caves", "leaf"]],
-	[["Echo Hill", "moon"], ["Echo Caves", "key"], ["Star Caves", "sun"]]
+	[["Ice Caves", "east"], ["Ice Falls", "south"], ["Echo Falls", "north"]],
+	[["Star Bay", "leaf"], ["Echo Caves", "nut"], ["Echo Bay", "shell"]],
+	[["Star Hill", "key"], ["Star Lake", "moon"], ["Echo Hill", "sun"]]
 ]
 const PINS := [Vector2(45, 43), Vector2(260, 113), Vector2(45, 183)]
 const LABEL_SIZE := 26

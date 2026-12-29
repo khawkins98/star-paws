@@ -10,9 +10,9 @@ const Printer := preload("res://puzzles/receiver/printer.gd")
 const Effects := preload("res://game/sound.gd").SOUNDS
 const MAP_KEYS := [
 	{"Echo Caves": "cave", "Echo Woods": "pine", "Moon Caves": "moon"},
-	{"Echo Falls": "north", "Ice Caves": "east", "Echo Caves": "south"},
-	{"Echo Caves": "shell", "Echo Bay": "nut", "Ice Caves": "leaf"},
-	{"Echo Hill": "moon", "Echo Caves": "key", "Star Caves": "sun"}
+	{"Echo Falls": "north", "Ice Caves": "east", "Ice Falls": "south"},
+	{"Echo Bay": "shell", "Echo Caves": "nut", "Star Bay": "leaf"},
+	{"Star Lake": "moon", "Star Hill": "key", "Echo Hill": "sun"}
 ]
 
 var shots := ""
@@ -65,6 +65,38 @@ func _map(chart: Chart, seed: int) -> void:
 		var width := UI.BOLD.get_string_size(pair[0], HORIZONTAL_ALIGNMENT_LEFT, -1, Chart.LABEL_SIZE).x
 		_check(width <= Chart.LABEL_WIDTH, "label " + str(pair[0]))
 	_check(actual == MAP_KEYS[seed], "map " + str(seed))
+	# A pupil who remembers the place from the demo must still need
+	# both pieces of the signal when the map changes on the handoff.
+	var card: Dictionary = items[61].variants[seed]
+	var quoted: String = card.text.get_slice("“", 1).get_slice("”", 0)
+	var clues := quoted.split(" ")
+	if seed == 2:
+		clues.append(card.text.get_slice("“", 2).get_slice("”", 0))
+	_check(clues.size() == 2, "the transmission contains two quoted clues")
+	if clues.size() != 2:
+		return
+	var matches := [0, 0]
+	var destinations: Array[String] = []
+	for name: String in actual:
+		var pass_count := 0
+		for i in 2:
+			var word := name.get_slice(" ", i)
+			var clue: String = clues[i]
+			_check(not clue.is_empty(), "clue printed in passage")
+			var part := clue.replace("…", "")
+			var ending := clue.begins_with("…") or (seed == 2 and i == 1)
+			if word.ends_with(part) if ending else word.begins_with(part):
+				matches[i] += 1
+				pass_count += 1
+		if pass_count == 2:
+			destinations.append(name)
+	_check(matches == [2, 2], "each clue leaves two possibilities")
+	_check(destinations.size() == 1, "unique map solution")
+	if destinations.size() == 1:
+		var place := destinations[0]
+		_check((seed == 0) == (place == "Echo Caves"), "demo location changes on fresh turns")
+		var choice: String = card.choices[0].to_lower().trim_prefix("a ").trim_prefix("the ")
+		_check(choice == (place.to_lower() if seed == 0 else actual[place]), "the key matches the map")
 
 
 func _mount(host: Node, pos: Vector2, id: int, seed: int, reduced: bool) -> Receiver:

@@ -19,7 +19,7 @@ const clues = {
     ['“The lamp'],
     ['little lights'],
   ],
-  61: [['“E… C…”.'], ['“…ho …ves”.'], ['“Echo”', '“ves”.'], ['“cho”', '“Cav”']],
+  61: [['“E… C…”.'], ['“…ce …lls”.'], ['“Echo”', '“ay”.'], ['“…ar', 'Hi…”.']],
   63: [['blue star,”'], ['two bells.”'], ['water trickles', 'stairs.”'], ['bird', 'both eyes shut.”']],
   64: [
     ['turns sideways', 'squeeze through.'],

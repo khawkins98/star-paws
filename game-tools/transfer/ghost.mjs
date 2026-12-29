@@ -116,18 +116,18 @@ export const ghost = {
   ],
   61: [
     choose(
-      'The call begins “Echo” and ends “ves”. On the map a shell marks Echo Caves, a nut marks Echo Bay and a leaf marks Ice Caves.',
-      'Which symbol marks the place in the call?',
+      'Pip needs a torch. The shop’s name starts with “Echo” and ends in “ay”. A shell marks Echo Bay, a nut marks Echo Caves and a leaf marks Star Bay.',
+      'Which symbol marks the shop?',
       ['A shell', 'A nut', 'A leaf'],
-      'Keep only the names starting with “Echo”. Now read the last three letters of each.',
-      'Echo Bay ends in “Bay”. Echo Caves fits both clues. Bit taps the shell and the map sings.',
+      'Keep only the names starting with “Echo”. Now read the last two letters of each.',
+      'Echo Caves ends in “es”. Echo Bay fits both clues. Bit taps the shell and orders a torch.',
     ),
     choose(
-      'Only “cho” and “Cav” survive. The moon labels Echo Hill. The key labels Echo Caves. The sun labels Star Caves.',
+      'To turn on the radio tower, find “…ar Hi…”. The moon labels Star Lake. The key labels Star Hill. The sun labels Echo Hill.',
       'Which map button fits both bits of the name?',
       ['The key', 'The moon', 'The sun'],
-      'Look for “cho” at the end of one word and “Cav” at the start of the next word.',
-      'Echo ends in “cho” and Caves starts with “Cav”. Pip presses the key. A route appears.',
+      'Check the last two letters of one word and the first two letters of the next.',
+      'Star ends in “ar” and Hill starts with “Hi”. Pip presses the key. The tower sends the route to Echo Caves.',
     ),
   ],
   62: [

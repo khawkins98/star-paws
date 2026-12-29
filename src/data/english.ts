@@ -147,11 +147,11 @@ const episodes: Episode[] = [
       why: 'Echo starts with E and Caves starts with C. Bit files Egg Castle under “Places to build later”.',
     },
     {
-      text: 'The screen shows “…ho …ves”. Pip checks the map. Echo Falls is north, Ice Caves is east and Echo Caves is south.',
+      text: 'To reach the caller we need fuel at “…ce …lls”. Echo Falls is north, Ice Caves is east and Ice Falls is south.',
       ask: 'Which direction matches both word endings?',
       choices: ['South', 'North', 'East'],
       hint: 'Look at the last two letters of the first word. Then check the last three letters of the second word.',
-      why: 'Echo ends in “ho” and Caves ends in “ves”. Echo Caves is south. Bit turns the map the right way up.',
+      why: 'Ice ends in “ce” and Falls ends in “lls”. Ice Falls is south. One fuel stop and we can fly to Echo Caves!',
     },
   ],
   [
