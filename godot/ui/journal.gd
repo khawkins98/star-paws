@@ -8,6 +8,7 @@ signal replay(cue: int)
 signal radio
 signal clubhouse(index: int)
 const UI := preload("res://ui/kit.gd")
+const Finder := preload("res://ui/finder.gd")
 const Diagram := preload("res://puzzles/model.tscn")
 const Passage := preload("res://puzzles/passage.gd")
 const Receiver := preload("res://puzzles/receiver/receiver.gd")
@@ -54,6 +55,10 @@ var episode := 0
 var scenes: Array[Dictionary] = []
 var slot := 0
 var activity := preload("res://ui/activity.gd").new()
+var finder: Finder
+var find_origin := ""
+var find_text := ""
+var find_page := 0
 
 
 func open(profile: Pilot, which: String, arg: int) -> void:
@@ -75,7 +80,7 @@ func open(profile: Pilot, which: String, arg: int) -> void:
 func _title(where: String, upper: String, heading: String) -> void:
 	section = where
 	UI.clear(content)
-	UI.button(content, Rect2(44, 40, 152, 69), "Back", back, "ArrowLeft", "dark", 29)
+	UI.button(content, Rect2(44, 40, 152, 69), "Back", back, "ArrowLeft", "dark", 29).name = "Back"
 	UI.label(content, Rect2(210, 24, 1180, 38), upper.to_upper(), 23, UI.MINT, UI.BOLD)
 	UI.label(content, Rect2(204, 58, 1192, 72), heading, 54, Color.WHITE, UI.TITLE)
 
@@ -91,8 +96,16 @@ func back() -> void:
 		"card":
 			if return_to == "log":
 				_log(cursor)
+			elif return_to == "find":
+				_find(true)
 			else:
 				_list(group_id, cursor)
+		"find":
+			if find_origin == "log":
+				_log(cursor)
+			else:
+				_shelves(subject)
+			UI.focus(content.get_node("Search"))
 		"list":
 			_shelves(subject)
 		"shelves":
@@ -136,6 +149,8 @@ func _pager(total: int, n: int, change: Callable, x: int = 602, y: int = 777) ->
 func _shelves(which: int) -> void:
 	subject = which
 	_title("shelves", "Grown-ups  •  Answer keys" if adult else "Quick play", "Choose a skill")
+	if adult:
+		_search_button()
 	for i in 2:
 		var tab := UI.button(
 			content,
@@ -182,8 +197,8 @@ func _shelves(which: int) -> void:
 		)
 		UI.label(
 			btn,
-			Rect2(96, 90, 322, 42),
-			"%d missions" % topic.ids.size(),
+			Rect2(96, 90, 295, 42),
+			("%d missions" % topic.ids.size()) + (" • Radio names" if 61 in topic.ids else ""),
 			26,
 			UI.PALE,
 			UI.BODY,
@@ -194,22 +209,35 @@ func _shelves(which: int) -> void:
 			UI.focus(btn)
 		pos += 1
 	if subject == 1:
-		UI.button(
+		var words := UI.button(
 			content,
 			Rect2(1055, 626, 466, 152),
-			"Fix Bit’s radio",
+			"",
 			radio.emit,
-			"Radio",
+			"",
 			"mint",
 			36,
-			"Fix Bit’s radio"
+			"Word Works" if adult else "Fix Bit’s radio"
+		)
+		words.tooltip_text = ""
+		words.accessibility_description = "Word Works. Build words to fix Bit’s radio."
+		UI.icon(words, Rect2(23, 36, 51, 51), "Radio", UI.INK)
+		UI.label(words, Rect2(95, 21, 339, 63), "Word Works", 34, UI.INK, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
+		UI.label(
+			words,
+			Rect2(95, 90, 352, 42),
+			"Build words to fix Bit’s radio",
+			26,
+			UI.INK,
+			UI.BODY,
+			HORIZONTAL_ALIGNMENT_LEFT
 		)
 	UI.label(
 		content,
 		Rect2(90, 808, 1420, 63),
 		(
 			(
-				"Fix Bit’s radio opens Word Works. Clubhouse games save as play."
+				"Choose a skill to see model answers. Word Works is a Clubhouse game and saves as play."
 				if subject
 				else "Choose a skill to see model answers. Mass and scales opens the Star Freight game."
 			)
@@ -304,6 +332,7 @@ func _games(which: int = 2, chosen: int = -1) -> void:
 func _log(num: int) -> void:
 	cursor = num
 	_title("log", "Grown-ups  •  Saved on this device", "Lucian’s flight log")
+	_search_button()
 	var logbook := pilot.logbook
 	var summary := UI.panel(content, Rect2(78, 154, 492, 643), UI.NAVY, UI.LINE)
 	UI.label(summary, Rect2(29, 17, 434, 69), "Different stations played", 36, Color.WHITE, UI.TITLE)
@@ -418,6 +447,35 @@ func _log(num: int) -> void:
 			UI.PALE
 		)
 	)
+
+
+func _search_button() -> void:
+	var search := UI.button(content, Rect2(1199, 40, 321, 69), "Find a mission", _find, "Search", "blue", 30)
+	search.name = "Search"
+	var up := content.get_node("Back") as Button
+	up.focus_neighbor_right = up.get_path_to(search)
+	search.focus_neighbor_left = search.get_path_to(up)
+
+
+func _find(restoring := false) -> void:
+	if not adult:
+		return
+	if not restoring:
+		find_origin = section
+		find_text = ""
+		find_page = 0
+	_title("find", "Grown-ups  •  All story missions", "Find a mission")
+	finder = Finder.new()
+	UI.mount(content, finder, UI.SCREEN)
+	finder.chosen.connect(_found)
+	finder.cancelled.connect(back)
+	finder.setup(pilot.atlas, find_text, find_page, slot if restoring else -1)
+
+
+func _found(id: int) -> void:
+	find_text = finder.field.text
+	find_page = finder.page
+	_pick(id)
 
 
 func _card(id: int, seed_index: int, flags: int = 0) -> void:

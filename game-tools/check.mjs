@@ -33,6 +33,7 @@ const tests = [
   ['radio/test/integration', 'channels'],
   ['smoke/continuity', 'saves'],
   ['smoke/family', 'family'],
+  ['smoke/finder', 'finder'],
   ['smoke/pad', 'pad'],
   ['smoke/catalogue', 'questions'],
   ['smoke/campaign', 'story'],
