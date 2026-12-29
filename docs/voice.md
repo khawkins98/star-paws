@@ -57,3 +57,16 @@ The Godot build includes the original recordings under `godot/assets/audio/pip/`
 | [48](../godot/assets/audio/pip/48.mp3) | Mirror Vale | Look, our beam made it all the way to the gate! Flick’s family can see it too. They’re coming to help! |
 | [49](../godot/assets/audio/pip/49.mp3) | Aurora Gate | I can hear tiny wings, Captain! Let’s guide every last moth through the Aurora Gate. Then Wick can turn the sky back on. |
 | [50](../godot/assets/audio/pip/50.mp3) | Aurora Gate | Every wing is home! The moths are tracing that paw print in the stars. Flick’s counting again. One, two… Fast asleep. Goodnight, Captain Lucian. |
+
+## Word Works
+
+The Dock chief opens the broadcast. Pip handles the next five messages. The six cues use a new Sound recording, split and levelled for the same dialogue bus as the voyages.
+
+| Cue | Speaker | Line |
+|---|---|---|
+| [51](../godot/assets/audio/pip/51.mp3) | Dock chief | Captain Lucian, six stations are trying to reach us! Bit’s radio keeps chopping up their words. |
+| [52](../godot/assets/audio/pip/52.mp3) | Pip | That parcel was empty, but listen! I can hear a tiny bell all the way from Gear Reef. |
+| [53](../godot/assets/audio/pip/53.mp3) | Pip | A bell for a door? Hang on. There’s a picture coming through, one little dot at a time. |
+| [54](../godot/assets/audio/pip/54.mp3) | Pip | Two pointy ears! Could this be a message for me? Let’s ask the voices in Echo Caves. |
+| [55](../godot/assets/audio/pip/55.mp3) | Pip | Metal paws and pointy ears. It’s Bit! Quick, Captain, help me put the surprise on air! |
+| [56](../godot/assets/audio/pip/56.mp3) | Pip | Every crew you helped wants to thank you, Bit. Captain Lucian, the fireworks are all yours! |
