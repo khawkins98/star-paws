@@ -32,3 +32,16 @@ export const clubhouse = {
     'Star Freight. Low-angle view of a flying magnetic crane in action. An orange sci fi flying tow machine in candy coloured sunrise clouds, sky islands in the distance. Grinning pilot Pip leaning over the edge of a cute bubble cockpit throwing us the thumbs up with one gloved hand. The machine is carrying a dangling big U-shaped red magnet that sticks to the iron top of a chunky square sealed cargo box. Concentric glowing cyan ripple rings pulse from the magnet as it lifts the cargo off a wooden dock. A few coloured parcel boxes lie scattered on the dock below. No dragon or robot. Luscious apricot, aqua and apple green palette.',
   rail: "The Cloudline Express. Flick, our little purple dragon, has his head poking out of the window of a tiny gorgeous turquoise and gold rocket steam locomotive riding swooping curved tracks above a deep canyon filled with candy-coloured cotton clouds, white waterfalls and tall pink cherry-blossom trees, Sparks and small swirls of steam catch sunset rays. Flick is looking very excited as he steers the train around the bend towards us, his silly little blue conductor's cap just flying away in the breeze. Beautiful coral and aqua palette, fantastical. No fox or robot. The front of the locomotive is beautifully rounded, with a star emblem and a single enormous yellow lamp.",
 } as const
+
+export const medalStyle =
+  'Create a beautiful original medal icon to match this Star Paws game set, one single medallion. Keep the entire glossy gold bezel with laurels and stars and crown star, the same blue and red ribbons with gold trim at the bottom, same frontal flat orientation and style as the reference. Maintain the exact same overall proportions as the original. Replace only the figure and colours inside the circular medal with the new design. Crisp polished high end 3D feature animation style, clear shapes, sunlit highlights and exquisite finish. A game sprite isolated on entirely transparent alpha background, absolutely no other objects. Provide the full medal including the bottom tips of the ribbons, nothing cut off. Leave a small transparent gutter around the outside. No text or lettering or logos.'
+export const medals = {
+  medal3:
+    'a striking, sculpted deep blue curling ocean wave around a bright metallic golden clockwork cog, a few blue drops of sea spray at the top. Deep dark turquoise enamel circle inside.',
+  medal4:
+    'an enchanted flying leather-bound open book with cream pages, two elegant white feather wings and a small green leaf bookmark. Jewel emerald green enamel circle inside.',
+  medal5:
+    'a little old-fashioned ornate copper lantern with a loop handle and glowing orange-yellow heart of light. Two tiny silvery-blue moths fly towards the lantern. Deep violet-blue enamel circle inside.',
+  railPrize:
+    "the same cheeky tiny purple dragon from the reference, with golden horns, aquamarine eyes, a blue conductor's cap with a small gold star on the cap. A small teal steam engine smokestack beside him. Deep teal enamel circle inside.",
+} as const
