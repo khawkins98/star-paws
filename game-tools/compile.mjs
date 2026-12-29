@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises'
 import { rescue } from './rescue.mjs'
 import { atlas } from './atlas.mjs'
 import { topics } from './topics.mjs'
+import { transfer } from './transfer/english.mjs'
 import { maths } from '../src/data/maths.ts'
 import { english } from '../src/data/english.ts'
 import { voyage, isReading } from '../src/data/voyage/index.ts'
@@ -40,6 +41,17 @@ for (let episode = 0; episode < 6; episode++) {
         ...(order ? { order: true } : {}),
         ...(cue ? { cue } : {}),
       })
+    }
+    if (reading) {
+      const next = transfer(items.length)
+      assert.equal(next.length, 2)
+      for (const q of next) {
+        assert.ok(!variants.some((first) => q.text === first.text))
+        assert.equal(!!q.order, !!variants[0].order)
+        assert.ok(q.text && q.ask && q.why && q.hint)
+        assert.equal(q.choices.length, new Set(q.choices).size)
+        variants.push(q)
+      }
     }
     assert.ok(variants.length >= 2)
     count += variants.length
