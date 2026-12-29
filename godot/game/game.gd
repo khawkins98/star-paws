@@ -609,6 +609,8 @@ func _helped(requested: bool) -> void:
 	var flag := Pilot.REQUESTED if requested else Pilot.RETRY
 	if station.pip_guide:
 		flag |= Pilot.GUIDED
+	if station.used_clues:
+		flag |= Pilot.CLUES
 	_remember_help(flag)
 
 

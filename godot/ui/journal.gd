@@ -9,6 +9,7 @@ signal radio
 signal clubhouse(index: int)
 const UI := preload("res://ui/kit.gd")
 const Diagram := preload("res://puzzles/model.tscn")
+const Passage := preload("res://puzzles/passage.gd")
 const Pilot := preload("res://game/pilot.gd")
 var pilot: Pilot
 var adult := false
@@ -410,7 +411,28 @@ func _card(id: int, seed_index: int, flags: int = 0) -> void:
 	var spec: Dictionary = q.get("visual", {})
 	var has_model := not spec.is_empty()
 	var w := 860 if has_model else 1332
-	UI.label(box, Rect2(49, 25, w, 131), q.text, 32, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true)
+	if q.has("evidence"):
+		var excerpt := Passage.new()
+		UI.mount(box, excerpt, Rect2(49, 25, w, 131))
+		excerpt.show_text(q.text, q.evidence)
+		excerpt.maximum_font_size = 32
+		excerpt.focus_mode = Control.FOCUS_NONE
+		excerpt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		excerpt.accessibility_name = q.text
+		excerpt.reveal(bool(flags & Pilot.CLUES))
+		UI.button(
+			content,
+			Rect2(94, 725, 320, 74),
+			"Pip’s clues",
+			func() -> void: excerpt.reveal(not excerpt.showing),
+			"Highlighter",
+			"blue",
+			30
+		)
+	else:
+		UI.label(
+			box, Rect2(49, 25, w, 131), q.text, 32, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true
+		)
 	UI.label(box, Rect2(49, 151, w, 90), q.ask, 30, UI.GOLD, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
 	if has_model:
 		var chart := Diagram.instantiate()

@@ -164,7 +164,11 @@ test('compiled cards match the authored cases and the original stories are prese
   for (const id of ids) {
     const variants = items[id].variants
     const cases = transfer(id)
-    if (appended) assert.deepEqual(variants.slice(-cases.length), cases, 'recompile station ' + id)
+    if (appended) {
+      // Passage highlights are authored and checked separately from the question itself.
+      const cards = variants.slice(-cases.length).map(({ evidence, ...card }) => card)
+      assert.deepEqual(cards, cases, 'recompile station ' + id)
+    }
     const base = appended ? variants.slice(0, -cases.length) : variants
     assert.ok(base.length >= 2, 'expected original versions at ' + id)
     for (const { text } of base) originals.add(text)

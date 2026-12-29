@@ -20,6 +20,7 @@ const tests = [
   ['workbench/test/suite', 'workbench'],
   ['workbench/test/integration', 'overlays'],
   ['puzzles/test/pip', 'guidance'],
+  ['puzzles/test/clues', 'clues'],
   ['rail/test/route', 'tracks'],
   ['rail/test/play', 'rail'],
   ['courier/test/orders', 'weights'],

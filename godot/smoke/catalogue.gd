@@ -27,7 +27,8 @@ func exercise() -> void:
 		for index: int in topic.ids:
 			journal.section = "list"
 			journal._card(index, 0)
-			assert(journal.content.get_child_count() == 8)
+			var clues: bool = pilot.atlas.items[index].variants[0].has("evidence")
+			assert(journal.content.get_child_count() == (9 if clues else 8))
 			assert(gui_focus() != null)
 			await process_frame
 	journal.queue_free()

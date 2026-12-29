@@ -576,7 +576,7 @@ export function lantern(index: number, seed: number): Challenge {
         'Check the roll call',
         'Notice an exception',
         text,
-        'Which moths still need a guide home?',
+        'Which moths are still outside?',
         [who, one, two],
         'Find two groups that already made it inside. Which group is left? Look for a word that tells you where.',
         `${proof} Flick goes back to light their way.`,

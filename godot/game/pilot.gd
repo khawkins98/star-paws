@@ -9,6 +9,7 @@ const MATHS_TOOL := 4
 const DRAWING := 8
 const OLDER_HINT := 16
 const GUIDED := 32
+const CLUES := 64
 const SAVE := "user://captain.json"
 const DEFAULTS := {
 	"mute": false,
@@ -194,11 +195,13 @@ func resume() -> void:
 
 static func _support_from(row: Dictionary) -> int:
 	if row.has("support"):
-		return _integer(row, "support", 63)
+		return _integer(row, "support", 127)
 	return OLDER_HINT if row.get("help") == true else 0
 
 
 static func support_label(flags: int) -> String:
+	if flags & CLUES:
+		return "Retry and clues" if flags & RETRY else "Pip’s clues"
 	if flags & GUIDED:
 		return "Retry and Pip" if flags & RETRY else "Try with Pip"
 	var hint: int = flags & (REQUESTED | RETRY)

@@ -35,6 +35,9 @@ var tips: Label
 var signal_line: Label
 var reconsider: Button
 var reading_passage: Passage
+var marker_instructions: Label
+var find_clues: Button
+var used_clues := false
 var done := false
 var helped := false
 var hints := 0
@@ -193,7 +196,7 @@ func _story_card(scene: String, place: String) -> void:
 	var message := UI.panel(main, Rect2(382, 110, 1002, h), SHADE, Color("2d4d93"), 27, 2)
 	if reading:
 		UI.icon(message, Rect2(33, 14, 28, 28), "Highlighter", UI.MINT)
-		UI.label(
+		marker_instructions = UI.label(
 			message,
 			Rect2(72, 10, 862, 38),
 			"Tap words to mark your clues",
@@ -206,7 +209,7 @@ func _story_card(scene: String, place: String) -> void:
 		message.add_child(reading_passage)
 		reading_passage.position = Vector2(33, 46)
 		reading_passage.size = Vector2(935, h - 55)
-		reading_passage.show_text(q.text)
+		reading_passage.show_text(q.text, q.get("evidence", []))
 	else:
 		UI.label(
 			message,
@@ -536,15 +539,21 @@ func _note(text: String, help: bool) -> void:
 	if text.is_empty():
 		text = "Take your time. You can ask Pip for a clue."
 	var guide := PipGuide.match_card(id, q.text) if not reading and not order else null
+	var available := reading_passage != null and not reading_passage.clues.is_empty()
 	if guide:
 		if not help:
 			text = "Try it yourself or build it with Pip."
 		try_with_pip = UI.button(
 			strip, Rect2(777, 22, 262, 72), "Try with Pip", _open_guide.bind(guide), "Hand", "mint", 31
 		)
+	elif available:
+		find_clues = UI.button(
+			strip, Rect2(777, 22, 262, 72), "Show clues", _toggle_clues, "Highlighter", "blue", 31
+		)
+		_clue_caption()
 	tips = UI.label(
 		strip,
-		Rect2(136, 7, 622 if guide else 899, 106),
+		Rect2(136, 7, 622 if guide or available else 899, 106),
 		text,
 		28,
 		Color.WHITE,
@@ -563,7 +572,35 @@ func _note(text: String, help: bool) -> void:
 	)
 
 	if help and not get_viewport().gui_get_focus_owner():
-		UI.focus(try_with_pip if guide else tip)
+		UI.focus(try_with_pip if guide else (find_clues if available else tip))
+
+
+func _clue_caption() -> void:
+	var title := "Hide clues" if reading_passage.showing else "Show clues"
+	find_clues.accessibility_name = title
+	find_clues.get_node("Caption").text = title
+	marker_instructions.text = (
+		"Pip marked clues in blue. Tap to mark yours in gold."
+		if reading_passage.showing
+		else "Tap words to mark your clues"
+	)
+
+
+func _toggle_clues() -> void:
+	if done:
+		return
+	reading_passage.reveal(not reading_passage.showing)
+	_clue_caption()
+	if not hints and not order:
+		tips.text = (
+			"What do the clues tell you?"
+			if reading_passage.showing
+			else "Take your time. You can ask Pip for a clue."
+		)
+	if not used_clues:
+		used_clues = true
+		helped = true
+		assisted.emit(true)
 
 
 func _open_guide(guide: GDScript) -> void:

@@ -5,6 +5,7 @@ import { rescue } from './rescue.mjs'
 import { atlas } from './atlas.mjs'
 import { topics } from './topics.mjs'
 import { transfer } from './transfer/english.mjs'
+import { evidence } from './evidence/index.mjs'
 import { varyDistractors } from './audit/distractors.mjs'
 import { maths } from '../src/data/maths.ts'
 import { english } from '../src/data/english.ts'
@@ -52,6 +53,10 @@ for (let episode = 0; episode < 6; episode++) {
         assert.ok(q.text && q.ask && q.why && q.hint)
         assert.equal(q.choices.length, new Set(q.choices).size)
         variants.push(q)
+      }
+      for (const [seed, q] of variants.entries()) {
+        const spans = evidence(items.length, seed, q)
+        if (spans.length) q.evidence = spans
       }
     }
     assert.ok(variants.length >= 2)

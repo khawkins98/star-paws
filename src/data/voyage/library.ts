@@ -705,7 +705,9 @@ export function library(index: number, seed: number): Challenge {
           pick('The second robot', 'The first robot', 'The green robot', 'The tall robot'),
           'Both robots',
         ],
-        'Check the feet first. Copper is a metal. Then look for the leaf on top of the same robot.',
+        text.includes('copper')
+          ? 'Check the feet first. Copper is a metal. Then look for the leaf on top of the same robot.'
+          : 'Check for metal feet first. Then look for the leaf on top of the same robot.',
         `${why} “You found me!” squeaks Wick. The leaf is a tiny aerial.`,
       )
     }

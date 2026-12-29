@@ -5,12 +5,23 @@ const UI := preload("res://ui/kit.gd")
 var words := PackedStringArray()
 var inked: Array[int] = []
 var cursor := -1
+var clues: Array[int] = []
+var showing := false
 
 
-func show_text(value: String) -> void:
+func show_text(value: String, evidence: Array = []) -> void:
 	focus_mode = FOCUS_ALL
 	accessibility_name = "Tap a clue to mark it. " + value
 	words = value.split(" ", false)
+	# Evidence comes from the same card as the passage, including punctuation.
+	# Mark a separate layer so a hint never erases a reader's own choices.
+	for span: String in evidence:
+		var offset := value.find(span)
+		if offset < 0:
+			continue
+		var first := value.left(offset).split(" ", false).size()
+		for i in span.split(" ", false).size():
+			clues.append(first + i)
 	resize_font_to_fit = true
 	minimum_font_size = 24
 	maximum_font_size = 36
@@ -24,6 +35,11 @@ func show_text(value: String) -> void:
 	meta_clicked.connect(_toggle)
 	focus_entered.connect(_begin)
 	focus_exited.connect(_end)
+	_redraw()
+
+
+func reveal(enabled: bool) -> void:
+	showing = enabled
 	_redraw()
 
 
@@ -67,9 +83,10 @@ func _redraw() -> void:
 		if i > 0:
 			add_text(" ")
 		push_meta(i, META_UNDERLINE_ON_HOVER)
-		var selected := i in inked or i == cursor
+		var selected := i in inked or i == cursor or (showing and i in clues)
 		if selected:
-			push_bgcolor(UI.MINT if i == cursor else UI.GOLD)
+			var ink := UI.GOLD if i in inked else UI.PALE
+			push_bgcolor(UI.MINT if i == cursor else ink)
 			push_color(UI.INK)
 		add_text(words[i])
 		if selected:
