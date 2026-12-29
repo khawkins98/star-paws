@@ -8,7 +8,10 @@
     "build": "tsc --noEmit && vite build && npm run portable",
     "preview": "vite preview",
     "portable": "node scripts/portable.mjs",
-    "test:browser": "npm run portable && node tests/browser.mjs && node tests/quests.mjs && node tests/tools.mjs && node tests/shipyard.mjs"
+    "test:browser": "npm run portable && node tests/browser.mjs && node tests/quests.mjs && node tests/tools.mjs && node tests/shipyard.mjs",
+    "game:data": "node game-tools/compile.mjs",
+    "game:play": "godot --path godot",
+    "game:check": "node game-tools/check.mjs"
   },
   "type": "module",
   "dependencies": {

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://6u8ip5le5bhb"]
+
+[ext_resource type="Script" path="res://flight/flight.gd" id="1_acth7"]
+
+[node name="Flight" type="Node3D" unique_id=2100981205]
+script = ExtResource("1_acth7")

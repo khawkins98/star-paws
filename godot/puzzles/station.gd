@@ -1,0 +1,492 @@
+extends Control
+
+## An untimed station. The parent records success before we animate the return.
+signal won(helped: bool)
+signal assisted(requested: bool)
+signal onward
+signal command(kind: String)
+signal sound(kind: String)
+signal speech(cue: int)
+
+const UI := preload("res://ui/kit.gd")
+const Diagram := preload("res://puzzles/model.tscn")
+const Passage := preload("res://puzzles/passage.gd")
+const SHADE := Color("091741")
+const WIDTH := 1428
+var id := 0
+var item: Dictionary
+var q: Dictionary
+var reading := false
+var order := false
+var letter := false
+var model: Control
+var main: Panel
+var footer: Control
+var roster: Array[Button] = []
+var expected: Array[int] = []
+var guessed: Array[int] = []
+var mistakes: Array[int] = []
+var assembled: Panel
+var tips: Label
+var signal_line: Label
+var reconsider: Button
+var reading_passage: Passage
+var done := false
+var helped := false
+var hints := 0
+var cue := 0
+var charge: Button
+var level: Label
+var status := ""
+var again: Button
+var auto_speak := false
+var numbers: Array[int] = []
+var strokes: Array = []
+var working: Dictionary = {}
+
+
+func setup(
+	bank: Dictionary, index: int, variant: int, previously_helped: bool, voice: bool, progress: int
+) -> void:
+	id = index
+	item = bank.items[index]
+	q = item.variants[variant]
+	reading = item.reading
+	order = q.get("order", false)
+	letter = reading and index not in [119, 142]
+	helped = previously_helped
+	auto_speak = voice
+	cue = q.get("cue", 31 if order else 0)
+	UI.panel(self, UI.SCREEN, Color("00051cb7"), Color.TRANSPARENT, 0, 0).mouse_filter = (
+		Control.MOUSE_FILTER_STOP
+	)
+	main = UI.panel(self, Rect2(86, 45, WIDTH, 801), Color("0a1c50fc"), Color("83c1ff"), 40, 4)
+	UI.button(main, Rect2(32, 23, 73, 67), "", command.emit.bind("pause"), "Pause", "dark", 33, "Pause")
+	for i in 3:
+		UI.icon(main, Rect2(136 + i * 41, 38, 33, 33), "Star", UI.GOLD if i < progress else Color("4767a5"))
+	UI.label(main, Rect2(280, 8, 830, 94), item.title, 51, Color.WHITE, UI.TITLE)
+	if cue and voice:
+		again = UI.button(main, Rect2(1130, 22, 73, 66), "", _play, "Volume2", "dark", 35, "Listen again")
+	UI.button(
+		main, Rect2(1225, 22, 73, 66), "", command.emit.bind("draw"), "Pencil", "dark", 35, "Drawing pad"
+	)
+	if not reading:
+		UI.button(
+			main, Rect2(1320, 22, 73, 66), "", command.emit.bind("tools"), "Blocks", "dark", 35, "Maths tools"
+		)
+	else:
+		UI.icon(main, Rect2(1328, 33, 52, 48), "BookOpen", UI.MINT)
+	var book: Dictionary = bank.books[item.episode]
+	var zone: Dictionary = book.zones[floori(item.index / 9.0)]
+	var kind: String = q.get("visual", {}).get("kind", "")
+	if kind:
+		_model(kind, zone)
+	else:
+		_story_card(zone.art[0], zone.name)
+	var text_y := 313 if order else 407
+	UI.label(
+		main,
+		Rect2(46, text_y, 1336, 79 if order else 94),
+		q.ask,
+		43,
+		UI.GOLD,
+		UI.BOLD,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		true
+	)
+	footer = UI.view(main)
+	if model and model.mode in ["build", "pack"]:
+		_builder()
+	elif model and model.mode == "fix":
+		roster.assign(model.controls)
+		UI.focus(roster.front())
+	else:
+		_choices()
+	_note("Tap a piece to start." if order else "", false)
+	_play()
+	UI.arrive(main, 0, 36)
+
+
+func _play() -> void:
+	if done:
+		return
+	if model:
+		model.play(cue if auto_speak else 0)
+	if cue:
+		speech.emit(cue)
+
+
+func _model(kind: String, zone: Dictionary) -> void:
+	var pods := kind == "pods"
+	UI.panel(main, Rect2(44, 110, 1340, 283), SHADE, Color("28478d"), 27, 2)
+	if pods:
+		UI.label(
+			main, Rect2(67, 110, 1294, 61), q.text, 32, UI.PALE, UI.BODY, HORIZONTAL_ALIGNMENT_CENTER, true
+		)
+	else:
+		UI.label(
+			main,
+			Rect2(76, 123, 674 if kind != "clock" else 860, 256),
+			q.text,
+			36,
+			Color.WHITE,
+			UI.BODY,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			true
+		)
+	model = Diagram.instantiate()
+	main.add_child(model)
+	model.size = Vector2(1310, 230)
+	model.position = Vector2(59, 160)
+	if not pods:
+		if kind == "clock":
+			model.position = Vector2(923, 137)
+			model.size.x = 390
+		else:
+			model.position = Vector2(762, 180)
+			model.scale = Vector2(.46, .60) if kind == "fraction" else Vector2(.46, .46)
+			if kind == "groups":
+				model.position.y += 14
+	model.touched.connect(_fix)
+	model.counted.connect(_count)
+	model.sound.connect(sound.emit)
+	model.show_model(q.visual)
+
+
+func _story_card(scene: String, place: String) -> void:
+	var h := 193 if order else 283
+	if reading:
+		var frame := UI.panel(main, Rect2(44, 110, 316, h), Color("0c3067"), UI.LINE, 28, 2)
+		var side := 139 if order else 213
+		var face := UI.art(frame, Rect2((316 - side) * .5, 10, side, side), "bit")
+		UI.float_icon(face, 4.0)
+		UI.icon(frame, Rect2(21, 19, 37, 37), "Radio", UI.MINT)
+		signal_line = UI.label(frame, Rect2(12, h - 53, 292, 46), place, 26, UI.MINT, UI.BOLD)
+	else:
+		UI.card(main, Rect2(44, 110, 316, h), scene, UI.LINE, 28, .12)
+	var message := UI.panel(main, Rect2(382, 110, 1002, h), SHADE, Color("2d4d93"), 27, 2)
+	if reading:
+		UI.icon(message, Rect2(33, 14, 28, 28), "Highlighter", UI.MINT)
+		UI.label(
+			message,
+			Rect2(72, 10, 862, 38),
+			"Tap words to mark your clues",
+			23,
+			UI.MINT,
+			UI.BOLD,
+			HORIZONTAL_ALIGNMENT_LEFT
+		)
+		reading_passage = Passage.new()
+		message.add_child(reading_passage)
+		reading_passage.position = Vector2(33, 46)
+		reading_passage.size = Vector2(935, h - 55)
+		reading_passage.show_text(q.text)
+	else:
+		UI.label(
+			message,
+			Rect2(37, 13, 925, h - 26),
+			q.text,
+			37,
+			Color.WHITE,
+			UI.BODY,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			true
+		)
+
+
+func _choices() -> void:
+	var n: int = q.choices.size()
+	expected.assign(range(n))
+	numbers.assign(expected)
+	numbers.shuffle()
+	if order:
+		if numbers == expected:
+			numbers.push_back(numbers.pop_front())
+		assembled = UI.panel(main, Rect2(50, 400, 1178, 85), SHADE, UI.LINE, 24, 2)
+		UI.label(assembled, Rect2(21, 3, 1138, 79), "Build here", 35, UI.PALE, UI.BOLD)
+		reconsider = UI.button(
+			main, Rect2(1247, 401, 128, 78), "", _back, "RotateCcw", "dark", 38, "Undo last piece"
+		)
+	var gap := 18
+	var width := (1326.0 - (n - 1) * gap) / n
+	roster.resize(n)
+	for pos in n:
+		var i := numbers[pos]
+		var y := 520
+		var text: String = str(q.choices[i])
+		var short := text.length() < 10
+		var btn := UI.button(
+			main,
+			Rect2(51 + pos * (width + gap), y, width, 95),
+			text if short else "",
+			_choose.bind(i),
+			"",
+			"blue",
+			47 if not order else 39,
+			text
+		)
+		if not short:
+			UI.label(
+				btn,
+				Rect2(17, 4, width - 34, 87),
+				text,
+				35,
+				Color.WHITE,
+				UI.BOLD,
+				HORIZONTAL_ALIGNMENT_CENTER,
+				true
+			)
+		btn.tooltip_text = ""
+		btn.set_meta(&"pick", i)
+		roster[i] = btn
+	UI.focus(roster[numbers[0]])
+
+
+func _builder() -> void:
+	UI.button(main, Rect2(172, 522, 114, 89), "", _change.bind(-1), "Minus", "blue", 49, "Remove a pod")
+	level = UI.label(main, Rect2(301, 522, 367, 88), "0 cells", 47, UI.MINT, UI.TITLE)
+	var plus := UI.button(
+		main, Rect2(687, 522, 114, 89), "", _change.bind(1), "Plus", "blue", 49, "Add a pod"
+	)
+	charge = UI.button(main, Rect2(872, 522, 385, 89), "Charge", _charge, "Zap", "gold", 45)
+	UI.focus(plus)
+
+
+func _change(by: int) -> void:
+	if not done:
+		model.set_level(model.lit + by)
+
+
+func _charge() -> void:
+	if done:
+		return
+	if model.lit == model.count:
+		_win()
+	else:
+		var needed := int(model.count) - int(model.lit)
+		var words := "Add one pod." if needed > 0 else "Take one pod away."
+		if absi(needed) > 1:
+			words = "Try adding a pod." if needed > 0 else "Try taking a pod away."
+		_support(words + " Each pod changes the total by %d." % model.each)
+
+
+func _count(value: int) -> void:
+	if done:
+		return
+	if level:
+		level.text = "%d cells" % value
+		if value == int(model.count) * int(model.each):
+			_note("The total matches. Press Charge!", false)
+		else:
+			_note("Add or remove a pod until the total matches.", false)
+
+
+func _fix(index: int) -> void:
+	if done:
+		return
+	if index == int(model.fault):
+		_win()
+	else:
+		_support("That pod is full. Look for an empty circle in another one.")
+		if hints >= 2:
+			model.help = true
+			model.queue_redraw()
+
+
+func _choose(i: int) -> void:
+	if done or i in mistakes or i in guessed:
+		return
+	if order:
+		guessed.append(i)
+		_update_order()
+		if guessed.size() == roster.size():
+			_check_order()
+		else:
+			_focus_remaining()
+	elif i == 0:
+		_win()
+	else:
+		mistakes.append(i)
+		_disable(roster[i])
+		_support(q.hint)
+		_focus_remaining()
+
+
+func _update_order() -> void:
+	var widths := PackedFloat32Array()
+	var total := 0.0
+	for i in guessed:
+		var w := maxf(
+			76, UI.BOLD.get_string_size(str(q.choices[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 35).x + 32
+		)
+		widths.append(w)
+		total += w
+	for i in roster.size():
+		roster[i].disabled = i in guessed
+		roster[i].focus_mode = FOCUS_NONE if i in guessed else FOCUS_ALL
+		roster[i].modulate.a = .45 if i in guessed else 1.0
+	UI.clear(assembled)
+	if guessed.is_empty():
+		UI.label(assembled, Rect2(21, 3, 1138, 79), "Build here", 35, UI.PALE, UI.BOLD)
+		if not hints:
+			tips.text = "Tap a piece to start."
+		return
+	var between := 7 if letter else 47
+	var gaps := between * (guessed.size() - 1)
+	var factor := minf(1.0, (1140.0 - gaps) / total)
+	var at := (1178 - total * factor - gaps) * .5
+	for j in guessed.size():
+		var w := widths[j] * factor
+		var val: String = q.choices[guessed[j]]
+		var btn := UI.button(
+			assembled, Rect2(at, 10, w, 61), "", _unpick.bind(j), "", "clear", 26, "Take back " + val
+		)
+		btn.tooltip_text = ""
+		UI.panel(btn, Rect2(0, 0, w, 61), Color("1c427f"), Color("4281c2"), 17, 2)
+		UI.label(btn, Rect2(5, 2, w - 10, 57), val, 35, Color.WHITE, UI.BOLD)
+		at += w
+		if not letter and j != guessed.size() - 1:
+			UI.icon(assembled, Rect2(at + 7, 27, 32, 31), "ArrowRight", UI.MINT)
+		at += between
+	if not hints:
+		tips.text = "Tap a piece in the top row to take it back."
+
+
+func _unpick(slot: int) -> void:
+	if done or slot < 0 or slot >= guessed.size():
+		return
+	var i: int = guessed.pop_at(slot)
+	_update_order()
+	UI.focus(roster[i])
+
+
+func _check_order() -> void:
+	if guessed == expected:
+		_win()
+		return
+	var keep := 0
+	while keep < guessed.size() and guessed[keep] == keep:
+		keep += 1
+	guessed.resize(keep)
+	_support(q.hint)
+	_update_order()
+	_focus_remaining()
+
+
+func _back() -> void:
+	if done or guessed.is_empty():
+		return
+	_unpick(guessed.size() - 1)
+
+
+func _focus_remaining() -> void:
+	for pos in numbers:
+		if not roster[pos].disabled:
+			UI.focus(roster[pos])
+			return
+
+
+func _disable(btn: Button) -> void:
+	btn.disabled = true
+	btn.focus_mode = FOCUS_NONE
+	btn.modulate.a = .42
+
+
+func _support(text: String, requested: bool = false) -> void:
+	if done:
+		return
+	hints += 1
+	helped = true
+	assisted.emit(requested)
+	if hints == 1:
+		speech.emit(13 if model and model.mode in ["count", "model"] else 32)
+	if hints >= 2:
+		if order:
+			var first := 0
+			while first < guessed.size() and guessed[first] == first:
+				first += 1
+			if first < guessed.size():
+				guessed.resize(first)
+				_update_order()
+			text = "Try “%s” %s." % [q.choices[first], "first" if first == 0 else "next"]
+		elif model and model.mode in ["build", "pack"]:
+			text = (
+				"We need %d pods with %d in each. Use + or − to make %d."
+				% [model.count, model.each, model.count * model.each]
+			)
+		elif model and model.mode == "fix":
+			model.help = true
+			model.queue_redraw()
+			text = "The gold edge marks the pod with an empty circle. Tap it to repair it."
+		else:
+			roster[0].theme_type_variation = &"VioletDeck"
+			text = "Look at the purple answer. " + str(q.hint)
+	_note(text, true)
+
+
+func _note(text: String, help: bool) -> void:
+	UI.clear(footer)
+	var strip := UI.panel(footer, Rect2(40, 649, 1348, 120), Color("102960"), Color("34589c"), 27, 2)
+	UI.art(strip, Rect2(-35, -16, 151, 151), "support" if help else "bit")
+	if text.is_empty():
+		text = "Take your time. You can ask Pip for a clue."
+	tips = UI.label(
+		strip, Rect2(136, 7, 899, 106), text, 28, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true
+	)
+	var tip := UI.button(
+		strip,
+		Rect2(1060, 22, 259, 72),
+		"More help" if help else "Hint",
+		_support.bind(q.hint, true),
+		"Lightbulb",
+		"dark",
+		33
+	)
+
+	if help and not get_viewport().gui_get_focus_owner():
+		UI.focus(tip)
+
+
+func _win() -> void:
+	if done:
+		return
+	done = true
+	speech.emit(0)
+	sound.emit("win")
+	won.emit(helped)
+	if model:
+		model.finish()
+	for i in roster.size():
+		if order or i == 0 and roster.size() == 3 and not (model and model.mode == "fix"):
+			roster[i].disabled = false
+			roster[i].theme_type_variation = &"MintDeck"
+			roster[i].modulate = Color.WHITE
+			for child in roster[i].get_children():
+				if child is Label:
+					child.add_theme_color_override("font_color", UI.INK)
+		elif not model or model.mode != "fix":
+			_disable(roster[i])
+		roster[i].focus_mode = FOCUS_NONE
+		roster[i].mouse_filter = MOUSE_FILTER_IGNORE
+	if again:
+		again.hide()
+	if charge:
+		charge.focus_mode = FOCUS_NONE
+	if reconsider:
+		reconsider.hide()
+		UI.clear(assembled)
+		UI.label(
+			assembled,
+			Rect2(21, 3, 1138, 79),
+			(" " if letter else "   →   ").join(q.choices),
+			36,
+			UI.MINT,
+			UI.BOLD
+		)
+	UI.clear(footer)
+	var box := UI.panel(footer, Rect2(40, 644, 1348, 131), Color("104369"), UI.MINT, 28, 3)
+	UI.art(box, Rect2(-29, -25, 164, 164), "cheer")
+	UI.label(box, Rect2(148, 7, 814, 116), q.why, 30, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true)
+	UI.focus(UI.button(box, Rect2(993, 24, 324, 78), "Next", onward.emit, "ArrowRight", "gold", 39))
+	UI.sparkle(self, true)
+	UI.arrive(box, 0, 10)

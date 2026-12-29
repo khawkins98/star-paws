@@ -1,0 +1,304 @@
+extends RefCounted
+
+## One device, six independent story bookmarks. Complete the next stage on
+## answer, before any optional celebration or cutscene can be interrupted.
+const VERSION := 1
+const REQUESTED := 1
+const RETRY := 2
+const MATHS_TOOL := 4
+const DRAWING := 8
+const OLDER_HINT := 16
+const SAVE := "user://captain.json"
+const DEFAULTS := {
+	"mute": false,
+	"voice": true,
+	"music": true,
+	"effects": true,
+	"assist": true,
+	"reduced": false,
+	"read_aloud": false
+}
+const PHASES := ["intro", "brief", "flight", "walk", "task", "close", "reward", "complete"]
+const ADDONS := ["ship", "draft", "paint", "round", "fleet"]
+var atlas: Dictionary
+var options := DEFAULTS.duplicate()
+var progress: Array[Dictionary] = []
+var active := -1
+var sparks := 0
+var ship := ""
+var fleet: Dictionary = {}
+var draft := ""
+var paint := 0
+var round := 0
+var friends: Array[String] = []
+var companion := ""
+var counts: Dictionary = {}
+var logbook: Array = []
+var path := SAVE
+var saved := true
+var can_write := true
+var run: Dictionary:
+	get:
+		return progress[maxi(0, active)]
+
+
+static func blank() -> Dictionary:
+	return {
+		"at": 0,
+		"phase": "intro",
+		"coins": [],
+		"help": false,
+		"support": 0,
+		"started": false,
+		"replays": 0,
+		"start": 0,
+		"earned": 0,
+		"seed": 0
+	}
+
+
+func _init() -> void:
+	atlas = JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas.json"))
+	assert(atlas.items.size() == 162)
+	for topic: Dictionary in atlas.topics:
+		var ids: Array[int] = []
+		ids.assign(topic.ids)
+		topic.ids = ids
+	for i in atlas.books.size():
+		progress.append(blank())
+
+
+static func _integer(data: Dictionary, key: String, end: int, first: int = 0) -> int:
+	var value: Variant = data.get(key, first)
+	if value is float or value is int:
+		return clampi(int(value), first, end)
+	return first
+
+
+static func _board(value: Variant) -> String:
+	if value is String and value.length() == 42:
+		for i in 42:
+			if not value[i] in "01234" or ((i % 7 == 3 or i in [36, 40]) and value[i] != "1"):
+				return ""
+		return value
+	return ""
+
+
+static func read_file(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		return {}
+	var data: Dictionary = json.data
+	if not data.get("progress") is Array or data.progress.size() != 6:
+		return {}
+	return data
+
+
+func resume() -> void:
+	var data := read_file(path)
+	if data.is_empty():
+		data = read_file(path + ".new")
+	if data.is_empty():
+		data = read_file(path + ".bak")
+	if data.is_empty():
+		return
+	if data.get("version") != VERSION:
+		can_write = false
+		saved = false
+		return
+	active = _integer(data, "active", 5, -1)
+	sparks = _integer(data, "sparks", 9999999)
+	paint = _integer(data, "paint", 4)
+	round = _integer(data, "round", 999999)
+	ship = _board(data.get("ship"))
+	draft = _board(data.get("draft"))
+	if data.get("fleet") is Dictionary:
+		fleet = data.fleet
+	if data.get("friends") is Array:
+		for id in data.friends:
+			if id is String and not id in friends:
+				friends.append(id)
+	if data.get("companion") in friends:
+		companion = data.companion
+	if data.get("options") is Dictionary:
+		for key: String in options:
+			if data.options.get(key) is bool:
+				options[key] = data.options[key]
+	if data.get("counts") is Dictionary:
+		for i in atlas.items.size():
+			var n := _integer(data.counts, str(i), 999999)
+			if n > 0:
+				counts[str(i)] = n
+	if data.get("logbook") is Array:
+		for item in data.logbook.slice(-80):
+			if (
+				item is Dictionary
+				and item.get("id") is float
+				and item.id >= 0
+				and item.id < 162
+				and item.get("seed") is float
+				and item.get("help") is bool
+			):
+				logbook.append(
+					{
+						"id": int(item.id),
+						"seed": posmod(int(item.seed), atlas.items[int(item.id)].variants.size()),
+						"help": item.help,
+						"support": _support_from(item)
+					}
+				)
+	for i in progress.size():
+		if not data.progress[i] is Dictionary:
+			continue
+		var point: Dictionary = data.progress[i]
+		var cursor := _integer(point, "at", 27)
+		var stage_name: Variant = point.get("phase")
+		if stage_name not in PHASES:
+			continue
+		var page := progress[i]
+		page.at = cursor
+		page.phase = stage_name
+		if cursor == 27 and not page.phase in ["close", "reward", "complete"]:
+			page.phase = "complete"
+		if cursor == 0 and page.phase in ["close", "reward", "complete"]:
+			page.phase = "intro"
+		page.seed = _integer(point, "seed", 999999)
+		page.start = _integer(point, "start", sparks)
+		page.earned = _integer(point, "earned", sparks) if point.has("earned") else sparks - page.start
+		page.replays = _integer(point, "replays", 99999)
+		page.started = point.get("started") == true
+		page.help = point.get("help") == true
+		page.support = _support_from(point)
+		if point.get("coins") is Array:
+			for id in point.coins:
+				if id is String:
+					page.coins.append(id)
+
+
+static func _support_from(row: Dictionary) -> int:
+	if row.has("support"):
+		return _integer(row, "support", 31)
+	return OLDER_HINT if row.get("help") == true else 0
+
+
+static func support_label(flags: int) -> String:
+	var hint: int = flags & (REQUESTED | RETRY)
+	if hint == (REQUESTED | RETRY):
+		return "Hint and retry"
+	if hint == REQUESTED:
+		return "Hint requested"
+	if hint == RETRY:
+		return "Retry clue"
+	if flags & OLDER_HINT:
+		return "Clue shown"
+	if flags & (MATHS_TOOL | DRAWING):
+		return "Tool opened"
+	return "No clue shown"
+
+
+func store() -> void:
+	if not can_write:
+		return
+	var file := FileAccess.open(path + ".new", FileAccess.WRITE)
+	saved = false
+	if not file:
+		return
+	file.store_string(
+		JSON.stringify(
+			{
+				"version": VERSION,
+				"active": active,
+				"progress": progress,
+				"options": options,
+				"sparks": sparks,
+				"friends": friends,
+				"companion": companion,
+				"ship": ship,
+				"draft": draft,
+				"paint": paint,
+				"fleet": fleet,
+				"round": round,
+				"counts": counts,
+				"logbook": logbook
+			}
+		)
+	)
+	file.flush()
+	if file.get_error() != OK:
+		file.close()
+		return
+	file.close()
+	var dir := DirAccess.open("user://")
+	if not dir:
+		return
+	if FileAccess.file_exists(path) and not read_file(path).is_empty():
+		if dir.rename(path, path + ".bak") != OK:
+			return
+	saved = dir.rename(path + ".new", path) == OK
+
+
+func start(episode: int) -> void:
+	active = episode
+	if run.phase == "complete":
+		var past: int = run.replays + 1
+		progress[active] = blank()
+		run.replays = past
+	run.started = true
+	store()
+
+
+func set_phase(phase: String) -> void:
+	assert(phase in PHASES)
+	run.phase = phase
+	if phase == "flight":
+		run.start = sparks
+		run.earned = 0
+		run.coins = []
+	if phase == "task":
+		run.seed = seed_for(active * 27 + int(run.at))
+	store()
+
+
+func seed_for(id: int) -> int:
+	return int(counts.get(str(id), 0)) % atlas.items[id].variants.size()
+
+
+func solve(id: int, seed_index: int, help: bool, practice: bool, support: int = 0) -> void:
+	if not practice:
+		assert(id == active * 27 + int(run.at))
+		run.at += 1
+		run.earned += 3
+		run.phase = "walk"
+		if int(run.at) % 3 == 0:
+			run.phase = "close" if int(run.at) % 9 == 0 else "reward"
+		run.help = false
+		run.support = 0
+	sparks += 3
+	counts[str(id)] = int(counts.get(str(id), 0)) + 1
+	logbook.append({"id": id, "seed": seed_index, "help": help, "support": support})
+	if logbook.size() > 80:
+		logbook.pop_front()
+	store()
+
+
+func completed(i: int) -> bool:
+	return progress[i].at == 27 or progress[i].replays > 0
+
+
+func config(episode: int, index: int, free: bool = false) -> Dictionary:
+	return {
+		"episode": episode,
+		"zone": floori(index / 9.0),
+		"leg": floori(index / 3.0) % 3,
+		"stage": index % 3,
+		"paint": paint,
+		"ship": ship,
+		"reduced": options.reduced,
+		"free": free,
+		"assist": options.assist,
+		"collected": [] if free else run.coins,
+		"friends": friends.duplicate(),
+		"selected_friend": companion
+	}

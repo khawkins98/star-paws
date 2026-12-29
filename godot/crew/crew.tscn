@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://vu37fd6sdle4"]
+
+[ext_resource type="Script" path="res://crew/crew.gd" id="1_f0gto"]
+
+[node name="Crew" type="Control" unique_id=1024233614]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_f0gto")

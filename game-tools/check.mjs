@@ -1,0 +1,56 @@
+// Use a clean Godot user directory so even a failed test cannot affect a real save.
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+const godot = process.env.GODOT_EXE || 'godot'
+const cwd = fileURLToPath(new URL('../godot/', import.meta.url))
+const scratch = mkdtempSync(join(tmpdir(), 'star-paws-it-'))
+const tests = [
+  ['flight/test/smoke', 'flight'],
+  ['world/test/traversal', 'walk'],
+  ['crew/test/roster', 'crew'],
+  ['hangar/test/smoke', 'ships'],
+  ['workbench/test/suite', 'workbench'],
+  ['workbench/test/integration', 'overlays'],
+  ['smoke/continuity', 'saves'],
+  ['smoke/catalogue', 'questions'],
+  ['smoke/campaign', 'story'],
+]
+const full = process.argv.includes('--full')
+const selected = process.argv.slice(2).filter((s) => !s.startsWith('--'))
+const env = { ...process.env, XDG_DATA_HOME: scratch, APPDATA: scratch, HOME: scratch }
+function engine(args, timeout = 600000) {
+  const res = spawnSync(godot, ['--headless', ...args], {
+    env,
+    cwd,
+    encoding: 'utf-8',
+    timeout,
+    maxBuffer: 16 * 1024 * 1024,
+  })
+  const lines = [res.stdout, res.stderr]
+    .join('\n')
+    .replace(/\x1b\[[0-9;]*m/g, '')
+    .trim()
+  if (res.error) throw res.error
+  if (res.status !== 0 || /^\s*(?:SCRIPT )?ERROR:|Leaked instance:|Assertion failed/m.test(lines)) {
+    console.error(lines.slice(-2800))
+    throw new Error('Godot failed: ' + args.join(' '))
+  }
+  return lines.split('\n').at(-1)
+}
+try {
+  console.log(engine(['--version']))
+  engine(['--import'])
+  engine(['--quit-after', '20'])
+  for (const [path, name] of tests) {
+    if (selected.length && !selected.includes(name)) continue
+    const args = ['--fixed-fps', '30', '--script', 'res://' + path + '.gd']
+    if (full && name === 'questions') args.push('--', '--all')
+    if (!full && name === 'story') args.push('--', '--chapters=1')
+    console.log(name, engine(args))
+  }
+} finally {
+  rmSync(scratch, { recursive: true, force: true })
+}

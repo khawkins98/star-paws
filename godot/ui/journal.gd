@@ -1,0 +1,481 @@
+extends Control
+
+## Both entry points share one index. Keep worked answers behind the grown-up
+## entry and leave the adventure bookmark untouched during separate practice.
+signal leave(target: String)
+signal play(ids: Array[int])
+signal replay(cue: int)
+const UI := preload("res://ui/kit.gd")
+const Diagram := preload("res://puzzles/model.tscn")
+const Pilot := preload("res://game/pilot.gd")
+var pilot: Pilot
+var adult := false
+var subject := 0
+var cursor := 0
+var group_id := -1
+var content: Control
+var section := ""
+var return_to := ""
+var episode := 0
+var scenes: Array[Dictionary] = []
+var slot := 0
+
+
+func open(profile: Pilot, which: String, arg: int) -> void:
+	pilot = profile
+	adult = which == "adult"
+	UI.backdrop(self, "archive" if adult else "canopy", .83)
+	content = UI.view(self)
+	match which:
+		"adult":
+			_log(0)
+		"topics":
+			_shelves(0)
+		"memories":
+			episode = arg
+			_index_beats()
+			_beat(scenes.size() - 1)
+
+
+func _title(where: String, upper: String, heading: String) -> void:
+	section = where
+	UI.clear(content)
+	UI.button(content, Rect2(44, 40, 152, 69), "Back", back, "ArrowLeft", "dark", 29)
+	UI.label(content, Rect2(210, 24, 1180, 38), upper.to_upper(), 23, UI.MINT, UI.BOLD)
+	UI.label(content, Rect2(204, 58, 1192, 72), heading, 54, Color.WHITE, UI.TITLE)
+
+
+func back() -> void:
+	match section:
+		"memories":
+			leave.emit("episode")
+		"log":
+			leave.emit("home")
+		"card":
+			if return_to == "log":
+				_log(cursor)
+			else:
+				_list(group_id, cursor)
+		"list":
+			_shelves(subject)
+		"shelves":
+			if adult:
+				_log(0)
+			else:
+				leave.emit("quick")
+		_:
+			leave.emit("home")
+
+
+func _pager(total: int, n: int, change: Callable, x: int = 602, y: int = 777) -> void:
+	if total <= n:
+		return
+	var last := ceili(float(total) / n)
+	UI.button(
+		content,
+		Rect2(x, y, 79, 68),
+		"",
+		change.bind(posmod(cursor - 1, last)),
+		"ChevronLeft",
+		"dark",
+		34,
+		"Previous page"
+	)
+	UI.label(content, Rect2(x + 83, y, 216, 68), "%d of %d" % [cursor + 1, last], 28, UI.PALE, UI.BOLD)
+	UI.button(
+		content,
+		Rect2(x + 301, y, 79, 68),
+		"",
+		change.bind((cursor + 1) % last),
+		"ChevronRight",
+		"dark",
+		34,
+		"Next page"
+	)
+
+
+func _shelves(which: int) -> void:
+	subject = which
+	_title("shelves", "Grown-ups  •  Answer keys" if adult else "Quick play", "Choose a skill")
+	for i in 2:
+		var tab := UI.button(
+			content,
+			Rect2(443 + i * 369, 155, 345, 74),
+			"English" if i else "Maths",
+			_shelves.bind(i),
+			"BookOpen" if i else "Calculator",
+			"mint" if subject == i else "blue",
+			34
+		)
+		if i == subject:
+			UI.focus(tab)
+	var pos := 0
+	for i in pilot.atlas.topics.size():
+		var topic: Dictionary = pilot.atlas.topics[i]
+		if topic.reading != bool(subject):
+			continue
+		var art := Color("71e4ff") if not subject else Color("dfbaff")
+		var btn := UI.button(
+			content,
+			Rect2(75 + (pos % 3) * 490, 272 + floori(pos / 3.0) * 177, 466, 152),
+			"",
+			_list.bind(i, 0),
+			"",
+			"dark",
+			30,
+			topic.name
+		)
+		btn.tooltip_text = ""
+		UI.icon(btn, Rect2(23, 36, 51, 51), topic.icon, art)
+		UI.label(
+			btn,
+			Rect2(95, 21, 339, 63),
+			topic.name,
+			34,
+			Color.WHITE,
+			UI.TITLE,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			true
+		)
+		UI.label(
+			btn,
+			Rect2(96, 90, 322, 42),
+			"%d missions" % topic.ids.size(),
+			26,
+			UI.PALE,
+			UI.BODY,
+			HORIZONTAL_ALIGNMENT_LEFT
+		)
+		UI.icon(btn, Rect2(402, 90, 35, 35), "ChevronRight", art)
+		if group_id == i:
+			UI.focus(btn)
+		pos += 1
+	UI.label(
+		content,
+		Rect2(90, 808, 1420, 63),
+		(
+			"Choose a mission to see the answer and start practice."
+			if adult
+			else "Your place in the story stays safe while you practise."
+		),
+		26,
+		UI.PALE
+	)
+
+
+func _list(which: int, num: int) -> void:
+	group_id = which
+	cursor = num
+	var topic: Dictionary = pilot.atlas.topics[which]
+	_title("list", "English" if topic.reading else "Maths", topic.name)
+	var pick := UI.button(
+		content,
+		Rect2(465, 146, 670, 77),
+		"Demo three puzzles" if adult else "Play three in a row",
+		_trio.bind(topic.ids),
+		"Shuffle",
+		"gold",
+		35
+	)
+	UI.focus(pick)
+	for j in 6:
+		var i := num * 6 + j
+		if i >= topic.ids.size():
+			break
+		var id := int(topic.ids[i])
+		var item: Dictionary = pilot.atlas.items[id]
+		var icon := "BookOpen" if adult else "Play"
+		var btn := UI.button(
+			content, Rect2(157, 256 + 84 * j, 1286, 69), "", _pick.bind(id), "", "dark", 24, item.skill
+		)
+		btn.tooltip_text = ""
+		UI.icon(btn, Rect2(29, 18, 33, 33), icon, UI.GOLD)
+		UI.label(btn, Rect2(90, 0, 622, 69), item.skill, 30, Color.WHITE, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT)
+		UI.label(btn, Rect2(726, 0, 478, 69), item.title, 27, UI.PALE, UI.BODY, HORIZONTAL_ALIGNMENT_RIGHT)
+		UI.icon(btn, Rect2(1227, 17, 34, 34), "ChevronRight", UI.PALE)
+		if id == slot:
+			UI.focus(btn)
+	_pager(topic.ids.size(), 6, _flip)
+
+
+func _flip(next: int) -> void:
+	_list(group_id, next)
+
+
+func _play_one(id: int) -> void:
+	var result: Array[int] = [id]
+	play.emit(result)
+
+
+func _trio(ids: Array) -> void:
+	var choices: Array[int] = []
+	for n in ids:
+		choices.append(int(n))
+	choices.shuffle()
+	play.emit(choices.slice(0, 3))
+
+
+func _pick(id: int) -> void:
+	slot = id
+	if not adult:
+		_play_one(id)
+		return
+	_card(id, pilot.seed_for(id))
+
+
+func _log(num: int) -> void:
+	cursor = num
+	_title("log", "Grown-ups  •  Saved on this device", "Lucian’s flight log")
+	var logbook := pilot.logbook
+	var summary := UI.panel(content, Rect2(78, 154, 492, 643), UI.NAVY, UI.LINE)
+	UI.label(summary, Rect2(29, 17, 434, 69), "Your next session", 38, Color.WHITE, UI.TITLE)
+	var maths := 0
+	var english := 0
+	for id: String in pilot.counts:
+		if pilot.atlas.items[int(id)].reading:
+			english += 1
+		else:
+			maths += 1
+	UI.label(
+		summary,
+		Rect2(33, 98, 426, 108),
+		"%d of 96 maths stations\n%d of 66 English stations" % ([maths, english]),
+		30,
+		UI.MINT,
+		UI.BOLD,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
+	)
+	(
+		UI
+		. label(
+			summary,
+			Rect2(33, 228, 426, 174),
+			"These count different puzzles, including Quick play. Demos started here leave the log and sparks unchanged.",
+			26,
+			UI.PALE,
+			UI.BODY,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			true
+		)
+	)
+	var browse := UI.button(
+		summary, Rect2(36, 423, 420, 74), "Skills and answers", _shelves.bind(0), "BookOpen", "gold", 32
+	)
+	UI.focus(browse)
+	if logbook.size() > 0:
+		UI.button(
+			summary,
+			Rect2(36, 531, 420, 71),
+			"Demo a fresh example",
+			_play_one.bind(int(logbook.back().id)),
+			"Repeat",
+			"blue",
+			30
+		)
+	UI.label(
+		content,
+		Rect2(611, 151, 904, 68),
+		"Recent puzzles",
+		38,
+		Color.WHITE,
+		UI.TITLE,
+		HORIZONTAL_ALIGNMENT_LEFT
+	)
+	if logbook.is_empty():
+		UI.panel(content, Rect2(607, 244, 902, 464), UI.NAVY, UI.LINE)
+		UI.art(content, Rect2(971, 269, 192, 185), "bit")
+		(
+			UI
+			. label(
+				content,
+				Rect2(683, 462, 745, 195),
+				"After Lucian completes a puzzle, open it here to see his question, the solution and a follow-up you can ask together.",
+				30,
+				UI.PALE,
+				UI.BODY,
+				HORIZONTAL_ALIGNMENT_CENTER,
+				true
+			)
+		)
+	else:
+		for j in 6:
+			var number := logbook.size() - 1 - cursor * 6 - j
+			if number < 0:
+				break
+			var entry: Dictionary = logbook[number]
+			var item: Dictionary = pilot.atlas.items[entry.id]
+			var btn := UI.button(
+				content,
+				Rect2(603, 235 + j * 83, 915, 68),
+				"",
+				_card.bind(int(entry.id), int(entry.seed), int(entry.support)),
+				"",
+				"dark",
+				28,
+				item.skill
+			)
+			btn.tooltip_text = ""
+			UI.icon(btn, Rect2(21, 17, 34, 34), "BookText" if item.reading else "Calculator", UI.PALE)
+			UI.label(
+				btn, Rect2(74, 0, 533, 68), item.skill, 27, Color.WHITE, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT
+			)
+			UI.label(
+				btn,
+				Rect2(617, 0, 235, 68),
+				Pilot.support_label(entry.support),
+				24,
+				UI.GOLD if entry.help else UI.MINT
+			)
+			UI.icon(btn, Rect2(863, 20, 28, 28), "ChevronRight", UI.PALE)
+		_pager(logbook.size(), 6, _log, 852, 752)
+	(
+		UI
+		. label(
+			content,
+			Rect2(70, 829, 1460, 52),
+			"Latest 80 completions. A retry clue follows a guess. An opened tool or hint tells us little about independent understanding.",
+			23,
+			UI.PALE
+		)
+	)
+
+
+func _card(id: int, seed_index: int, flags: int = 0) -> void:
+	return_to = section
+	var item: Dictionary = pilot.atlas.items[id]
+	var q: Dictionary = item.variants[seed_index]
+	var active_topic: Dictionary = {}
+	for topic: Dictionary in pilot.atlas.topics:
+		if id in topic.ids:
+			active_topic = topic
+			break
+	var where := "Preview" if return_to != "log" else Pilot.support_label(flags)
+	if return_to == "log" and where != "Tool opened":
+		if flags & Pilot.MATHS_TOOL:
+			where += "  •  Maths tools opened"
+		if flags & Pilot.DRAWING:
+			where += "  •  Pad opened"
+	_title("card", where + "  •  " + str(pilot.atlas.books[item.episode].title), item.skill)
+	var box := UI.panel(content, Rect2(82, 149, 1436, 526))
+	var spec: Dictionary = q.get("visual", {})
+	var has_model := not spec.is_empty()
+	var w := 860 if has_model else 1332
+	UI.label(box, Rect2(49, 25, w, 131), q.text, 32, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true)
+	UI.label(box, Rect2(49, 151, w, 90), q.ask, 30, UI.GOLD, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
+	if has_model:
+		var chart := Diagram.instantiate()
+		box.add_child(chart)
+		chart.position = Vector2(941, 88)
+		chart.size = Vector2(1310, 230)
+		if spec.kind == "clock":
+			chart.size.x = 392
+			chart.position.y = 14
+		else:
+			chart.scale = Vector2(.35, .35)
+		chart.show_model(spec)
+		chart.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+		chart.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	var key: String = str(q.choices[0])
+	if q.get("order"):
+		key = (" " if item.reading and id not in [119, 142] else "   →   ").join(q.choices)
+	elif spec.get("mode") == "fix":
+		key = "Pod " + key
+	elif spec.get("mode") in ["pack", "build"]:
+		key += " pods"
+	UI.label(
+		box, Rect2(49, 247, 1335, 67), "Answer    " + key, 36, UI.MINT, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT
+	)
+	UI.label(box, Rect2(49, 316, 1335, 86), q.why, 30, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true)
+	UI.label(
+		box,
+		Rect2(49, 409, 1335, 86),
+		"Ask together    " + str(active_topic.prompt),
+		27,
+		UI.PALE,
+		UI.BODY,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
+	)
+	UI.focus(
+		UI.button(
+			content,
+			Rect2(461, 720, 678, 85),
+			"Demo a fresh example" if return_to == "log" else "Demo this example",
+			_play_one.bind(id),
+			"Play",
+			"gold",
+			37
+		)
+	)
+	UI.label(
+		content,
+		Rect2(174, 826, 1252, 49),
+		"Demos stay out of Lucian’s log. Afterwards, choose whether to give him a turn.",
+		24,
+		UI.PALE
+	)
+
+
+func _index_beats() -> void:
+	var book: Dictionary = pilot.atlas.books[episode]
+	var mark := pilot.progress[episode]
+	for z in 3:
+		if mark.at < z * 9 and not pilot.completed(episode):
+			break
+		var place: Dictionary = book.zones[z]
+		for beat in 2:
+			if beat == 1 and mark.at < (z + 1) * 9 and not pilot.completed(episode):
+				break
+			scenes.append(
+				{
+					"text": place.open if beat == 0 else place.close,
+					"image": place.art[beat],
+					"cue": place.voices[beat],
+					"title": place.name
+				}
+			)
+
+
+func _beat(index: int) -> void:
+	slot = index
+	var scene := scenes[index]
+	_title("memories", "Story so far  •  %d / %d" % [slot + 1, scenes.size()], scene.title)
+	UI.card(content, Rect2(243, 151, 1114, 456), scene.image, UI.LINE, 28, .04)
+	UI.panel(content, Rect2(183, 635, 1234, 195))
+	UI.label(
+		content,
+		Rect2(223, 647, 1154, 168),
+		scene.text,
+		35,
+		Color.WHITE,
+		UI.BODY,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		true
+	)
+	var first: Button
+	if index > 0:
+		first = UI.button(
+			content, Rect2(87, 348, 106, 84), "", _beat.bind(index - 1), "ChevronLeft", "blue", 43, "Previous"
+		)
+	if index < scenes.size() - 1:
+		first = UI.button(
+			content, Rect2(1406, 348, 106, 84), "", _beat.bind(index + 1), "ChevronRight", "blue", 43, "Next"
+		)
+	if scene.cue:
+		replay.emit(scene.cue)
+		var btn := UI.button(
+			content,
+			Rect2(1390, 43, 82, 70),
+			"",
+			replay.emit.bind(scene.cue),
+			"Volume2",
+			"dark",
+			35,
+			"Listen again"
+		)
+		if not first:
+			first = btn
+	else:
+		replay.emit(0)
+	UI.focus(first if first else content.get_child(0))

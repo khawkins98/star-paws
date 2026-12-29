@@ -1,0 +1,264 @@
+extends SceneTree
+
+## Exercise the complete game. Only this process's test profile is ever saved.
+## -- --realtime uses real flights, saved-state round trips and guided travel.
+## -- --shots=/some/existing/directory captures milestones if rendering is on.
+const Game := preload("res://game/game.tscn")
+const Pilot := preload("res://game/pilot.gd")
+var game: Node
+var file := "user://campaign-%s.json" % OS.get_process_id()
+var realtime := false
+var shots := ""
+var limit := 6
+var elapsed := 0
+var count := 0
+var completed := 0
+var first := 0
+var failures := 0
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--realtime":
+			realtime = true
+		if arg.begins_with("--shots="):
+			shots = arg.trim_prefix("--shots=")
+		if arg.begins_with("--chapters="):
+			limit = clampi(arg.trim_prefix("--chapters=").to_int(), 1, 6)
+	exercise.call_deferred()
+
+
+func _check(ok: bool, label: String) -> void:
+	count += 1
+	if not ok:
+		failures += 1
+		printerr("FAIL at step ", completed, ". ", label)
+		if failures >= 4:
+			quit(1)
+
+
+func _key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = true
+	root.push_input(event, true)
+	event.pressed = false
+	root.push_input(event, true)
+
+
+func _wait(seconds: float) -> void:
+	if realtime:
+		await create_timer(seconds).timeout
+	else:
+		await process_frame
+
+
+func _snap(name: String) -> void:
+	if shots and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		var art := root.get_texture().get_image()
+		_check(art.save_jpg(shots.path_join(name + ".jpg"), .88) == OK, "save " + name)
+
+
+func _read_back() -> void:
+	var snapshot := Pilot.new()
+	snapshot.path = file
+	snapshot.resume()
+	_check(snapshot.saved and snapshot.active == game.pilot.active, "checkpoint active")
+	_check(snapshot.sparks == game.pilot.sparks, "spark balance")
+	_check(snapshot.run.phase == game.pilot.run.phase, "phase restored")
+	_check(snapshot.run.at == game.pilot.run.at, "station saved")
+	_check(snapshot.run.help == game.pilot.run.help, "hint persisted")
+	_check(snapshot.logbook.size() == mini(80, completed), "history length")
+	_check(snapshot.counts.size() == completed, "unique station count")
+
+
+func _line() -> void:
+	await _wait(0.65)
+	if game.screen == "story":
+		await _snap("story-%03d" % completed + game.pilot.run.phase)
+	if realtime:
+		var wait := 5.4
+		if game.sound.voice.playing:
+			wait = game.sound.voice.stream.get_length()
+		await _wait(wait)
+	else:
+		game.intro_time = -1000
+	_check(root.gui_get_focus_owner() != null, "a story action is focused")
+	_key(KEY_ENTER)
+	await process_frame
+
+
+func _board(id: int) -> void:
+	var start := Time.get_ticks_msec()
+	var step := id % 3
+	_check(game.screen == "walk", "on the island")
+	_check(game.world.stage == step and game.pilot.run.at == id % 27, "stage in sync")
+	await _wait(1.0)
+	if step == 0:
+		await _snap("island-%03d" % id)
+	_key(KEY_E)
+	while not game.station and Time.get_ticks_msec() - start < 33000:
+		await process_frame
+	_check(game.station != null, "guide reaches console")
+	if not game.station:
+		quit(1)
+		return
+	var board: Control = game.station
+	_check(board.id == id and paused and not game.world.can_process(), "puzzle opens, gameplay frozen")
+	await _wait(1.8)
+	await _snap("task-%03d" % id)
+	var q: Dictionary = board.q
+	if realtime:
+		await _wait(3.0 + minf(4.0, q.text.length() / 32.0))
+	if step == 0:
+		_key(KEY_ESCAPE)
+		_check(game.overlay == "pause", "pause during puzzle")
+		_key(KEY_ESCAPE)
+		_check(game.overlay == "" and paused and game.station == board, "return to puzzle")
+	if step == 1 and not board.reading:
+		game._assist("tools")
+		_check(game.overlay == "tools" and game.tool_view.current != null, "tool available")
+		await _wait(1.1)
+		_key(KEY_ESCAPE)
+	if id % 6 == 0:
+		board._support(q.hint)
+		await _wait(2.1)
+		_check(game.pilot.run.help, "hint offered")
+	var mode: String = q.get("visual", {}).get("mode", "")
+	match mode:
+		"build", "pack":
+			for i in int(q.visual.count):
+				board._change(1)
+				await _wait(.31)
+			board.charge.pressed.emit()
+		"fix":
+			board.roster[int(q.visual.fault)].pressed.emit()
+		_:
+			if board.order:
+				for i in q.choices.size():
+					board.roster[i].pressed.emit()
+					await _wait(.38)
+			else:
+				if id % 5 == 1:
+					board.roster[1].pressed.emit()
+					await _wait(2.1)
+					_check(not board.done and game.pilot.run.at == id % 27, "a guess keeps the puzzle active")
+				board.roster[0].pressed.emit()
+	completed += 1
+	_check(board.done, "the puzzle was accepted")
+	_check(game.pilot.run.at == id % 27 + 1, "saved before celebration")
+	await _wait(0.6)
+	if step == 2:
+		await _snap("win-%03d" % id)
+	if step == 1:
+		_read_back()
+	await _wait(2.7)
+	_key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	_check(not paused and not game.station, "returns to island")
+	await _wait(.6)
+
+
+func _route(episode: int, n: int) -> void:
+	var index := 27 * episode + n * 3
+	if n % 3 == 0:
+		_check(game.screen == "story", "opening scene")
+		await _line()
+	_check(game.screen == "brief", "mission text")
+	await _line()
+	_check(game.screen == "flight" and game.run_index == index, "loaded correct flight")
+	await _wait(.6)
+	if n == 0:
+		_key(KEY_ESCAPE)
+		_check(game.overlay == "pause" and paused, "pause during flight")
+		await _wait(.5)
+		_key(KEY_ESCAPE)
+		_check(not paused and game.overlay == "", "return to flight")
+	var began := Time.get_ticks_msec()
+	if realtime:
+		await _wait(4.5)
+		_key(KEY_SPACE)
+		await _wait(2.4)
+		await _snap("flight-%03d" % index)
+		var pulses := 1
+		while game.screen == "flight" and Time.get_ticks_msec() - began < 145000:
+			if game.world.elapsed > 7 + pulses * 6:
+				_key(KEY_SPACE)
+				pulses += 1
+			await process_frame
+	else:
+		game._land(game.world)
+		await process_frame
+	_check(game.screen == "walk", "landed")
+	for j in 3:
+		await _board(index + j)
+	var landing := Time.get_ticks_msec()
+	while game.screen == "walk" and Time.get_ticks_msec() - landing < 17000:
+		await process_frame
+	if n % 3 == 2:
+		_check(game.screen == "story" and game.pilot.run.phase == "close", "chapter outro")
+		await _line()
+	_check(game.screen == "reward", "reward reached")
+	await _wait(1.6)
+	await _snap("reward-%03d" % index)
+	_read_back()
+	print(
+		"Trip ",
+		1 + n + 9 * episode,
+		" complete. ",
+		completed,
+		" stations. ",
+		game.pilot.sparks,
+		" sparks. ",
+		count,
+		" checks. ",
+		failures,
+		" failures. ",
+		(Time.get_ticks_msec() - first) / 1000,
+		"s. FPS ",
+		Engine.get_frames_per_second(),
+		". Nodes ",
+		get_node_count(),
+		". Orphans ",
+		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
+		". Bytes ",
+		OS.get_static_memory_usage()
+	)
+	await _wait(1.6)
+	_key(KEY_ENTER)
+	await process_frame
+	if n == 8:
+		_check(game.pilot.completed(episode) and game.screen == "map", "back at star map")
+
+
+func exercise() -> void:
+	first = Time.get_ticks_msec()
+	game = Game.instantiate()
+	game.pilot.path = file
+	root.add_child(game)
+	await _wait(.6)
+	_check(game.screen == "home" and game.pilot.active < 0, "clean profile")
+	await _snap("opening")
+	for e in limit:
+		if e == 0:
+			_key(KEY_ENTER)
+		else:
+			game._go("episode", e)
+			await _wait(1.1)
+			_key(KEY_ENTER)
+		await process_frame
+		for i in 9:
+			await _route(e, i)
+	_read_back()
+	_check(completed == 27 * limit, "all stations recorded")
+	game.queue_free()
+	await process_frame
+	await create_timer(.25).timeout
+	for ext: String in ["", ".new", ".bak"]:
+		if FileAccess.file_exists(file + ext):
+			DirAccess.remove_absolute(file + ext)
+	print("CAMPAIGN ", completed, " stations. ", count, " checks. Failures: ", failures)
+	quit(1 if failures else 0)

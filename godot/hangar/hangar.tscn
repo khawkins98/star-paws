@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://bjcevqks4kxvn"]
+
+[ext_resource type="Script" path="res://hangar/hangar.gd" id="1_qbtkf"]
+
+[node name="Hangar" type="Control" unique_id=1163517656]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_qbtkf")

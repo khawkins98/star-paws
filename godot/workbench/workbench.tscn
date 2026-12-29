@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://j3t521mtb23j"]
+
+[ext_resource type="Script" path="res://workbench/workbench.gd" id="1_s122v"]
+
+[node name="Workbench" type="Control" unique_id=666857251]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_s122v")

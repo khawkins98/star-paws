@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://bnbx1dkvd3x58"]
+
+[ext_resource type="Script" path="res://puzzles/model.gd" id="1_yfbhc"]
+
+[node name="Model" type="Control" unique_id=830842518]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_yfbhc")

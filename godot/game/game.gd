@@ -1,0 +1,869 @@
+extends Node
+
+const Pilot := preload("res://game/pilot.gd")
+const UI := preload("res://ui/kit.gd")
+const Deck := preload("res://ui/deck.tscn")
+const HUD := preload("res://ui/hud.tscn")
+const Flight := preload("res://flight/flight.tscn")
+const Island := preload("res://world/island.tscn")
+const Bench := preload("res://workbench/workbench.tscn")
+const Puzzle := preload("res://puzzles/station.tscn")
+const Hangar := preload("res://hangar/hangar.tscn")
+const Journal := preload("res://ui/journal.tscn")
+const Crew := preload("res://crew/crew.tscn")
+var journal: Control
+var demo := false
+var support := 0
+var pack_step := 0
+var seed_index := 0
+var tool_view: Control
+var tool: String = ""
+var tool_states: Dictionary = {}
+const TOGGLES := ["mute", "voice", "music", "effects", "assist", "reduced", "window"]
+
+@onready var space: Node3D = $World
+@onready var sound: Node = $Sound
+@onready var pages: Control = $Interface/Pages
+@onready var activity: Control = $Interface/Activity
+@onready var modal: Control = $Interface/Modal
+@onready var toast: Control = $Interface/Toast
+var pilot := Pilot.new()
+var screen := ""
+var overlay := ""
+var detail := 0
+var world: Node3D
+var hud: Control
+var prev: Control
+var free_mode := false
+var location := 0
+var leg := 0
+var test_ship := false
+var intro_time := 0
+var run_index := 0
+var pack: Array[int] = []
+var station: Control
+var closing := false
+
+
+func _ready() -> void:
+	get_tree().auto_accept_quit = false
+	pilot.resume()
+	_controller()
+	UI.audio = sound.fx
+	_apply()
+	_deck("home")
+
+
+func _apply() -> void:
+	sound.apply(pilot.options)
+	UI.reduced = pilot.options.reduced
+
+
+func _blank(which: String) -> void:
+	get_viewport().disable_3d = false
+	tool_states.clear()
+	tool_view = null
+	get_tree().paused = false
+	sound.speak(0)
+	screen = which
+	pages.show()
+	overlay = ""
+	for layer in [toast, modal, activity, pages, space]:
+		UI.clear(layer)
+	for layer in [pages, activity]:
+		_enable(layer, true)
+	world = null
+	hud = null
+	prev = null
+	station = null
+
+
+func _deck(which: String, arg: int = 0) -> void:
+	_blank(which)
+	detail = arg
+	var deck := Deck.instantiate()
+	pages.add_child(deck)
+	deck.chosen.connect(_go)
+	if which in ["story", "brief", "reward", "episode"]:
+		sound.score(_track(arg if which == "episode" else pilot.active))
+	else:
+		sound.score(0)
+	intro_time = Time.get_ticks_msec()
+	deck.show_page(pilot, which, arg)
+
+
+func _track(episode: int) -> int:
+	return [2, 0, 4, 3, 4, 5][episode]
+
+
+func _go(kind: String, arg: int = 0) -> void:
+	match kind:
+		"play":
+			var index := maxi(0, pilot.active)
+			if pilot.run.phase == "complete":
+				_deck("map")
+			else:
+				_start(index)
+		"start":
+			_start(arg)
+		"advance":
+			if Time.get_ticks_msec() - intro_time < 130:
+				return
+			match pilot.run.phase:
+				"intro":
+					pilot.set_phase("brief")
+				"brief":
+					pilot.set_phase("flight")
+				"close":
+					pilot.set_phase("reward")
+			_resume_story()
+		"next":
+			if pilot.run.at >= 27:
+				pilot.set_phase("complete")
+				_deck("map")
+			else:
+				pilot.set_phase("intro" if int(pilot.run.at) % 9 == 0 else "brief")
+				_resume_story()
+		"replay":
+			sound.speak(arg)
+		"mute":
+			_toggle(0)
+		"toggle":
+			_toggle(arg)
+		"return":
+			if overlay == "settings":
+				_pause_menu()
+			else:
+				_deck("home")
+		"free":
+			test_ship = false
+			_free_start(arg)
+		"tools":
+			_tools(arg)
+		"settings":
+			if overlay == "pause":
+				_settings(0)
+			else:
+				_deck("settings")
+		"home", "episode", "map", "quick", "adventure":
+			_deck(kind, arg)
+		_:
+			_extras(kind, arg)
+
+
+func _start(index: int) -> void:
+	pilot.start(index)
+	_resume_story()
+
+
+func _resume_story() -> void:
+	free_mode = false
+	var at := int(pilot.run.at)
+	location = pilot.active * 3 + floori(at / 9.0)
+	leg = floori(at / 3.0) % 3
+	match pilot.run.phase:
+		"intro", "close":
+			_deck("story")
+		"brief":
+			_deck("brief")
+		"flight":
+			_travel(true)
+		"walk", "task":
+			_travel(false)
+		"reward":
+			_deck("reward")
+			sound.fx("win")
+		"complete":
+			_deck("map")
+
+
+func _free_start(arg: int) -> void:
+	free_mode = true
+	location = arg % 18
+	leg = randi_range(0, 2)
+	_travel(arg < 18)
+
+
+func _travel(flying: bool) -> void:
+	_blank("flight" if flying else "walk")
+	var ep := floori(location / 3.0)
+	var at := (location % 3) * 9 + leg * 3 if free_mode else int(pilot.run.at)
+	var config := pilot.config(ep, at, free_mode)
+	var zone: Dictionary = pilot.atlas.books[ep].zones[location % 3]
+	run_index = ep * 27 + at
+	hud = HUD.instantiate()
+	pages.add_child(hud)
+	hud.command.connect(_hud_command)
+	hud.setup(
+		flying,
+		free_mode,
+		zone.name,
+		pilot.sparks,
+		at % 3,
+		zone.legs[leg] if flying else pilot.atlas.items[run_index].title
+	)
+	if flying:
+		world = Flight.instantiate()
+		world.progress.connect(hud.change)
+		world.boost.connect(sound.fx.bind("boost"))
+		world.spark.connect(_take)
+		sound.score(1)
+		if not free_mode and run_index == 0:
+			sound.speak(3)
+	else:
+		config.at_console = not free_mode and pilot.run.phase == "task"
+		world = Island.instantiate()
+		world.hint.connect(hud.hint)
+		world.nearby.connect(hud.nearby)
+		world.requested.connect(_station)
+		world.friend_found.connect(_friend)
+		world.spark.connect(_pickup)
+		sound.score(_track(ep))
+	world.event.connect(hud.event)
+	world.event.connect(_world_event)
+	world.event.connect(sound.fx)
+	world.finished.connect(_land.bind(world), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	world.configure(config)
+	space.add_child(world)
+	if config.get("at_console", false):
+		world.open()
+
+
+func _land(old: Node) -> void:
+	if not is_instance_valid(world) or world != old:
+		return
+	if test_ship and free_mode:
+		test_ship = false
+		_go("hangar")
+	elif free_mode:
+		_deck("free_done", 0 if screen == "flight" else 1)
+		sound.fx("win")
+	else:
+		if screen == "flight":
+			pilot.set_phase("walk")
+		_resume_story()
+
+
+func _take(value: int) -> void:
+	pilot.sparks += value
+	if not free_mode:
+		pilot.run.earned += value
+	pilot.store()
+	sound.fx("spark")
+	hud.gain(pilot.sparks)
+
+
+func _pickup(id: String, value: int) -> void:
+	if not free_mode:
+		if id in pilot.run.coins:
+			return
+		pilot.run.coins.append(id)
+	_take(value)
+
+
+func _friend(id: String) -> void:
+	if not id in pilot.friends:
+		pilot.friends.append(id)
+		pilot.companion = id
+		pilot.store()
+		UI.sparkle(toast, true)
+
+
+func _hud_command(kind: String) -> void:
+	if not is_instance_valid(world) or overlay != "":
+		return
+	match kind:
+		"magnet":
+			world.magnet()
+		"walk":
+			world.interact()
+		"jump":
+			world.set_jump_held(true)
+		"release":
+			world.set_jump_held(false)
+		"pause":
+			_pause_menu()
+
+
+func _enable(node: Control, active: bool) -> void:
+	node.focus_behavior_recursive = (
+		Control.FOCUS_BEHAVIOR_INHERITED if active else Control.FOCUS_BEHAVIOR_DISABLED
+	)
+	node.mouse_behavior_recursive = (
+		Control.MOUSE_BEHAVIOR_INHERITED if active else Control.MOUSE_BEHAVIOR_DISABLED
+	)
+
+
+func _cover(kind: String) -> void:
+	if overlay.is_empty():
+		prev = get_viewport().gui_get_focus_owner()
+	overlay = kind
+	get_tree().paused = true
+	_enable(pages, false)
+	_enable(activity, false)
+	UI.clear(modal)
+	UI.panel(modal, UI.SCREEN, Color("000521af"), Color.TRANSPARENT, 0, 0).mouse_filter = (
+		Control.MOUSE_FILTER_STOP
+	)
+
+
+func _dismiss() -> void:
+	if overlay == "tools":
+		_keep_work()
+	overlay = ""
+	UI.clear(modal)
+	_enable(activity, true)
+	_enable(pages, station == null)
+	get_tree().paused = station != null
+	if is_instance_valid(prev) and prev.is_inside_tree():
+		UI.focus(prev)
+	prev = null
+
+
+func _pause_menu() -> void:
+	_cover("pause")
+	sound.speak(0)
+	var box := UI.panel(modal, Rect2(362, 88, 876, 728), UI.NAVY, UI.LINE, 41)
+	UI.label(box, Rect2(36, 38, 804, 78), "Pit stop", 62, Color.WHITE, UI.TITLE)
+	var controls := "Your puzzle will wait for you."
+	if not station:
+		controls = (
+			"Use the mouse or arrows to steer. Space turns on the magnet."
+			if screen == "flight"
+			else "Tap a place to walk. Space jumps. Hold to glide. E takes you to the next station."
+		)
+	UI.label(box, Rect2(82, 135, 712, 108), controls, 29, UI.PALE, UI.BODY, HORIZONTAL_ALIGNMENT_CENTER, true)
+	UI.focus(UI.button(box, Rect2(112, 279, 652, 89), "Keep playing", _dismiss, "Play", "gold", 45))
+	if screen == "flight" and not free_mode:
+		UI.button(box, Rect2(112, 398, 652, 81), "Land now", _land.bind(world), "MapPin", "blue", 37)
+	elif not station and screen == "walk":
+		UI.button(box, Rect2(112, 398, 652, 81), "Take me to the station", _skip, "Navigation", "blue", 37)
+	elif station and screen == "practice":
+		UI.button(
+			box,
+			Rect2(112, 398, 652, 81),
+			"End demo" if demo else "Quick play",
+			_go.bind("adult" if demo else "quick"),
+			"GraduationCap" if demo else "Zap",
+			"blue",
+			35
+		)
+	elif station:
+		UI.button(box, Rect2(112, 398, 652, 81), "Back to star map", _go.bind("map"), "Map", "blue", 35)
+	UI.button(box, Rect2(112, 513, 310, 82), "Settings", _go.bind("settings"), "Settings", "dark", 32)
+	UI.button(box, Rect2(453, 513, 311, 82), "Home", _go.bind("home"), "House", "dark", 32)
+	UI.label(
+		box,
+		Rect2(45, 625, 786, 72),
+		(
+			"Sparks and story progress save on this device."
+			if pilot.saved
+			else "Saving is unavailable on this device."
+		),
+		25,
+		UI.MINT
+	)
+	UI.arrive(box)
+
+
+func _skip() -> void:
+	_dismiss()
+	world.guide()
+
+
+func _toggle(index: int) -> void:
+	var key: String = TOGGLES[index]
+	if key == "window":
+		get_window().mode = (
+			Window.MODE_WINDOWED
+			if get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+			else Window.MODE_FULLSCREEN
+		)
+	else:
+		pilot.options[key] = not pilot.options[key]
+		_apply()
+		pilot.store()
+	if overlay == "settings":
+		_settings(index)
+	elif screen == "home":
+		_deck("home")
+	else:
+		_deck("settings", index)
+
+
+func _settings(index: int) -> void:
+	_cover("settings")
+	var deck := Deck.instantiate()
+	modal.add_child(deck)
+	deck.chosen.connect(_go)
+	deck.show_page(pilot, "settings", index)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or event is InputEventKey:
+		UI.pad = true
+	elif event is InputEventMouseButton:
+		UI.pad = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pit_stop"):
+		get_viewport().set_input_as_handled()
+		_escape()
+	elif overlay == "" and screen == "flight" and event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		_hud_command("magnet")
+
+
+func _escape() -> void:
+	match overlay:
+		"settings":
+			_pause_menu()
+		"pause", "tools", "draw":
+			_dismiss()
+		_:
+			match screen:
+				"episode":
+					_deck("map")
+				"adult", "topics", "memories":
+					journal.back()
+				"adventure":
+					_deck("quick")
+				"flight", "walk", "practice":
+					_pause_menu()
+				"home":
+					_deck("settings")
+				_:
+					_deck("home")
+
+
+func _station() -> void:
+	if pilot.run.phase != "task":
+		pilot.set_phase("task")
+	_show_task()
+
+
+func _controller() -> void:
+	var keys := {
+		"ui_left": JOY_BUTTON_DPAD_LEFT,
+		"ui_right": JOY_BUTTON_DPAD_RIGHT,
+		"ui_up": JOY_BUTTON_DPAD_UP,
+		"ui_down": JOY_BUTTON_DPAD_DOWN,
+		"ui_accept": JOY_BUTTON_A,
+		"ui_cancel": JOY_BUTTON_B,
+		"pit_stop": JOY_BUTTON_START
+	}
+	for key: String in keys:
+		var action := InputEventJoypadButton.new()
+		action.device = -1
+		action.button_index = keys[key]
+		if not InputMap.has_action(key):
+			InputMap.add_action(key)
+		if not InputMap.action_has_event(key, action):
+			InputMap.action_add_event(key, action)
+
+
+func _show_task() -> void:
+	var practice := screen == "practice"
+	support = 0 if practice else pilot.run.support
+	get_tree().paused = true
+	_enable(pages, false)
+	pages.visible = practice
+	if not practice:
+		get_viewport().disable_3d = true
+		var place: Dictionary = pilot.atlas.books[pilot.active].zones[location % 3]
+		UI.art(activity, UI.SCREEN, place.art[0], true)
+		hud.hide()
+	else:
+		run_index = pack[pack_step]
+	seed_index = pilot.seed_for(run_index) if practice else pilot.run.seed
+	station = Puzzle.instantiate()
+	activity.add_child(station)
+	station.won.connect(_correct, CONNECT_ONE_SHOT)
+	station.assisted.connect(_helped)
+	station.onward.connect(_onward, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+	station.command.connect(_assist)
+	station.sound.connect(sound.fx)
+	station.speech.connect(sound.speak)
+	station.setup(
+		pilot.atlas,
+		run_index,
+		seed_index,
+		not practice and pilot.run.help,
+		pilot.options.voice and not pilot.options.mute,
+		pack_step if practice else run_index % 3
+	)
+
+	if practice and demo:
+		_demo_tag()
+
+
+func _demo_tag() -> void:
+	var badge := UI.panel(activity, Rect2(365, 853, 870, 44), UI.INK, UI.MINT, 20, 2)
+	UI.label(
+		badge,
+		Rect2(10, 0, 850, 44),
+		"Grown-up demo    •    No sparks or entries in Lucian’s log",
+		25,
+		UI.MINT,
+		UI.BOLD
+	)
+
+
+func _assist(kind: String) -> void:
+	if overlay:
+		return
+	match kind:
+		"pause":
+			_pause_menu()
+		"tools":
+			_remember_help(Pilot.MATHS_TOOL)
+			_tools(_tool_for(pilot.atlas.items[run_index]))
+		"draw":
+			_remember_help(Pilot.DRAWING)
+			_draw_pad()
+
+
+func _tool_for(item: Dictionary) -> int:
+	var skill := str(item.skill).to_lower()
+	var text := (skill + " " + str(item.variants[seed_index].text)).to_lower()
+	for word: String in ["money", "pence", "coins", "£", "change from", "costs", "pound"]:
+		if word in text:
+			return 1
+	for word: String in ["time", "clock", "half past", "minute", "hour"]:
+		if word in text:
+			return 2
+	for word: String in ["fraction", "half", "quarter", "eighth", "third", "sixth", "fifth"]:
+		if word in text:
+			return 3
+	for word: String in [
+		"group",
+		"multiply",
+		"times",
+		"share",
+		"division",
+		"divide",
+		"×",
+		"multipli",
+		"equal",
+		"pairs",
+		"pods",
+		"÷"
+	]:
+		if word in text or item.episode == 0:
+			return 4
+	for word: String in ["length", "distance", "measure", " cm", "metre", "sequence", "line", "order"]:
+		if word in text:
+			return 5
+	return 0
+
+
+func _helped(requested: bool) -> void:
+	_remember_help(Pilot.REQUESTED if requested else Pilot.RETRY)
+
+
+func _remember_help(flag: int) -> void:
+	support |= flag
+	if screen != "practice" and pilot.run.support != support:
+		pilot.run.support = support
+		pilot.run.help = (support & (Pilot.RETRY | Pilot.REQUESTED | Pilot.OLDER_HINT)) != 0
+		pilot.store()
+
+
+func _correct(helped: bool) -> void:
+	if screen == "practice" and demo:
+		return
+	pilot.solve(run_index, seed_index, helped, screen == "practice", support)
+
+
+func _onward() -> void:
+	if not station or not station.done:
+		return
+	if overlay:
+		_dismiss()
+	station = null
+	get_viewport().disable_3d = false
+	tool_states.clear()
+	UI.clear(activity)
+	pages.show()
+	_enable(pages, true)
+	get_tree().paused = false
+	if screen == "practice":
+		pack_step += 1
+		if pack_step >= pack.size():
+			_summary()
+		else:
+			_show_task()
+	elif is_instance_valid(world):
+		hud.show()
+		hud.gain(pilot.sparks)
+		if (run_index + 1) % 3 != 0:
+			run_index += 1
+			hud.update_stage(run_index % 3, pilot.atlas.items[run_index].title)
+		world.solve()
+
+
+func _draw_pad() -> void:
+	_cover("draw")
+	var panel := UI.panel(modal, Rect2(56, 42, 1488, 812))
+	UI.label(
+		panel,
+		Rect2(46, 8, 1211, 158),
+		str(station.q.text) + "  " + str(station.q.ask),
+		30,
+		Color.WHITE,
+		UI.BODY,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
+	)
+	var exit := UI.button(panel, Rect2(1343, 43, 86, 78), "", _dismiss, "X", "dark", 38, "Back to puzzle")
+	UI.focus(exit)
+	var sheet := preload("res://puzzles/pad.gd").new()
+	sheet.strokes = station.strokes
+	UI.mount(panel, sheet, Rect2(48, 170, 1392, 504))
+	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
+	for i in 4:
+		var btn := UI.button(
+			panel,
+			Rect2(54 + 108 * i, 702, 89, 72),
+			"",
+			sheet.select.bind(i),
+			"Pencil",
+			"dark",
+			38,
+			"Pen " + str(i + 1)
+		)
+		btn.get_child(0).modulate = sheet.PALETTE[i]
+	UI.button(panel, Rect2(646, 702, 223, 72), "Undo", sheet.undo, "RotateCcw", "blue", 30)
+	UI.button(panel, Rect2(894, 702, 236, 72), "Clear", sheet.erase, "Trash2", "dark", 30)
+	UI.button(panel, Rect2(1155, 702, 283, 72), "Done", _dismiss, "Check", "gold", 33)
+
+
+func _keep_work() -> void:
+	if is_instance_valid(tool_view):
+		tool_states[tool] = tool_view.current.snapshot()
+	tool_view = null
+
+
+func _tools(which: int) -> void:
+	_keep_work()
+	_cover("tools")
+	var panel := UI.panel(modal, Rect2(47, 22, 1506, 848))
+	var title := "Maths workshop" if not station else str(station.q.text) + "  " + str(station.q.ask)
+	UI.label(
+		panel,
+		Rect2(57, 18, 1195, 112),
+		title,
+		53 if not station else 29,
+		Color.WHITE,
+		UI.TITLE if not station else UI.BODY,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
+	)
+	var exit := UI.button(panel, Rect2(1284, 39, 167, 71), "Back", _dismiss, "ArrowLeft", "gold", 32)
+	var names := ["Blocks", "Coins", "Clock", "Fractions", "Groups", "Line"]
+	var glyphs := ["Blocks", "Store", "Clock", "Shapes", "Component", "Ruler"]
+	var tools := ["blocks", "coins", "clock", "fractions", "groups", "line"]
+	for i in tools.size():
+		var tab := UI.button(
+			panel,
+			Rect2(52 + i * 236, 145, 220, 72),
+			names[i],
+			_tools.bind(i),
+			glyphs[i],
+			"mint" if i == which else "blue",
+			31
+		)
+		if i == which:
+			UI.focus(tab)
+	var bench := Bench.instantiate()
+	bench.configure(tools[which], UI.reduced)
+	bench.sound.connect(sound.fx)
+	panel.add_child(bench)
+	tool = tools[which]
+	tool_view = bench
+	if tool_states.has(tool):
+		bench.current.restore(tool_states[tool])
+	elif station:
+		bench.for_question(tool, station.q.get("visual", {}))
+	bench.position = Vector2(53, 267)
+	exit.tooltip_text = "Return to the puzzle" if station else "Quick play"
+
+
+func _extras(kind: String, arg: int) -> void:
+	match kind:
+		"hangar":
+			_hangar()
+		"practice":
+			_mix(arg)
+		_:
+			_archive(kind, arg)
+
+
+func _hangar() -> void:
+	_blank("hangar")
+	sound.score(0)
+	var editor := Hangar.instantiate()
+	editor.configure(
+		{
+			"ship": pilot.ship,
+			"draft": pilot.draft,
+			"paint": pilot.paint,
+			"sparks": pilot.sparks,
+			"round": pilot.round,
+			"reduced": UI.reduced,
+			"paints": pilot.atlas.paints,
+			"fleet": pilot.fleet.duplicate(true),
+			"can_save": pilot.saved
+		}
+	)
+	editor.changed.connect(_edit)
+	editor.sound.connect(sound.fx)
+	editor.back.connect(_go.bind("home"))
+	editor.test_flight.connect(_test_flight)
+	pages.add_child(editor)
+
+
+func _edit(field: String, value: Variant) -> void:
+	if field == "reward":
+		pilot.sparks += value
+	elif field in Pilot.ADDONS:
+		pilot.set(field, value)
+	pilot.store()
+
+
+func _test_flight() -> void:
+	test_ship = true
+	_free_start(randi_range(0, 17))
+
+
+func _mix(subject: int) -> void:
+	var ids: Array[int] = []
+	for i in pilot.atlas.items.size():
+		if pilot.atlas.items[i].reading == bool(subject):
+			ids.append(i)
+	ids.shuffle()
+	_practice(ids.slice(0, 3))
+
+
+func _practice(chosen: Array[int], preview: bool = false) -> void:
+	demo = preview
+	_blank("practice")
+	pack.assign(chosen)
+	pack_step = 0
+	var ep := floori(pack[0] / 27.0)
+	UI.backdrop(pages, pilot.atlas.books[ep].cover, .32)
+	sound.score(_track(ep))
+	_show_task()
+
+
+func _summary() -> void:
+	_blank("summary")
+	UI.backdrop(pages, "end", .65)
+	sound.fx("win")
+	var box := UI.panel(pages, Rect2(325, 142, 950, 603))
+	UI.art(box, Rect2(346, -73, 268, 268), "cheer")
+	if demo:
+		UI.label(box, Rect2(30, 194, 890, 81), "Demo complete", 54, Color.WHITE, UI.TITLE)
+		UI.label(
+			box,
+			Rect2(58, 289, 834, 120),
+			"Lucian’s log, story and sparks are unchanged. He can try the same example next.",
+			31,
+			UI.MINT,
+			UI.BODY,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			true
+		)
+		UI.focus(
+			UI.button(
+				box, Rect2(58, 462, 394, 88), "Grown-ups", _go.bind("adult"), "GraduationCap", "blue", 35
+			)
+		)
+		UI.button(
+			box,
+			Rect2(480, 462, 413, 88),
+			"Let Lucian try",
+			_practice.bind(pack.duplicate(), false),
+			"Play",
+			"gold",
+			36
+		)
+		return
+	UI.label(box, Rect2(30, 194, 890, 90), "Great work, Captain!", 64, Color.WHITE, UI.TITLE)
+	UI.label(box, Rect2(40, 309, 870, 62), "+%d sparks" % (pack.size() * 3), 42, UI.GOLD, UI.TITLE)
+	UI.focus(UI.button(box, Rect2(59, 440, 397, 95), "Quick play", _go.bind("quick"), "Zap", "blue", 38))
+	UI.button(
+		box, Rect2(489, 440, 402, 95), "Play again", _practice.bind(pack.duplicate()), "Repeat", "gold", 38
+	)
+	UI.sparkle(pages, true)
+
+
+func _archive(which: String, arg: int) -> void:
+	_blank(which)
+	match which:
+		"adult", "topics", "memories":
+			sound.score(4)
+			detail = arg
+			journal = Journal.instantiate()
+			pages.add_child(journal)
+			journal.play.connect(_practice.bind(which == "adult"))
+			journal.replay.connect(sound.speak)
+			journal.leave.connect(_go.bind(arg))
+			journal.open(pilot, which, arg)
+		"crew":
+			sound.score(2)
+			var crew := Crew.instantiate()
+			var badges: Array[bool] = []
+			for i in 6:
+				badges.append(pilot.completed(i))
+			crew.configure(
+				{
+					"friends": pilot.friends.duplicate(),
+					"selected_friend": pilot.companion,
+					"reduced": UI.reduced,
+					"books": pilot.atlas.books,
+					"badges": badges,
+					"sparks": pilot.sparks
+				}
+			)
+			crew.back.connect(_go.bind("home"))
+			crew.explore.connect(_find_friend)
+			crew.chosen.connect(_select_friend)
+			pages.add_child(crew)
+
+
+func _find_friend(place: int) -> void:
+	_go("free", place + 18)
+
+
+func _select_friend(id: String) -> void:
+	pilot.companion = id
+	pilot.store()
+	sound.fx("place")
+
+
+func _world_event(kind: String) -> void:
+	if kind == "bridge" and free_mode:
+		hud.update_stage(mini(world.stage, 2), "")
+
+
+func _notification(what: int) -> void:
+	if not is_node_ready() or closing:
+		return
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			if not get_tree().paused and screen in ["walk", "flight"]:
+				_pause_menu()
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			_finish()
+
+
+func _finish() -> void:
+	if closing:
+		return
+	closing = true
+	sound.quiet()
+	get_tree().paused = true
+	await get_tree().create_timer(.20, true, false, true).timeout
+	get_tree().quit()

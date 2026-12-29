@@ -1,0 +1,94 @@
+extends SceneTree
+
+const Pilot := preload("res://game/pilot.gd")
+const Station := preload("res://puzzles/station.tscn")
+const Journal := preload("res://ui/journal.tscn")
+const UI := preload("res://ui/kit.gd")
+
+var checked := 0
+var wins := 0
+
+
+func _initialize() -> void:
+	exercise.call_deferred()
+
+
+func exercise() -> void:
+	var pilot := Pilot.new()
+	UI.reduced = true
+	var journal := Journal.instantiate()
+	root.add_child(journal)
+	journal.open(pilot, "adult", 0)
+	await process_frame
+	for i in pilot.atlas.topics.size():
+		var topic: Dictionary = pilot.atlas.topics[i]
+		journal._shelves(int(topic.reading))
+		journal._list(i, 0)
+		for index: int in topic.ids:
+			journal.section = "list"
+			journal._card(index, 0)
+			assert(journal.content.get_child_count() == 6)
+			assert(gui_focus() != null)
+			await process_frame
+	journal.queue_free()
+	for id in pilot.atlas.items.size():
+		var item: Dictionary = pilot.atlas.items[id]
+		var count: int = item.variants.size() if "--all" in OS.get_cmdline_user_args() else 1
+		for i in count:
+			var station := Station.instantiate()
+			root.add_child(station)
+			station.won.connect(_count)
+			station.setup(pilot.atlas, id, i, false, false, id % 3)
+			assert(gui_focus() != null)
+			var q: Dictionary = station.q
+			var mode: String = q.get("visual", {}).get("mode", "")
+			var demo: bool = i == 0
+			if mode in ["build", "pack"]:
+				if demo:
+					station._charge()
+					assert(station.helped)
+					station._charge()
+				for n in int(q.visual.count):
+					station._change(1)
+				assert(station.model.lit == q.visual.count)
+				station._charge()
+			elif mode == "fix":
+				if demo:
+					station.model.tap((int(q.visual.fault) + 1) % int(q.visual.count))
+				station.model.tap(int(q.visual.fault))
+			elif q.get("order"):
+				if demo:
+					station._choose(0)
+					station._back()
+					for n in 2:
+						for j in q.choices.size():
+							station._choose(q.choices.size() - 1 - j)
+						assert(station.helped)
+						assert(not station.done)
+				for k in q.choices.size():
+					station._choose(k)
+			else:
+				if demo:
+					station._choose(1)
+					station._choose(2)
+					assert(station.helped and not station.done)
+				station._choose(0)
+			assert(station.done)
+			station._win()
+			checked += 1
+			assert(wins == checked)
+			assert(gui_focus() != null)
+			station.queue_free()
+			await process_frame
+		if id % 27 == 26:
+			print("Chapter ", floori(id / 27.) + 1, " complete. ", checked, " boards.")
+	print("PASS: ", checked, " puzzle boards, ", wins, " wins, 162 answer guides.")
+	quit(0)
+
+
+func gui_focus() -> Control:
+	return root.gui_get_focus_owner()
+
+
+func _count(_helped: bool) -> void:
+	wins += 1
