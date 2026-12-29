@@ -5,6 +5,7 @@ import { rescue } from './rescue.mjs'
 import { atlas } from './atlas.mjs'
 import { topics } from './topics.mjs'
 import { transfer } from './transfer/english.mjs'
+import { varyDistractors } from './audit/distractors.mjs'
 import { maths } from '../src/data/maths.ts'
 import { english } from '../src/data/english.ts'
 import { voyage, isReading } from '../src/data/voyage/index.ts'
@@ -55,7 +56,10 @@ for (let episode = 0; episode < 6; episode++) {
     }
     assert.ok(variants.length >= 2)
     count += variants.length
-    items.push({ episode, index, title, skill, reading, variants })
+    items.push({
+      episode, index, title, skill, reading,
+      variants: reading ? variants : varyDistractors(items.length, variants),
+    })
   }
   counts.push(count)
 }
