@@ -14,6 +14,8 @@ const Order = preload("res://courier/order.gd")
 const Logbook = preload("res://courier/logbook.gd")
 const Stage = preload("res://courier/stage.gd")
 const Menu = preload("res://courier/menu.gd")
+const Mystery = preload("res://courier/mystery.gd")
+const Forecast = preload("res://courier/forecast.gd")
 const REWARD := 3
 const PLACES := ["dock", "left pan", "right pan"]
 
@@ -45,6 +47,12 @@ var _hint: Button
 var _send: Button
 var _next: Button
 var _swap: Button
+var _mystery: Button
+var _shelf: Button
+var _open: Button
+var _balance: Button
+var _score: Panel
+var _jobs_button: Button
 var _home: Button
 var _end: Button
 var _parcels: Array[Button] = []
@@ -56,6 +64,9 @@ var _just_lifted := false
 var _dispatch := false
 var _paid := false
 var _full := false
+var _wrong_pan := false
+var _forecast := Forecast.new()
+var _prediction := -1
 
 
 func configure(config: Dictionary) -> void:
@@ -82,19 +93,27 @@ func _ready() -> void:
 	_status()
 	_finale()
 	UI.mount(self, menu, UI.SCREEN)
+	menu.visibility_changed.connect(func() -> void: stage.set_physics_process(not menu.visible))
 	menu.mouse_filter = Control.MOUSE_FILTER_STOP
 	_start()
 
 
 func _header() -> void:
 	UI.button(_hud, Rect2(23, 25, 156, 71), "Back", _leave, "ArrowLeft", "dark", 29)
-	UI.button(_hud, Rect2(195, 25, 168, 71), "Jobs", _jobs, "ClipboardList", "blue", 29)
-	UI.panel(_hud, Rect2(381, 12, 831, 98), Color("0b194dfb"), UI.LINE, 32)
-	_title = UI.label(_hud, Rect2(398, 14, 797, 42), "", 24, UI.GOLD, UI.BOLD)
-	_task = UI.label(_hud, Rect2(397, 46, 798, 56), "", 33, Color.WHITE, UI.TITLE)
-	UI.panel(_hud, Rect2(1229, 25, 136, 71), UI.NAVY, UI.LINE, 34)
-	UI.art(_hud, Rect2(1230, 32, 63, 59), "spark")
-	_spark_count = UI.label(_hud, Rect2(1284, 24, 65, 68), "", 29, UI.GOLD, UI.TITLE)
+	_jobs_button = UI.button(_hud, Rect2(195, 25, 168, 71), "Jobs", _jobs, "ClipboardList", "blue", 29)
+	_shelf = UI.button(_hud, Rect2(195, 25, 168, 71), "Toy box", _toys, "ToyBrick", "blue", 28)
+	UI.panel(_hud, Rect2(381, 12, 718, 98), Color("0b194dfb"), UI.LINE, 32)
+	_title = UI.label(_hud, Rect2(394, 14, 692, 42), "", 24, UI.GOLD, UI.BOLD)
+	_task = UI.label(_hud, Rect2(394, 46, 692, 56), "", 33, Color.WHITE, UI.TITLE)
+	_score = UI.panel(_hud, Rect2(1188, 25, 166, 71), UI.NAVY, UI.LINE, 34)
+	UI.art(_score, Rect2(9, 6, 63, 59), "spark")
+	_spark_count = UI.label(_score, Rect2(63, 0, 88, 68), "", 29, UI.GOLD, UI.TITLE)
+	_mystery = UI.button(
+		_hud, Rect2(1115, 25, 248, 71), "Mystery cargo", _begin_mystery, "KeyRound", "mint", 27
+	)
+	_balance = UI.button(
+		_hud, Rect2(1115, 25, 248, 71), "Free play", _switch.bind(true), "Blocks", "mint", 28
+	)
 	_sandbox = UI.button(
 		_hud, Rect2(1380, 25, 195, 71), "Free play", _switch.bind(true), "Blocks", "violet", 27
 	)
@@ -109,11 +128,15 @@ func _status() -> void:
 	_undo = UI.button(_footer, Rect2(42, 618, 202, 72), "Undo", _travel, "RotateCcw", "blue", 29)
 	_info = UI.label(_footer, Rect2(265, 610, 1039, 52), "", 29, Color.WHITE, UI.TITLE)
 	_line = UI.label(_footer, Rect2(265, 657, 1039, 39), "", 24, UI.MINT, UI.BOLD)
+	UI.mount(_footer, _forecast, Rect2(260, 615, 1048, 81))
+	_forecast.build()
+	_forecast.test.connect(_predict)
 	var right := Rect2(1329, 618, 227, 72)
 	_hint = UI.button(_footer, right, "Hint", _help, "Lightbulb", "blue", 30)
 	_send = UI.button(_footer, right, "Send!", _send_load, "Rocket", "gold", 32)
 	_next = UI.button(_footer, right, "Next load", _continue, "ArrowRight", "gold", 28)
 	_swap = UI.button(_footer, right, "New boxes", _swap_set, "RefreshCw", "mint", 26)
+	_open = UI.button(_footer, right, "Open it!", _reveal, "Unlock", "gold", 31)
 	_home = UI.button(_footer, Rect2(42, 618, 202, 72), "Jobs", _jobs, "ClipboardList", "blue", 28)
 
 
@@ -158,14 +181,18 @@ func _finale() -> void:
 
 
 func _start() -> void:
+	_prediction = -1
 	menu.close()
 	_hud.show()
 	stage.show()
 	order = Order.new(book.current())
 	loadout = book.layout(order.index)
+	if order.mystery and book.observe(order, loadout):
+		_store()
 	history.clear()
 	_paid = false
 	_full = false
+	_wrong_pan = false
 	_dispatch = false
 	_reset_pointer()
 	stage.setup(order, loadout, _received())
@@ -181,10 +208,17 @@ func _start() -> void:
 
 
 func _check_lesson() -> void:
-	var act: int = floori(order.index / 6.0) if not book.sandbox else [0, 2, 3][book.preset]
+	if book.mystery and book.box in book.unwrapped:
+		_show_toy(false)
+		return
+	var act: int = floori(order.index / 6.0)
+	if book.mystery:
+		act = [0, 2, 3][floori(order.toy / 4.)]
+	elif book.sandbox:
+		act = [0, 2, 3][book.preset]
 	if act not in book.opened:
 		_hud.hide()
-		menu.chapter(act, _taught.bind(act), _leave)
+		menu.chapter(act, _taught.bind(act), _toys if book.mystery else _leave)
 	else:
 		_focus_board()
 
@@ -238,7 +272,9 @@ func _jobs() -> void:
 
 
 func _show_jobs(act: int) -> void:
-	menu.jobs(book, act, _open_job, _show_jobs, _return, _review.bind(act))
+	menu.jobs(
+		book, act, _open_job, _show_jobs, _return, _review.bind(act), _begin_mystery, _switch.bind(true)
+	)
 
 
 func _review(act: int) -> void:
@@ -254,6 +290,7 @@ func _return() -> void:
 
 func _open_job(id: int) -> void:
 	book.active = id
+	book.mystery = false
 	book.sandbox = false
 	book.receipt = false
 	if id in book.completed and Order.new(id).matches(book.layout(id)):
@@ -271,6 +308,7 @@ func _continue() -> void:
 func _switch(sandbox: bool) -> void:
 	if _dispatch:
 		return
+	book.mystery = false
 	book.sandbox = sandbox
 	_store()
 	_start()
@@ -280,6 +318,77 @@ func _swap_set() -> void:
 	book.preset = (book.preset + 1) % Order.SETS
 	_store()
 	_start()
+
+
+func _begin_mystery() -> void:
+	if _dispatch:
+		return
+	_cancel()
+	_hud.hide()
+	if book.discoveries.is_empty() and not book.boards.has(str(Order.SECRET)):
+		menu.lesson(_select_toy.bind(0), _return)
+	else:
+		_select_toy(book.box)
+
+
+func _select_toy(id: int) -> void:
+	book.box = id
+	book.mystery = true
+	book.sandbox = true
+	_store()
+	_start()
+
+
+func _toys() -> void:
+	_cancel()
+	_hud.hide()
+	menu.collection(book, _select_toy, _start, _example, _parade, stage.reduced)
+
+
+func _example() -> void:
+	menu.lesson(_start, _toys)
+
+
+func _reveal() -> void:
+	if not book.mystery or stage.held >= 0 or stage.moving() or not order.matches(loadout):
+		return
+	var fresh := book.box not in book.unwrapped
+	if fresh:
+		book.unwrapped.append(book.box)
+		if book.box not in book.discoveries:
+			book.discoveries.append(book.box)
+		_store()
+		sound.emit("secret")
+	_show_toy(fresh)
+
+
+func _show_toy(fresh: bool) -> void:
+	_hud.hide()
+	var complete := book.discoveries.size() == Mystery.SIZE
+	var next := _parade if complete else _select_toy.bind(book.next_box())
+	menu.reveal(
+		order,
+		loadout,
+		fresh,
+		complete,
+		stage.reduced,
+		next,
+		_repack,
+		_toys,
+		sound.emit.bind(Mystery.SOUNDS[book.box]),
+		_switch.bind(false)
+	)
+
+
+func _repack() -> void:
+	book.repack()
+	_select_toy(book.box)
+
+
+func _parade() -> void:
+	_hud.hide()
+	menu.parade(_toys, _switch.bind(false), sound.emit.bind("spark"), stage.reduced)
+	sound.emit("win")
 
 
 func _build_controls() -> void:
@@ -293,6 +402,8 @@ func _build_controls() -> void:
 			_board, Rect2(0, 0, 148, 132), "", _lift.bind(i), "", "clear", 25, order.label(i)
 		)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if order.mystery and i == 0:
+			box.accessibility_name = "Mystery parcel. Stays on the left pan."
 		box.focus_entered.connect(_over_box.bind(i))
 		box.focus_exited.connect(_over_box.bind(-1))
 		_parcels.append(box)
@@ -315,7 +426,7 @@ func _build_controls() -> void:
 	_targets[2].focus_neighbor_left = _targets[2].get_path_to(_targets[1])
 	for i in [1, 2]:
 		_targets[i].focus_neighbor_bottom = _targets[i].get_path_to(_targets[0])
-	_targets[0].focus_neighbor_top = _targets[0].get_path_to(_targets[1])
+	_targets[0].focus_neighbor_top = _targets[0].get_path_to(_targets[2 if order.mystery else 1])
 	_process(0)
 
 
@@ -340,7 +451,9 @@ func _over_side(side: int) -> void:
 
 
 func _focus_board() -> void:
-	if _received():
+	if _open.visible:
+		UI.focus(_open)
+	elif _received():
 		UI.focus(_end if order.index == Order.JOURNEY - 1 else _next)
 	elif order.matches(loadout) and not order.sandbox:
 		UI.focus(_send)
@@ -348,7 +461,7 @@ func _focus_board() -> void:
 		var start := loadout.find(".")
 		if order.index == 0 and order.base == loadout and _assist:
 			start = 2
-		UI.focus(_parcels[maxi(0, start)])
+		UI.focus(_parcels[maxi(1 if order.mystery else 0, start)])
 		if not UI.pad:
 			_over_box(-1)
 
@@ -369,6 +482,10 @@ func _gui_input(event: InputEvent) -> void:
 		if _pressed >= 0 and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			if _down.distance_to(pos) > 8:
 				_dragging = true
+				if _forecast.visible:
+					_forecast.hide()
+					_info.show()
+					_line.show()
 				_footer.modulate.a = .28 if pos.y > 532 and pos.y < 807 else 1.0
 				stage.drag(pos)
 		elif stage.held < 0:
@@ -411,7 +528,16 @@ func _release(p: Vector2) -> void:
 func _lift(i: int) -> void:
 	if stage.held >= 0 or _dispatch or _received():
 		return
+	if order.mystery and i == 0:
+		_reset_pointer()
+		if _open.visible:
+			_reveal()
+		else:
+			_anchor_tip()
+		return
+	_prediction = -1
 	_full = false
+	_wrong_pan = false
 	if stage.help.x != i:
 		stage.help = Vector2i(-1, -1)
 	_just_lifted = _pressed >= 0
@@ -419,6 +545,8 @@ func _lift(i: int) -> void:
 	sound.emit("magnet")
 	_refresh()
 	var dest := 2 if stage.totals.x > stage.totals.y else 1
+	if order.mystery:
+		dest = 0 if loadout[i] == "R" else 2
 	if stage.help.x == i:
 		dest = stage.help.y
 	UI.focus(_targets[dest])
@@ -437,9 +565,21 @@ func _cancel() -> void:
 	UI.focus(_parcels[i])
 
 
+func _predict(side: int) -> void:
+	if not _forecast.visible or not order.mystery or stage.held < 1:
+		return
+	_prediction = side
+	_place(2)
+
+
 func _place(side: int) -> void:
 	var i := stage.held
 	if i < 0 or _dispatch:
+		return
+	if order.mystery and side == 1:
+		_cancel()
+		_wrong_pan = true
+		_anchor_tip()
 		return
 	var next := order.change(loadout, i, side)
 	if next == loadout:
@@ -457,6 +597,7 @@ func _place(side: int) -> void:
 
 func _apply(next: String, i: int) -> void:
 	_full = false
+	_wrong_pan = false
 	loadout = next
 	stage.lower(loadout, i)
 	book.boards[str(order.index)] = loadout
@@ -471,6 +612,7 @@ func _apply(next: String, i: int) -> void:
 
 
 func _travel() -> void:
+	_prediction = -1
 	if stage.held >= 0:
 		_cancel()
 		return
@@ -485,17 +627,25 @@ func _travel() -> void:
 
 
 func _landed() -> void:
+	if order.mystery and book.observe(order, loadout):
+		_store()
 	_refresh()
 	if order.matches(loadout) and not order.sandbox:
 		UI.focus(_send)
+	elif _open.visible:
+		UI.focus(_open)
 	sound.emit("ready" if order.matches(loadout) else "land")
 
 
 func _help() -> void:
 	_full = false
+	_wrong_pan = false
 	var move := order.hint(loadout)
 	if move.x < 0:
 		return
+	if not order.sandbox and order.index not in book.assisted:
+		book.assisted.append(order.index)
+		_store()
 	if stage.held >= 0 and stage.held != move.x:
 		_cancel()
 	stage.help = move
@@ -518,10 +668,9 @@ func _send_load() -> void:
 	):
 		return
 	_dispatch = true
-	book.receipt = true
 	_paid = order.index not in book.completed
+	book.deliver(loadout)
 	if _paid:
-		book.completed.append(order.index)
 		_sparks += REWARD
 	_store()
 	if _paid:
@@ -541,13 +690,22 @@ func _arrived() -> void:
 func _refresh() -> void:
 	var scene_title := "Free play" if book.sandbox else "%d / %d" % [book.active + 1, Order.JOURNEY]
 	_title.text = "Star Freight   •   " + scene_title + "   •   " + order.name
+	if book.mystery:
+		_title.text = (
+			"Mystery cargo   •   %s   •   %d / %d toys" % [order.name, book.discoveries.size(), Mystery.SIZE]
+		)
 	if not _can_save:
 		_title.text += "   •   This visit only"
-	_task.text = order.goal()
+	_task.text = book.clues(order) if order.mystery else order.goal()
 	_spark_count.text = str(_sparks)
 	_sandbox.visible = not book.sandbox
 	_journey.visible = book.sandbox
 	var done := _received()
+	_jobs_button.visible = not book.mystery
+	_shelf.visible = book.mystery
+	_balance.visible = book.mystery
+	_mystery.visible = not done and not book.mystery
+	_score.visible = done
 	var end := done and not _dispatch and order.index == Order.JOURNEY - 1
 	var carry := stage.held >= 0
 	var send := not done and not carry and not book.sandbox and order.matches(loadout) and not stage.moving()
@@ -558,15 +716,39 @@ func _refresh() -> void:
 		box.visible = not carry
 	for target in _targets:
 		target.visible = carry
+	if book.mystery:
+		_targets[1].hide()
+	_open.visible = book.mystery and not carry and not stage.moving() and order.matches(loadout)
+	_forecast.visible = (
+		book.mystery
+		and carry
+		and loadout[stage.held] == "."
+		and loadout.count("R") < 3
+		and stage.help.x < 0
+		and not _dragging
+	)
+	_info.visible = not _forecast.visible
+	_line.visible = not _forecast.visible
+	if _forecast.visible:
+		_forecast.offer(order.label(stage.held), _targets[2], _targets[0])
+	elif book.mystery:
+		_targets[2].focus_neighbor_bottom = _targets[2].get_path_to(_targets[0])
 	_undo.visible = not done
 	_undo.disabled = history.is_empty() and not carry
 	_undo.modulate = Color("9fb3d5") if _undo.disabled else Color.WHITE
 	_home.visible = done and not _dispatch
-	_hint.visible = not send and not done and not book.sandbox
+	_hint.visible = not send and not done and (not book.sandbox or (book.mystery and not _open.visible))
 	_send.visible = send
 	_next.visible = done and not _dispatch
-	_swap.visible = book.sandbox
-	if done:
+	_swap.visible = book.sandbox and not book.mystery
+	if _open.visible:
+		_task.text = "Level! What’s in the box?"
+		_info.text = "The parcel balances " + order.units(order.target) + "!"
+		_line.text = "Open the box to wind up your toy."
+		if _prediction >= 0:
+			_info.text = Forecast.report(_prediction, stage.totals)
+			_line.text = "The parcel weighs %s. Open the box!" % order.units(order.target)
+	elif done:
 		_task.text = "Up we go!" if _dispatch else "Delivery complete!"
 		_info.text = "Freight lift launching…" if _dispatch else order.event
 		_line.text = "Both pans balanced." if not _paid else "Perfect balance!   +%d sparks" % REWARD
@@ -576,6 +758,8 @@ func _refresh() -> void:
 	elif _full:
 		_info.text = "Three parcels fit on that pan."
 		_line.text = "Take one back to the dock first."
+	elif _wrong_pan:
+		_anchor_tip()
 	elif stage.help.x >= 0:
 		var box := order.label(stage.help.x)
 		_info.text = "Move the highlighted " + box + " parcel to the " + PLACES[stage.help.y] + "."
@@ -587,9 +771,14 @@ func _refresh() -> void:
 			if UI.pad
 			else "Tap a pan to load it. Tap the dock below to put it back."
 		)
+		if book.mystery:
+			_info.text = "Holding " + order.label(stage.held) + ". Put it on the right or back on the dock."
+			_line.text = "The mystery parcel stays on the left. Which way will the beam tip?"
 	elif stage.moving():
 		_info.text = "Lowering the parcel…"
 		_line.text = "Watch which side moves down."
+	elif book.mystery:
+		_mystery_coach()
 	elif book.sandbox:
 		_info.text = _comparison()
 		_line.text = order.tip
@@ -650,13 +839,60 @@ func _comparison() -> String:
 
 func _coaching() -> String:
 	var values := stage.totals
+	if order.every:
+		return (
+			"Use every parcel. Aim for equal totals."
+			if "." in loadout
+			else "Try moving a parcel from the heavier pan to the lighter one."
+		)
+	if values.x == values.y:
+		if values.x > order.target:
+			return (
+				"Each pan has %s too much. Try a lighter load on each." % order.units(values.x - order.target)
+			)
+		return "Each pan needs %s more to fill the order." % order.units(order.target - values.x)
+	if mini(values.x, values.y) > order.target:
+		return "Both pans are too heavy. Put a parcel from each back on the dock."
+	if maxi(values.x, values.y) > order.target:
+		var side := "left" if values.x > values.y else "right"
+		var extra := order.units(maxi(values.x, values.y) - order.target) + " " if _assist else ""
+		return "The %s pan has %stoo much. Move a parcel back to the dock." % [side, extra]
 	if order.mixed:
 		return "1 kg = 1,000 g. Both pans show grams."
-	if maxi(values.x, values.y) > order.target:
-		return "Too much on one pan? Move a parcel to the other pan or back to the dock."
-	if order.every:
-		return "Every parcel must go up. Aim for equal totals."
 	if _assist:
 		var side := "left" if values.x < values.y else "right"
 		return "The %s pan still needs %s." % [side, order.units(order.target - mini(values.x, values.y))]
 	return "Look at the order. How much more does each pan need?"
+
+
+func _anchor_tip() -> void:
+	stage.peek()
+	_info.text = "Leave the mystery parcel on the left."
+	_line.text = "Put weights from the dock on the right until the beam is level."
+
+
+func _mystery_coach() -> void:
+	var mass := stage.totals.y
+	if _prediction >= 0:
+		_info.text = Forecast.report(_prediction, stage.totals)
+		if mass > order.target:
+			_line.text = "Your parcel is lighter than %s. Remove a weight." % order.units(mass)
+		else:
+			_line.text = "Your parcel is heavier than %s. Try a bigger total." % order.units(mass)
+	elif mass == 0:
+		var observed := str(order.toy) in book.lighter or str(order.toy) in book.heavier
+		_info.text = (
+			"Use your clues. Which weight could you try?"
+			if observed
+			else "Try %s first. Which pan will be lower?" % order.label(1)
+		)
+		_line.text = order.tip
+	elif mass > order.target:
+		_info.text = "The right pan is lower. Your parcel is lighter than %s." % order.units(mass)
+		_line.text = "Move a weight back to the dock. Then check the beam."
+	else:
+		_info.text = "The left pan is lower. Your parcel is heavier than %s." % order.units(mass)
+		if loadout.count("R") == 3 or "." not in loadout:
+			_line.text = "Swap a weight for a heavier one. Return the lighter one to the dock first."
+		else:
+			_line.text = "Add a weight or swap one for a heavier one. Aim for a level beam."

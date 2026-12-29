@@ -53,6 +53,7 @@ var _flash := 0.0
 var _flash_at := Vector2.ZERO
 var _launch := -1.0
 var _awake := 0.0
+var _wiggle := 0.
 
 
 func build(config: Dictionary) -> void:
@@ -109,6 +110,8 @@ func _camera(view: SubViewport, pixels: Vector2i, aa: bool) -> void:
 
 
 func setup(job: Order, board: String, delivered := false) -> void:
+	_wiggle = 0.
+	var swap := order != null and order.mystery != job.mystery
 	order = job
 	loadout = board
 	sent = delivered
@@ -126,22 +129,25 @@ func setup(job: Order, board: String, delivered := false) -> void:
 	_totals()
 	angle = _equilibrium()
 	var count := order.weights.size()
-	if is_instance_valid(_dock) and _crates.size() != count:
+	if is_instance_valid(_dock) and (_crates.size() != count or swap):
 		_dock.queue_free()
 		for item in _crates:
 			item.queue_free()
 		_crates.clear()
 	if _crates.is_empty():
-		_dock = Models.dock(_world, count)
+		_dock = Models.dock(_world, count - 1 if order.mystery else count)
 		_dock.position = Scenery.point(Vector2(800, 838), 2.52)
 		for i in count:
-			_crates.append(Models.crate(_world, i))
+			_crates.append(Models.lockbox(_world) if order.mystery and i == 0 else Models.crate(_world, i))
 	centres.clear()
 	for i in count:
 		centres.append(_target(i))
-	Scenery.tint(
-		_sky, clampi(floori(order.index / 6.0), 0, 3) if not order.sandbox else order.index - Order.JOURNEY
-	)
+	var palette := clampi(floori(order.index / 6.0), 0, 3)
+	if order.mystery:
+		palette = floori(order.toy / 4.0) + 1
+	elif order.sandbox:
+		palette = order.index - Order.JOURNEY
+	Scenery.tint(_sky, palette)
 	_poster.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_sky.set_shader_parameter("starlight", _awake)
 	_update(0)
@@ -183,7 +189,8 @@ func pan(side: int) -> Vector2:
 
 
 func tray(i: int) -> Vector2:
-	return Vector2(800 + 212 * (i - (order.weights.size() - 1) * .5), 780)
+	var start := 1 if order.mystery else 0
+	return Vector2(800 + 212 * (i - (order.weights.size() - 1 + start) * .5), 780)
 
 
 func _target(i: int) -> Vector2:
@@ -316,6 +323,11 @@ func redraw() -> void:
 	_overlay.queue_redraw()
 
 
+func peek() -> void:
+	if not reduced:
+		_wiggle = 1.
+
+
 func _move(i: int, dt: float) -> void:
 	var crate := _crates[i]
 	var where := loadout[i]
@@ -325,6 +337,9 @@ func _move(i: int, dt: float) -> void:
 	var scale_factor := 1.0
 	crate.visible = not sent or where == "."
 	crate.rotation.z = 0.0
+	if order.mystery and i == 0 and _wiggle > 0.:
+		_wiggle = maxf(0., _wiggle - 2.2 * dt)
+		crate.rotation.z = .143 * sin(TAU * 2 * _wiggle) * _wiggle
 	if i == held:
 		z = 4.2
 		var goal := _aim + Vector2(0, 3 * sin(_clock * 4.62))
@@ -443,9 +458,9 @@ func _draw_overlay() -> void:
 	for side in [1, 2]:
 		var centre := pan(side)
 		var total := totals.x if side == 1 else totals.y
-		var text := order.units(total)
+		var text := "?" if order.mystery and side == 1 else order.units(total)
 		_caption(centre + Vector2(0, 47), text, 37 if text.length() < 7 else 34, Color.WHITE, 217)
-		if held >= 0 and (hover_side == side or help.y == side):
+		if held >= 0 and (hover_side == side or help.y == side) and (side != 1 or not order.mystery):
 			_indicator(centre + Vector2(-246, -92), Vector2(492, 154))
 	var equal := totals.x == totals.y
 	var sign_mark := "=" if equal else ">" if totals.x > totals.y else "<"
@@ -474,7 +489,13 @@ func _draw_overlay() -> void:
 				_caption(Vector2(0, 13), mass, 32 if mass.length() < 6 else 28, UI.INK, 120)
 				_overlay.draw_set_transform(Vector2.ZERO)
 		else:
-			_caption(pos + Vector2(0, 13), mass, 32 if mass.length() < 6 else 28, UI.INK, 120)
+			_caption(
+				pos + Vector2(0, 13),
+				mass,
+				44 if mass == "?" else 32 if mass.length() < 6 else 28,
+				UI.INK,
+				120
+			)
 		if i == held or i == hover or i == help.x:
 			_indicator(pos - Vector2(72, 66), Vector2(144, 132))
 			if i == help.x and held < 0:

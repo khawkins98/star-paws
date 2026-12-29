@@ -5,8 +5,12 @@ extends RefCounted
 ## the first gram lesson. From then on the scale always reports grams.
 const JOURNEY := 24
 const SETS := 3
+const Mystery = preload("res://courier/mystery.gd")
+const SECRET := JOURNEY + SETS
+const LENGTH := SECRET + Mystery.SIZE * Mystery.PACKINGS
 const MARKS := ".LR"
 const ACTS := ["A starry quilt", "The sky oven", "Berry icing", "Breakfast in orbit"]
+const SKILLS := ["Match kg", "Add and share kg", "Weigh in grams", "Mix kg and g"]
 const MANIFEST := [
 	{
 		"name": "Blanket clips",
@@ -255,6 +259,8 @@ const MANIFEST := [
 
 var index: int
 var sandbox: bool
+var mystery: bool
+var toy: int
 var grams: bool
 var mixed: bool
 var name: String
@@ -270,9 +276,11 @@ var _routes := {}
 
 func _init(which: int) -> void:
 	index = which
-	var row: Dictionary = MANIFEST[index]
+	mystery = index >= SECRET
+	toy = (index - SECRET) % Mystery.SIZE if mystery else -1
+	var row: Dictionary = Mystery.pack(index - SECRET) if mystery else MANIFEST[index]
 	sandbox = index >= JOURNEY
-	grams = index >= 12 and index != JOURNEY
+	grams = toy >= 4 if mystery else index >= 12 and index != JOURNEY
 	mixed = not row.kilos.is_empty()
 	name = row.name
 	weights = row.weights
@@ -289,6 +297,8 @@ func _init(which: int) -> void:
 
 
 func goal() -> String:
+	if mystery:
+		return "How heavy is the mystery parcel?"
 	if sandbox:
 		return "Try any load. Watch the two pans."
 	if every:
@@ -306,6 +316,8 @@ static func number(amount: int) -> String:
 
 
 func label(i: int) -> String:
+	if mystery and i == 0:
+		return "?"
 	if kilos.has(i):
 		return "%d kg" % floori(weights[i] / 1000.0)
 	return units(weights[i])
@@ -313,6 +325,8 @@ func label(i: int) -> String:
 
 func valid(loadout: Variant) -> bool:
 	if not loadout is String or loadout.length() != weights.size():
+		return false
+	if mystery and (loadout[0] != "L" or loadout.count("L") != 1):
 		return false
 	if loadout.count("L") > 3 or loadout.count("R") > 3:
 		return false
@@ -335,6 +349,8 @@ func totals(loadout: String, omit: int = -1) -> Vector2i:
 
 
 func matches(loadout: String) -> bool:
+	if mystery and not valid(loadout):
+		return false
 	var amounts := totals(loadout)
 	if amounts.x == 0 or amounts.x != amounts.y:
 		return false
@@ -344,6 +360,8 @@ func matches(loadout: String) -> bool:
 
 
 func change(loadout: String, i: int, side: int) -> String:
+	if mystery and (i == 0 or side == 1):
+		return loadout
 	if side < 0 or side > 2 or i < 0 or i >= weights.size():
 		return loadout
 	if side > 0 and loadout.count(MARKS[side]) >= 3:
@@ -378,6 +396,17 @@ func _collect(state: String, queue: Array[String]) -> void:
 			queue.append(state)
 			_routes[state] = Vector2i(-1, -1)
 		return
-	for mark: String in MARKS:
+	var options := ("L" if state.is_empty() else ".R") if mystery else MARKS
+	for mark: String in options:
 		if mark == "." or state.count(mark) < 3:
 			_collect(state + mark, queue)
+
+
+func equation(loadout: String) -> String:
+	var terms := PackedStringArray()
+	for i in weights.size():
+		if loadout[i] == "R":
+			terms.append(label(i))
+	if terms.size() == 1 and terms[0] == units(target):
+		return "One " + terms[0] + " weight matched."
+	return " + ".join(terms) + " = " + units(target)

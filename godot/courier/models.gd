@@ -61,6 +61,30 @@ static func crate(parent: Node3D, code: int) -> MeshInstance3D:
 	return put(parent, b)
 
 
+## The sealed parcel is always the same size, regardless of the mass.
+## Its sliding lid can be animated independently when the latch opens.
+static func lockbox(parent: Node3D) -> Node3D:
+	var body := B.new()
+	slab(body, VIOLET, 0, -.076, 0, 1.422, .776, .96, .096, .23)
+	slab(body, 0x632ab8, 0, -.377, 0, 1.429, .133, 1., .042)
+	for s: int in [-1, 1]:
+		slab(body, GOLD, .497 * s, -.058, 0, .159, .846, 1.006, .042, .21)
+		stud(body, Vector3(.491 * s, -.25, .511), .049)
+	body.tube(NAVY, Vector3(0, 0, .481), .368, .368, .123, F, .33, 12)
+	body.tube(GOLD, Vector3(0, 0, .532), .327, .327, .089, F, .45, 12)
+	body.tube(LEMON, Vector3(0, 0, .58), .279, .279, .043, F, .74, 12)
+	var part := put(parent, body)
+	var lid := B.new()
+	slab(lid, 0xb466ff, 0, .346, 0, 1.502, .258, 1.064, .071, .17)
+	slab(lid, VIOLET, 0, .447, 0, 1.434, .109, .989, .038)
+	for s: int in [-1, 1]:
+		slab(lid, GOLD, .497 * s, .354, 0, .179, .327, 1.103, .049, .24)
+		lid.ring(GOLD, Vector3(.097 * s, .701, .012), .097, .035, O, .28, 18)
+	lid.tube(LEMON, Vector3(0, .583, 0), .082, .049, .223)
+	put(part, lid)
+	return part
+
+
 static func pan(parent: Node3D, side: int) -> MeshInstance3D:
 	var b := B.new()
 	var tint := 0x0ac0e5 if side == 1 else 0x9b60fc

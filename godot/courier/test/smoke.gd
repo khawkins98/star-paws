@@ -3,6 +3,7 @@ extends SceneTree
 const Game = preload("res://courier/courier.tscn")
 const Courier = preload("res://courier/courier.gd")
 const Order = preload("res://courier/order.gd")
+const Showcase = preload("res://courier/showcase.gd")
 
 var game: Courier
 var failures := 0
@@ -60,6 +61,22 @@ func _start() -> void:
 		_check(game.menu.visible and game.book.opened == [0], "examples preserve course progress")
 	game._return()
 	var original := game.loadout
+	# Reproduce the teacher's 3 kg on both pans for a 2 kg job.
+	game._lift(3)
+	game._place(2)
+	_advance()
+	game._lift(1)
+	game._place(1)
+	_advance()
+	_check(
+		"Each pan has 1 kg too much" in game._line.text and "Level!" in game._info.text,
+		"balanced beyond target"
+	)
+	await _capture("Over")
+	for i in 2:
+		game._travel()
+		_advance()
+	_check(game.loadout == original and game.history.is_empty(), "restore after overloading")
 	var from := game.stage.centres[1]
 	var right := game.stage.pan(2)
 	# Pointer tap, then a different tap to set down.
@@ -75,6 +92,7 @@ func _start() -> void:
 	_check(game.loadout == "LR.." and game.stage.totals.y == 1, "drop on right")
 	game._hint.press()
 	_check(game.stage.help.x >= 0 and "1 kg" in game._line.text, "hint explains the new board")
+	_check(saved.assisted == [0] and saved.hints.is_empty(), "pending hint")
 	game._send_load()
 	_check(sparks == 0 and not game.book.receipt, "unbalanced load never dispatches")
 	game._undo.press()
@@ -126,10 +144,33 @@ func _start() -> void:
 	game._send.press()
 	game._send_load()
 	_check(game.book.receipt and sparks == Courier.REWARD, "dispatch is atomic")
+	_check(
+		saved.hints == {"0": true} and saved.sent == {"0": "L.R."} and saved.assisted.is_empty(),
+		"receipt includes hint and actual layout"
+	)
 	_new({"data": JSON.parse_string(JSON.stringify(saved)), "reduced": true, "can_save": false})
 	_check(game.stage.sent and game._next.visible and "visit" in game._title.text, "resume receipt")
 	game._open_job(0)
 	_check(game.loadout == original, "fresh replay")
+	game._lift(2)
+	game._place(1)
+	_advance()
+	_check(
+		saved.hints == {"0": true} and saved.sent == {"0": "L.R."},
+		"incomplete replay preserves last dispatch"
+	)
+	game._travel()
+	_advance()
+	game._lift(2)
+	game._place(2)
+	_advance()
+	game._send.press()
+	_advance()
+	_check(
+		saved.hints == {"0": false} and saved.sent == {"0": "L.R."} and sparks == Courier.REWARD,
+		"replay updates hint history"
+	)
+	game._open_job(0)
 	for id in Order.JOURNEY:
 		if game.menu.visible:
 			game._taught(floori(id / 6.0))
@@ -171,8 +212,131 @@ func _start() -> void:
 	_check(game.menu.visible and not game._hud.visible, "unit lesson survives a missing bookmark")
 	game._taught(3)
 	_check(game._hud.visible and game.order.mixed, "continue after unit lesson")
-	print("Star Freight • 24 jobs • 3 free sets • ", sparks, " sparks • ", failures, " failures")
+	await _mysteries()
+	print(
+		"Star Freight • 24 jobs • 3 free sets • 36 weighings • ", sparks, " sparks • ", failures, " failures"
+	)
 	quit(1 if failures > 0 else 0)
+
+
+func _mysteries() -> void:
+	_new({"data": {"opened": [0], "active": 0}})
+	game._mystery.press()
+	_check(game.menu.visible and not game._hud.visible, "mystery lesson")
+	await _capture("MysteryLesson")
+	_focused_button()
+	_check(game.order.toy == 0 and game.order.label(0) == "?" and game._hint.visible, "unknown mass")
+	await _capture("Mystery")
+	game._press(game.stage.centres[0])
+	game._release(game.stage.centres[0])
+	_check(game.stage.held == -1 and "mystery" in game._info.text, "parcel stays put")
+	game._lift(1)
+	game._place(1)
+	_advance()
+	_check(game.loadout == game.order.base and "mystery" in game._info.text, "reserved pan")
+	game._lift(1)
+	_check(game._forecast.visible, "optional prediction on tap")
+	await _capture("Prediction")
+	game._forecast.buttons[2].press()
+	_advance()
+	_check(
+		"left pan is lower" in game._info.text and "heavier than 1 kg" in game._line.text,
+		"revision after prediction"
+	)
+	await _capture("Evidence")
+	game._lift(2)
+	game._forecast.buttons[2].press()
+	_advance()
+	_check("You called it" in game._info.text and "lighter than 3 kg" in game._line.text, "greater than")
+	_check("Over 1 kg" in game._task.text and "Under 3 kg" in game._task.text, "clues accumulated")
+	_check("2 kg" not in game._info.text + game._line.text + game._task.text, "hidden answer")
+	await _capture("Clues")
+	game._reveal()
+	_check(saved.discoveries.is_empty() and not game.menu.visible, "wait for balance")
+	game._balance.press()
+	_check(not game.book.mystery and game.order.sandbox, "free play jump")
+	game._mystery.press()
+	_check(game.loadout == "LRR." and "Under 3 kg" in game._task.text, "free play return")
+	for i in Order.Mystery.SIZE:
+		if i in [4, 8]:
+			_check(game.menu.visible, "unit intro")
+			_focused_button()
+		_check(game.order.toy == i and not game.menu.visible, "next mystery %d" % i)
+		await _measure(i)
+		if i == 0:
+			_new({"data": JSON.parse_string(JSON.stringify(saved)), "reduced": true})
+			_check(game.menu.visible and game.book.unwrapped == [0], "resumed reveal")
+			game._toys()
+			await _capture("Collection")
+			_focused_button()
+			_check(game.menu.visible, "visit toy")
+		_focused_button()
+	_check(game.menu.visible and game.book.discoveries.size() == 12, "full troupe")
+	await _capture("Parade")
+	_focused_button()
+	await _capture("Encore")
+	game._toys()
+	await _capture("Shelf")
+	_check(game.menu.visible and saved.unwrapped.size() == 12, "archive")
+	for i in Order.Mystery.SIZE:
+		game._select_toy(i)
+		for v in range(1, Order.Mystery.PACKINGS):
+			var last := game.order.target
+			game._repack()
+			_check(game.order.toy == i and game.order.target != last, "new measurement")
+			_check(game._task.text == game.order.goal(), "repack clears clues")
+			await _measure(i, false)
+	_new({"data": JSON.parse_string(JSON.stringify(saved))})
+	_check(game.menu.visible and game.book.unwrapped.size() == 12, "all variations restore")
+	game._switch(false)
+	_check(game.order.index == 0 and game.loadout == game.order.base, "resume previous delivery")
+	_check(sparks == Order.JOURNEY * Courier.REWARD, "toys are free")
+
+
+func _focused_button() -> void:
+	var button := root.gui_get_focus_owner() as Button
+	_check(button != null, "focus kept")
+	if button:
+		button.press()
+
+
+func _measure(toy: int, snap := true) -> void:
+	for step in 7:
+		if game.order.matches(game.loadout):
+			break
+		game._hint.press()
+		var move := game.stage.help
+		if move.x < 1:
+			_check(false, "missing mystery step")
+			return
+		_focused_button()
+		_check(not game._forecast.visible, "one instruction at a time")
+		_focused_button()
+		_advance()
+	_check(game._open.visible and not game._send.visible, "opening after balance")
+	_check(game.stage.totals.x == game.stage.totals.y and game.order.target == game.stage.totals.x, "weighed")
+	if snap and toy == 11:
+		await _capture("Weighed")
+	_focused_button()
+	_check(toy in game.book.discoveries and toy in saved.unwrapped, "toy in collection")
+	if snap:
+		await _capture("Toy%02d" % toy)
+		var hero: Showcase
+		for node in game.menu.find_children("*", "SubViewport", true, false):
+			if node is Showcase:
+				hero = node
+		_check(hero != null, "working display")
+		if hero:
+			hero.wind()
+			_check(hero._star.toy == toy, "wind-up")
+			if toy in [4, 7, 8, 9, 10]:
+				# Exercise the bubble jets, painted shell, rotor and wink.
+				hero.reduced = false
+				hero.wind()
+				for tick in 59:
+					hero._process(1. / 60.)
+				await _capture("ToyAction%02d" % toy)
+	await process_frame
 
 
 func _check(ok: bool, label: String) -> void:

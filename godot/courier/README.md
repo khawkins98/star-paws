@@ -79,3 +79,51 @@ godot --path . --script res://courier/test/play.gd
 ```
 
 The first check enumerates legal placements and verifies both the answer key and recovery from every arrangement. The scene check plays the complete route and free docks, including interrupted moves, JSON reload, a full pan and the final reveal. Supply a screenshot filename prefix after `--` to the scene check when running with a display.
+
+## Mystery cargo design brief
+
+Lucian can weigh something without a label. He can already match numerals, compare two totals and add small whole numbers. The dock allows repeated experiments, no timer or penalties, and a hint from any arrangement. A simulated teacher found that the sender's target and a level beam were easy to confuse. Keep both pieces of information visible. When both sides meet but carry the wrong mass, explain the difference on **each** pan.
+
+Nori packed twelve wind-up toys to march across the sky. A sneeze blew away their labels. The seals only open on a level balance. Each parcel stays on the left. The pilot chooses one, two or three known masses for the right, predicts the tip, then uses the lower pan to decide whether to add, take away or swap. An equal reading reveals the parcel mass and the seal opens. The pilot can wind up the toy, visit the collection and try a fresh packing of the same toy. The whole troupe gets together when all twelve parcels have been solved.
+
+- Teaching. Begin with 1 kg, 2 kg and 3 kg weights. Teach an example before trying. Move through addition in kilograms, 50 g steps, then mixed units. Reuse the unit lesson before a new family. Provide a next step from this arrangement, including when all three spaces are full.
+- Evidence. Let a learner explain how they knew to add or remove a weight before changing it. Ask for a second combination. The latest story delivery and the use of the Hint button can be reviewed. Looking at a flag alone does not establish independence.
+- Story. The lid, spring, personality, toy shelf and closing performance give the weighing a consequence. Keep repeat play voluntary. All twelve parcels can be selected in any order.
+- Art. The mystery box has a distinct sealed lid and question mark. The same familiar scales carry all loads. A code-built toy on each card can move without hiding the label. Remove motion effects when reduced motion is enabled.
+- Simulated careful builder. Never reveal the mass just for touching the mystery parcel. Say why it stays on the left. Offer tap, drag and keyboard on the right, and an undo button.
+- Simulated fast detective. A collection should respond to exploration without withholding later puzzles. Avoid making one box colour mean a specific weight. Confirm the actual sum used in the reveal.
+
+The design keeps the measurement in the child's hands and retains the display for the known weights. Every seal opens from a physical match. The full answer key and recovery paths are checked in the game engine.
+
+## Playing Mystery cargo
+
+Choose **Mystery cargo** from the balance or job list. A tap on a weight offers a prediction. Choose **Left pan**, **Level** or **Right pan** to see how the weight changes the balance. On a keyboard, lift the weight, press Down to reach these choices and use the arrows to select. A direct drop or tap on the pan also works. The game reports what happened and keeps the strongest clues on screen. Trial and error never costs a toy or sparks. Predictions are optional and unscored.
+
+Ask “What does the lower pan tell us?” A reading of 1 kg on a higher right pan means the parcel is heavier than 1 kg. If 3 kg makes that pan sink lower, we now know the parcel is between those masses. Let the pilot try a new weight and explain the result. A good next step is to predict the effect of replacing 250 g with 500 g before making the swap.
+
+When the pans match, tap the mystery parcel or **Open it!**. Each toy has three packings. **New weight** cycles them. The original measurements below include the box. **Toy box** opens the shelf for switching toys and reviewing earlier discoveries. Finding every toy unlocks the parade. The wind-up buttons give the toys different poses when reduced motion is enabled.
+
+### Example balances
+
+All figures are in the units indicated. On mixed loads, 1 kg and 2 kg parcels are written as 1,000 g and 2,000 g in this table.
+
+| Toy | Units | First packing | Second packing | Third packing |
+| --- | --- | --- | --- | --- |
+| Pogo | kg | 2 | 1 + 2 = 3 | 1 + 3 = 4 |
+| Biscuit | kg | 3 + 1 = 4 | 4 + 1 = 5 | 4 + 2 = 6 |
+| Clover | kg | 2 + 3 = 5 | 4 + 3 = 7 | 4 + 3 + 1 = 8 |
+| Button | kg | 6 + 2 = 8 | 6 + 3 = 9 | 4 + 6 = 10 |
+| Soda | g | 100 | 50 + 100 = 150 | 50 + 150 = 200 |
+| Ripple | g | 150 + 50 = 200 | 200 + 100 = 300 | 200 + 150 + 50 = 400 |
+| Clack | g | 250 + 100 = 350 | 250 + 150 = 400 | 250 + 200 = 450 |
+| Orbit | g | 300 + 200 = 500 | 300 + 250 = 550 | 300 + 250 + 100 = 650 |
+| Whirr | g | 500 + 500 = 1,000 | 1,000 + 250 = 1,250 | 1,000 + 500 = 1,500 |
+| Blink | g | 1,000 + 500 = 1,500 | 1,000 + 750 = 1,750 | 1,000 + 750 + 250 = 2,000 |
+| Fizz | g | 1,000 + 750 = 1,750 | 1,000 + 1,000 = 2,000 | 1,000 + 1,000 + 250 = 2,250 |
+| Jingle | g | 2,000 + 500 = 2,500 | 2,000 + 750 = 2,750 | 2,000 + 1,000 = 3,000 |
+
+### What the save records
+
+The story record separates the latest completed arrangement (`sent`) and whether the Hint button helped with that shipment (`hints`) from the current board and any hint requests since dispatch (`assisted`). An older save can have a completed job without a record of help. Mystery cargo saves the packing, best readings and toy collection. Its open-ended weight experiments do not earn shipment rewards or affect the story log.
+
+The existing test commands cover both paths. The first independently enumerates every legal arrangement for the standard jobs, free docks and all three packings. The second follows the full route and opens the complete toy shelf, including the prediction controls, lesson jumps, key and pointer actions, and loading after a reveal.
