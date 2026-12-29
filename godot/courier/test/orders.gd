@@ -161,6 +161,107 @@ func _validate_log() -> void:
 	_check(book.observe(order, "L..RR") and book.observe(order, "LR.R."), "lighter than 6 then 5")
 	var replay := Book.new(JSON.parse_string(JSON.stringify(book.snapshot())))
 	_check("Over 3 kg" in replay.clues(order) and "Under 5 kg" in replay.clues(order), "best clues reload")
+	_check(not replay.unwrap() and replay.weighings.is_empty(), "no unbalanced record")
+	_check(replay.request_hint(order) and not replay.request_hint(order), "a hint request is a single flag")
+	replay.boards[str(order.index)] = "LRR.."
+	_check(replay.unwrap() and not replay.unwrap(), "record a new seal only once")
+	var receipt := {
+		"target": 4, "grams": false, "loads": ["3 kg", "1 kg"], "lower": 3, "upper": 5, "hint": true
+	}
+	_check(replay.weighing(1) == receipt, "actual combination and strongest comparisons")
+	_check(replay.weighings == {"1": receipt} and replay.assisted.is_empty(), "separate from delivery hints")
+	var archive := replay.snapshot()
+	var restored := Book.new(JSON.parse_string(JSON.stringify(archive)))
+	_check(restored.snapshot() == archive and restored.weighing(1) == receipt, "saved seal round trip")
+	archive.erase("lighter")
+	archive.erase("heavier")
+	_check(Book.new(archive).weighing(1) == receipt, "record retains clues without a live board history")
+	archive.weighings["1"].board = ""
+	_check(Book.new(archive).weighing(1).hint == null, "an unrelated record cannot prove hint use")
+	restored.weighings["1"].loads.clear()
+	_check(replay.weighing(1) == receipt and restored.weighing(1) == receipt, "accessors are detached")
+	replay.repack()
+	replay = Book.new(JSON.parse_string(JSON.stringify(replay.snapshot())))
+	_check(replay.weighing(1) == receipt, "new packing preserves previous weighing")
+	_check(not replay.observe(order, "L.R.."), "previous packing cannot supply new clues")
+	_check(not replay.observe(Order.new(replay.current()), "LRRRR"), "reject impossible loads")
+	replay.boards[str(replay.current())] = "LR.R."
+	_check(replay.unwrap(), "second packing solved")
+	_check(
+		(
+			replay.weighing(1)
+			== {"target": 5, "grams": false, "loads": ["3 kg", "2 kg"], "lower": 0, "upper": 0, "hint": false}
+		),
+		"replace a single record, clear hint and clues"
+	)
+	_validate_legacy()
+	_validate_mixed()
+
+
+func _validate_legacy() -> void:
+	var old := {
+		"sandbox": true,
+		"mystery": true,
+		"discoveries": [0, 1, 2],
+		"unwrapped": [0, 2],
+		"boards": {"27": "L.R.", "29": "L.R..", "30": "LR...."},
+		"lighter": {"0": "LR.."},
+		"heavier": {"0": "LRR."},
+	}
+	var loaded := Book.new(old)
+	var expected := {"target": 2, "grams": false, "loads": ["2 kg"], "lower": 1, "upper": 3, "hint": null}
+	_check(loaded.weighings == {"0": expected}, "legacy only reports an intact open balance")
+	_check(loaded.weighing(-1).is_empty() and loaded.weighing(12).is_empty(), "unknown toy")
+	loaded = Book.new(JSON.parse_string(JSON.stringify(loaded.snapshot())))
+	_check(loaded.weighing(0) == expected, "migrated hints remain unknown")
+	loaded.box = 3
+	loaded.boards[str(loaded.current())] = "L..R.R"
+	_check(loaded.unwrap() and loaded.weighing(3).hint == null, "in-progress legacy hint unknown")
+	var damaged := {
+		"discoveries": [0, 1, 2, 3, 4, 5, 6, 8],
+		"cargo_hints": {"34": true, "-1": true, "other": true},
+		"weighings":
+		{
+			"0": {"packing": 0, "board": "L.R.", "hint": "true", "lower": "LRR.", "upper": "LR.."},
+			"1": {"packing": 0, "board": "L...R", "hint": false, "lower": "L....", "upper": 42},
+			"2": {"packing": .5, "board": "LR.R."},
+			"3": {"packing": 3, "board": "L..R.R"},
+			"4": {"packing": 0, "board": "LR.."},
+			"5": {"packing": 0, "board": false},
+			"6": null,
+			"7": {"packing": 0, "board": "L.R.R."},
+			"8": {"packing": 0, "board": "R.L.."},
+		}
+	}
+	var repaired := Book.new(damaged)
+	_check(repaired.weighings.size() == 2, "discard unverified or undiscovered results")
+	_check(repaired.snapshot().cargo_hints.is_empty(), "discard unknown hint IDs")
+	for i in 2:
+		var row := repaired.weighing(i)
+		_check(row.lower == 0 and row.upper == 0, "discard implausible comparisons")
+	_check(repaired.weighing(0).hint == null and repaired.weighing(1).hint == false, "type-check hints")
+
+
+func _validate_mixed() -> void:
+	var book := Book.new({})
+	book.sandbox = true
+	book.mystery = true
+	book.box = 8
+	book.boards[str(book.current())] = "LR..R"
+	_check(book.unwrap() and book.weighing(8).loads == ["500 g", "500 g"], "retain actual duplicate labels")
+	book.repack()
+	var order := Order.new(book.current())
+	book.observe(order, "L.R..")
+	book.observe(order, "LRR..")
+	book.boards[str(book.current())] = "L.RR."
+	_check(book.unwrap(), "weigh mixed cargo")
+	book.repack()
+	book.request_hint(Order.new(book.current()))
+	var copy := Book.new(JSON.parse_string(JSON.stringify(book.snapshot())))
+	var expected := {
+		"target": 1250, "grams": true, "loads": ["1 kg", "250 g"], "lower": 1000, "upper": 1500, "hint": false
+	}
+	_check(copy.weighing(8) == expected, "mixed labels, gram comparisons and an independent pending hint")
 
 
 func _check(ok: bool, label: String) -> void:

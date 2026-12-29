@@ -53,7 +53,6 @@ var _open: Button
 var _balance: Button
 var _score: Panel
 var _jobs_button: Button
-var _home: Button
 var _end: Button
 var _parcels: Array[Button] = []
 var _targets: Array[Button] = []
@@ -92,6 +91,9 @@ func _ready() -> void:
 	_header()
 	_status()
 	_finale()
+	_score = UI.panel(_hud, Rect2(59, 618, 166, 71), UI.NAVY, UI.LINE, 34)
+	UI.art(_score, Rect2(9, 6, 63, 59), "spark")
+	_spark_count = UI.label(_score, Rect2(63, 0, 88, 68), "", 29, UI.GOLD, UI.TITLE)
 	UI.mount(self, menu, UI.SCREEN)
 	menu.visibility_changed.connect(func() -> void: stage.set_physics_process(not menu.visible))
 	menu.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -105,9 +107,6 @@ func _header() -> void:
 	UI.panel(_hud, Rect2(381, 12, 718, 98), Color("0b194dfb"), UI.LINE, 32)
 	_title = UI.label(_hud, Rect2(394, 14, 692, 42), "", 24, UI.GOLD, UI.BOLD)
 	_task = UI.label(_hud, Rect2(394, 46, 692, 56), "", 33, Color.WHITE, UI.TITLE)
-	_score = UI.panel(_hud, Rect2(1188, 25, 166, 71), UI.NAVY, UI.LINE, 34)
-	UI.art(_score, Rect2(9, 6, 63, 59), "spark")
-	_spark_count = UI.label(_score, Rect2(63, 0, 88, 68), "", 29, UI.GOLD, UI.TITLE)
 	_mystery = UI.button(
 		_hud, Rect2(1115, 25, 248, 71), "Mystery cargo", _begin_mystery, "KeyRound", "mint", 27
 	)
@@ -137,7 +136,6 @@ func _status() -> void:
 	_next = UI.button(_footer, right, "Next load", _continue, "ArrowRight", "gold", 28)
 	_swap = UI.button(_footer, right, "New boxes", _swap_set, "RefreshCw", "mint", 26)
 	_open = UI.button(_footer, right, "Open it!", _reveal, "Unlock", "gold", 31)
-	_home = UI.button(_footer, Rect2(42, 618, 202, 72), "Jobs", _jobs, "ClipboardList", "blue", 28)
 
 
 func _finale() -> void:
@@ -352,11 +350,8 @@ func _example() -> void:
 func _reveal() -> void:
 	if not book.mystery or stage.held >= 0 or stage.moving() or not order.matches(loadout):
 		return
-	var fresh := book.box not in book.unwrapped
+	var fresh := book.unwrap()
 	if fresh:
-		book.unwrapped.append(book.box)
-		if book.box not in book.discoveries:
-			book.discoveries.append(book.box)
 		_store()
 		sound.emit("secret")
 	_show_toy(fresh)
@@ -643,8 +638,7 @@ func _help() -> void:
 	var move := order.hint(loadout)
 	if move.x < 0:
 		return
-	if not order.sandbox and order.index not in book.assisted:
-		book.assisted.append(order.index)
+	if book.request_hint(order):
 		_store()
 	if stage.held >= 0 and stage.held != move.x:
 		_cancel()
@@ -704,9 +698,11 @@ func _refresh() -> void:
 	_jobs_button.visible = not book.mystery
 	_shelf.visible = book.mystery
 	_balance.visible = book.mystery
-	_mystery.visible = not done and not book.mystery
+	_mystery.visible = not book.mystery
+	_mystery.disabled = _dispatch
 	_score.visible = done
 	var end := done and not _dispatch and order.index == Order.JOURNEY - 1
+	_score.position = Vector2(927, 621) if end else Vector2(59, 618)
 	var carry := stage.held >= 0
 	var send := not done and not carry and not book.sandbox and order.matches(loadout) and not stage.moving()
 	_footer.visible = not end
@@ -736,7 +732,6 @@ func _refresh() -> void:
 	_undo.visible = not done
 	_undo.disabled = history.is_empty() and not carry
 	_undo.modulate = Color("9fb3d5") if _undo.disabled else Color.WHITE
-	_home.visible = done and not _dispatch
 	_hint.visible = not send and not done and (not book.sandbox or (book.mystery and not _open.visible))
 	_send.visible = send
 	_next.visible = done and not _dispatch
@@ -752,6 +747,8 @@ func _refresh() -> void:
 		_task.text = "Up we go!" if _dispatch else "Delivery complete!"
 		_info.text = "Freight lift launching…" if _dispatch else order.event
 		_line.text = "Both pans balanced." if not _paid else "Perfect balance!   +%d sparks" % REWARD
+		if order.index == 1 and not _dispatch:
+			_line.text += "   •   " + order.tip
 	elif send:
 		_info.text = "Level! Both pans carry " + order.units(order.target) + "."
 		_line.text = "Send this load up to Nori."
@@ -785,7 +782,9 @@ func _refresh() -> void:
 	elif loadout == order.base:
 		if order.index == 0:
 			_info.text = "The heavier pan sinks. Match two kilograms (2 kg)."
-		elif order.index in [1, 2, 4, 5, 7, 9, 12, 13, 16, 18, 20]:
+		elif order.index == 1:
+			_info.text = "Which parcel or pair could balance 3 kg?"
+		elif order.index in [2, 4, 5, 7, 9, 12, 13, 16, 18, 20]:
 			_info.text = order.tip
 		elif order.mixed:
 			_info.text = "1 kg = 1,000 g. Both pans show grams."

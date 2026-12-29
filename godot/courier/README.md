@@ -21,7 +21,7 @@ Each example assigns parcels in manifest order. L means left, R means right and 
 | Job | Strategy prompt | One arrangement | Check | Story change |
 | --- | --- | --- | --- | --- |
 | 1 · Blanket clips | 2 kg tips the left pan down. Match it with 2 kg on the right. | L.R. | 2 kg = 2 kg | Click! One corner of Nori’s blanket is tucked in. |
-| 2 · Moon wool | One 3 kg parcel works. So do 2 kg and 1 kg together. | RL.L | 2 kg + 1 kg = 3 kg | The moon wool fluffs up in the starlight. |
+| 2 · Moon wool | Which parcel or pair could balance 3 kg? Both options are explained on delivery. | RL.L | 2 kg + 1 kg = 3 kg | The moon wool fluffs up in the starlight. |
 | 3 · Soft stuffing | One side has 1 kg. Count up to 4 kg. How much more? | LR.R. | 4 kg = 1 kg + 3 kg | The stuffing puffs into a cloud. Nori hugs it. |
 | 4 · Warm patches | I can add 2 to 3, or swap 3 for 4 and 1. | .RL.R | 5 kg = 2 kg + 3 kg | The patches turn a toasty orange. |
 | 5 · One spare tassel | Too heavy? Lift a parcel off and put it back on the dock. | L.R.. | 4 kg = 4 kg | That spare tassel makes a great tail brush! |
@@ -97,7 +97,7 @@ The design keeps the measurement in the child's hands and retains the display fo
 
 ## Playing Mystery cargo
 
-Choose **Mystery cargo** from the balance or job list. A tap on a weight offers a prediction. Choose **Left pan**, **Level** or **Right pan** to see how the weight changes the balance. On a keyboard, lift the weight, press Down to reach these choices and use the arrows to select. A direct drop or tap on the pan also works. The game reports what happened and keeps the strongest clues on screen. Trial and error never costs a toy or sparks. Predictions are optional and unscored.
+Choose **Mystery cargo** from the balance, delivery receipt or job list. A tap on a weight offers a prediction. Choose **Left pan**, **Level** or **Right pan** to see how the weight changes the balance. On a keyboard, lift the weight, press Down to reach these choices and use the arrows to select. A direct drop or tap on the pan also works. The game reports what happened and keeps the strongest clues on screen. Trial and error never costs a toy or sparks. Predictions are optional and unscored.
 
 Ask “What does the lower pan tell us?” A reading of 1 kg on a higher right pan means the parcel is heavier than 1 kg. If 3 kg makes that pan sink lower, we now know the parcel is between those masses. Let the pilot try a new weight and explain the result. A good next step is to predict the effect of replacing 250 g with 500 g before making the swap.
 
@@ -125,5 +125,9 @@ All figures are in the units indicated. On mixed loads, 1 kg and 2 kg parcels ar
 ### What the save records
 
 The story record separates the latest completed arrangement (`sent`) and whether the Hint button helped with that shipment (`hints`) from the current board and any hint requests since dispatch (`assisted`). An older save can have a completed job without a record of help. Mystery cargo saves the packing, best readings and toy collection. Its open-ended weight experiments do not earn shipment rewards or affect the story log.
+
+Opening a seal saves one result per toy in `weighings`. A new packing keeps the previous result until it is opened. `cargo_hints` holds a pending Hint request per unfinished parcel. The save keeps the matching arrangement and the two closest comparison layouts, with no sequence of guesses or predictions. On older saves an intact, opened balance can still supply the loads and comparisons. Its hint history is unknown.
+
+Use `book.weighing(toy)` for adult review. It checks the saved layouts against the available weights and returns an empty dictionary for an unknown result. `target`, `lower` and `upper` are all in grams when `grams` is true, otherwise kilograms. A zero bound means there was no such comparison. `loads` retains each weight's printed label, including a mix of grams and kilograms. `hint` is true if the pilot pressed Hint, false if they did not, or null if unknown. Ask “How did you use those clues?” A saved result alone cannot show whether someone had help.
 
 The existing test commands cover both paths. The first independently enumerates every legal arrangement for the standard jobs, free docks and all three packings. The second follows the full route and opens the complete toy shelf, including the prediction controls, lesson jumps, key and pointer actions, and loading after a reveal.

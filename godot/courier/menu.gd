@@ -8,6 +8,7 @@ const Logbook = preload("res://courier/logbook.gd")
 const Mystery = preload("res://courier/mystery.gd")
 const Showcase = preload("res://courier/showcase.gd")
 const SUBTITLE := "That’s Nori, the sky whale! She’s still asleep. Let’s get the cargo balanced before she wakes up."
+const QUIET_INTRO := "That’s Nori, the sky whale! She sneezed in her sleep and scattered the cargo. Let’s balance it!"
 const LESSONS := [
 	[
 		"The lower pan is heavier. Both pans must carry the same mass for the lift to fly.",
@@ -82,7 +83,7 @@ func opening(hear: bool, back: Callable, replay: Callable, start: Callable) -> v
 	UI.label(
 		self,
 		Rect2(64, 663, 1062, 99),
-		"Pip   “" + SUBTITLE + "”",
+		"Pip   “" + (SUBTITLE if hear else QUIET_INTRO) + "”",
 		32,
 		Color.WHITE,
 		UI.BOLD,
@@ -94,7 +95,7 @@ func opening(hear: bool, back: Callable, replay: Callable, start: Callable) -> v
 		. label(
 			self,
 			Rect2(64, 761, 1062, 91),
-			"A sneeze scattered her supplies. Pilot the magnet lift and deliver her breakfast. Will she blow tonight’s stars into the sky?",
+			"Take your time. Only breakfast can wake her! Can your magnet lift deliver it so Nori can blow stars into the sky?",
 			26,
 			UI.MINT,
 			UI.BOLD,

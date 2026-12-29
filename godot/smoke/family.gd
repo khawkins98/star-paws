@@ -53,7 +53,14 @@ func exercise() -> void:
 				{
 					"completed": [0, 20],
 					"hints": {"0": true, "20": false},
-					"sent": {"0": "L.R.", "20": "LRRR."}
+					"sent": {"0": "L.R.", "20": "LRRR."},
+					"discoveries": [0],
+					"unwrapped": [0],
+					"boards": {"27": "L.R."},
+					"lighter": {"0": "LR.."},
+					"heavier": {"0": "LRR."},
+					"weighings":
+					{"0": {"packing": 0, "board": "L.R.", "lower": "LR..", "upper": "LRR.", "hint": true}}
 				},
 				"haven": {"earned": ["twins", "party"]},
 				"radio": {"version": 1, "index": 6, "stage": "edit", "trip": 0},
@@ -80,6 +87,19 @@ func exercise() -> void:
 	_button("Clubhouse progress")
 	await process_frame
 	_check(game.journal.section == "games", "club log available")
+	_button("Mystery cargo   •   1 toy")
+	var toy: Dictionary = game.journal.activity.cards[0]
+	_check(toy.title == "Pogo" and toy.status.ends_with("Hint used"), "revealed mystery")
+	_check(
+		toy.detail.contains("2 kg") and toy.goal.contains("1 kg") and toy.goal.contains("3 kg"),
+		"review both clues"
+	)
+	_button("Open Star Freight")
+	await process_frame
+	game._escape()
+	await process_frame
+	_check(game.journal.activity.mystery and game.journal.activity.slot == 0, "return to mystery review")
+	_button("Delivery jobs")
 	for i in 4:
 		_button(Review.NAMES[i])
 		await process_frame

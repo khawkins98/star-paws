@@ -23,6 +23,7 @@ func _new(config: Dictionary) -> void:
 		root.remove_child(game)
 		game.queue_free()
 	game = Game.instantiate()
+	config["sparks"] = sparks
 	game.configure(config)
 	game.reward.connect(func(amount: int) -> void: sparks += amount)
 	game.changed.connect(func(data: Dictionary) -> void: saved = data)
@@ -150,6 +151,14 @@ func _start() -> void:
 	)
 	_new({"data": JSON.parse_string(JSON.stringify(saved)), "reduced": true, "can_save": false})
 	_check(game.stage.sent and game._next.visible and "visit" in game._title.text, "resume receipt")
+	_check(game._mystery.visible and not game._mystery.disabled and game._score.visible, "receipt shortcuts")
+	_check(game._spark_count.text == str(sparks), "resume spark count")
+	await _capture("Receipt")
+	game._mystery.press()
+	_focused_button()
+	_check(game.order.mystery, "enter mystery from a receipt")
+	game._journey.press()
+	_check(game._received() and game._next.visible and sparks == Courier.REWARD, "recover same receipt")
 	game._open_job(0)
 	_check(game.loadout == original, "fresh replay")
 	game._lift(2)
@@ -175,7 +184,9 @@ func _start() -> void:
 		if game.menu.visible:
 			game._taught(floori(id / 6.0))
 		_check(game.order.index == id and not game.order.sandbox, "progress %d" % id)
-		if id in [5, 8, 11, 16, 19, 23]:
+		if id == 1:
+			_check("Which" in game._info.text and "1 kg" not in game._info.text, "invite a prediction first")
+		if id in [1, 5, 8, 11, 16, 19, 23]:
 			await _capture("Order%02d" % (id + 1))
 		for step in 7:
 			if game.order.matches(game.loadout):
@@ -193,6 +204,9 @@ func _start() -> void:
 			await _capture("Mixed")
 		game._send.press()
 		_advance(2.2)
+		if id == 1:
+			_check(game.order.tip in game._line.text, "model both solutions after delivery")
+			await _capture("MoonWool")
 		_check(sparks == (id + 1) * Courier.REWARD, "only first completion pays")
 		if id < 23:
 			game._next.press()
@@ -208,6 +222,7 @@ func _start() -> void:
 	cues.clear()
 	_new({"can_hear": false, "data": {"active": 20.0, "opened": []}})
 	_check(cues.is_empty(), "muted opening")
+	await _capture("QuietIntro")
 	game._intro_done()
 	_check(game.menu.visible and not game._hud.visible, "unit lesson survives a missing bookmark")
 	game._taught(3)
@@ -257,6 +272,13 @@ func _mysteries() -> void:
 	_check(not game.book.mystery and game.order.sandbox, "free play jump")
 	game._mystery.press()
 	_check(game.loadout == "LRR." and "Under 3 kg" in game._task.text, "free play return")
+	game._hint.press()
+	_check(saved.cargo_hints == {"0": true} and saved.weighings.is_empty(), "pending help without a result")
+	_new({"data": JSON.parse_string(JSON.stringify(saved))})
+	game._lift(1)
+	game._place(0)
+	_advance()
+	_check(game._open.visible and saved.weighings.is_empty(), "wait for the seal to open")
 	for i in Order.Mystery.SIZE:
 		if i in [4, 8]:
 			_check(game.menu.visible, "unit intro")
@@ -266,6 +288,9 @@ func _mysteries() -> void:
 		if i == 0:
 			_new({"data": JSON.parse_string(JSON.stringify(saved)), "reduced": true})
 			_check(game.menu.visible and game.book.unwrapped == [0], "resumed reveal")
+			var pogo := {"target": 2, "grams": false, "loads": ["2 kg"], "lower": 1, "upper": 3, "hint": true}
+			_check(game.book.weighings == {"0": pogo}, "review actual Pogo attempt after a restart")
+			_check(saved.cargo_hints.is_empty() and saved.hints.is_empty(), "pending help cleared")
 			game._toys()
 			await _capture("Collection")
 			_focused_button()
@@ -285,9 +310,20 @@ func _mysteries() -> void:
 			game._repack()
 			_check(game.order.toy == i and game.order.target != last, "new measurement")
 			_check(game._task.text == game.order.goal(), "repack clears clues")
+			_check(game.book.weighing(i).target == last, "pending retry keeps last result")
+			if i == 0 and v == 1:
+				game._lift(3)
+				game._place(2)
+				_advance()
 			await _measure(i, false)
+			if i == 0 and v == 1:
+				var direct := {
+					"target": 3, "grams": false, "loads": ["3 kg"], "lower": 0, "upper": 0, "hint": false
+				}
+				_check(game.book.weighing(0) == direct, "a direct match needs neither clues nor a hint")
 	_new({"data": JSON.parse_string(JSON.stringify(saved))})
 	_check(game.menu.visible and game.book.unwrapped.size() == 12, "all variations restore")
+	_check(saved.weighings.size() == 12 and game.book.weighings.size() == 12, "one bounded result per toy")
 	game._switch(false)
 	_check(game.order.index == 0 and game.loadout == game.order.base, "resume previous delivery")
 	_check(sparks == Order.JOURNEY * Courier.REWARD, "toys are free")
@@ -319,6 +355,8 @@ func _measure(toy: int, snap := true) -> void:
 		await _capture("Weighed")
 	_focused_button()
 	_check(toy in game.book.discoveries and toy in saved.unwrapped, "toy in collection")
+	_check(game.book.weighing(toy).target == game.order.target, "save this packing on reveal")
+	_check(saved.weighings[str(toy)].board == game.loadout, "save actual weights")
 	if snap:
 		await _capture("Toy%02d" % toy)
 		var hero: Showcase

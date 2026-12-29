@@ -8,6 +8,8 @@ const Homes := preload("res://haven/plans.gd")
 const Book := preload("res://radio/messages.gd")
 const Radio := preload("res://radio/repair.gd")
 const Freight := preload("res://courier/order.gd")
+const FreightBook := preload("res://courier/logbook.gd")
+const Mystery := preload("res://courier/mystery.gd")
 const Railway := preload("res://rail/tickets.gd")
 const NAMES := ["Star Haven", "Word Works", "Star Freight", "Cloudline Express"]
 const SYMBOLS := ["House", "Radio", "Magnet", "Route"]
@@ -49,6 +51,12 @@ var which := 2
 var slot := 0
 var state: Dictionary
 var cards: Array[Dictionary] = []
+var mystery := false
+var toy_count := 0
+
+
+func selected() -> int:
+	return slot + Freight.JOURNEY if mystery else slot
 
 
 static func _has(data: Dictionary, key: String, id: Variant) -> bool:
@@ -71,6 +79,15 @@ func prepare(pilot: Pilot, game: int, chosen: int = -1) -> void:
 		wave.restore(state)
 	slot = 0
 	cards.clear()
+	mystery = which == 2 and chosen >= Freight.JOURNEY
+	if which == 2:
+		var book := FreightBook.new(state)
+		toy_count = book.discoveries.size()
+		if mystery:
+			for i in Mystery.SIZE:
+				cards.append(_mystery(i, book))
+			slot = clampi(chosen - Freight.JOURNEY, 0, Mystery.SIZE - 1)
+			return
 	for i in TOTAL[which]:
 		var entry: Dictionary
 		match game:
@@ -141,6 +158,47 @@ func _cargo(i: int) -> Dictionary:
 	}
 
 
+func _mystery(i: int, book: FreightBook) -> Dictionary:
+	var revealed := i in book.discoveries
+	var case := book.weighing(i)
+	var card := {
+		"title": Mystery.TOYS[i][0] if revealed else "Mystery parcel",
+		"done": revealed,
+		"goal": "Match the hidden mass using known parcels.",
+		"detail":
+		(
+			"The toy is in the collection. There are no earlier clues on file."
+			if revealed
+			else "The first load is a guess. Each tilt gives us a bound to test."
+		),
+		"ask":
+		"Would you try a small parcel first, or a heavy one? How will you know whether to add or remove a parcel?"
+	}
+	if case.is_empty():
+		return card
+	var unit := " g" if case.grams else " kg"
+	var mass := str(case.target) + unit
+	card.status = "Revealed   •   Hint use unknown"
+	if case.hint is bool:
+		card.status = "Revealed   •   Hint used" if case.hint else "Revealed   •   No hint requested"
+	var bounds: PackedStringArray = []
+	if case.lower > 0:
+		bounds.append("more than " + str(case.lower) + unit)
+	if case.upper > 0:
+		bounds.append("less than " + str(case.upper) + unit)
+	card.goal = (
+		"Closest clues   •   " + " and ".join(bounds)
+		if bounds.size()
+		else "A match with no recorded comparison."
+	)
+	card.detail = "Last match\n%s  =  %s" % [mass, " + ".join(case.loads)]
+	card.ask = (
+		"Before moving a parcel, can you predict which pan would sink if we took %s off the right? What could we put back?"
+		% case.loads.back()
+	)
+	return card
+
+
 func _track(i: int) -> Dictionary:
 	var row: Array = Railway.ROWS[i]
 	return {
@@ -167,14 +225,14 @@ func draw(page: Control, choose: Callable, play: Callable, focus_tabs: bool) -> 
 			UI.focus(tab)
 	var box := UI.panel(page, Rect2(69, 244, 600, 542))
 	var done := cards.filter(func(row: Dictionary) -> bool: return row.done).size()
-	UI.label(
-		box, Rect2(24, 16, 552, 62), "%d of %d %s" % [done, cards.size(), UNITS[which]], 34, UI.MINT, UI.TITLE
-	)
+	var units: String = "toys found" if mystery else UNITS[which]
+	var title: String = "Toy" if mystery else TITLES[which]
+	UI.label(box, Rect2(24, 16, 552, 62), "%d of %d %s" % [done, cards.size(), units], 34, UI.MINT, UI.TITLE)
 	var rows := ceili(cards.size() / 6.)
 	var cols := 6 if which else 4
 	var width := 90 if which else 135
 	var height := 69 if rows == 6 else 89
-	var origin := 279 - (rows * height) * .5
+	var origin := (263 if which == 2 else 279) - (rows * height) * .5
 	for i in cards.size():
 		var card := cards[i]
 		var status := "Finished" if card.done else "Open"
@@ -184,17 +242,33 @@ func draw(page: Control, choose: Callable, play: Callable, focus_tabs: bool) -> 
 				36 + (i % cols) * width, origin + floori(float(i) / cols) * height, width - 11, height - 10
 			),
 			str(i + 1),
-			choose.bind(which, i),
+			choose.bind(which, i + Freight.JOURNEY if mystery else i),
 			"",
 			"gold" if i == slot else ("mint" if card.done else "blue"),
 			31,
-			"%s %d. %s. %s" % [TITLES[which], i + 1, card.title, status]
+			"%s %d. %s. %s" % [title, i + 1, card.title, status]
 		)
 		if card.done:
 			UI.icon(btn, Rect2(width - 39, 7, 21, 21), "Check", UI.INK)
 		if not focus_tabs and i == slot:
 			UI.focus(btn)
-	UI.label(box, Rect2(24, 482, 552, 45), "Choose a number to see the task.", 26, UI.PALE)
+	if which == 2:
+		var jump := "Delivery jobs" if mystery else "Mystery cargo   •   %d toys" % toy_count
+		if not mystery and toy_count == 1:
+			jump = "Mystery cargo   •   1 toy"
+		var records := FreightBook.new(state)
+		var target := 0 if not toy_count else int(records.discoveries.back())
+		UI.button(
+			box,
+			Rect2(34, 456, 531, 65),
+			jump,
+			choose.bind(2, -1 if mystery else Freight.JOURNEY + target),
+			"Box",
+			"violet",
+			29
+		)
+	else:
+		UI.label(box, Rect2(24, 482, 552, 45), "Choose a number to see the task.", 26, UI.PALE)
 	var review := UI.panel(page, Rect2(698, 244, 831, 542), UI.NAVY, UI.LINE)
 	var c := cards[slot]
 	var badge: String = c.get("status", "")
@@ -203,7 +277,7 @@ func draw(page: Control, choose: Callable, play: Callable, focus_tabs: bool) -> 
 	UI.label(
 		review,
 		Rect2(34, 17, 762, 45),
-		"%s %d    •    %s" % [TITLES[which], slot + 1, badge],
+		"%s %d    •    %s" % [title, slot + 1, badge],
 		25,
 		UI.MINT if c.done else UI.PALE,
 		UI.BOLD,

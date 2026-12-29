@@ -22,6 +22,16 @@ var unwrapped: Array[int] = []
 ## comparisons can appear in the book after a profile is restored.
 var lighter := {}
 var heavier := {}
+## Keep one successful balance per toy, separate from a new packing.
+## Rebuild the mass labels from the checked layouts for adult review.
+var _weighings := {}
+var _cargo_hints := {}
+var weighings: Dictionary:
+	get:
+		var result := {}
+		for key: String in _weighings:
+			result[key] = weighing(int(key))
+		return result
 
 
 func _init(data: Variant) -> void:
@@ -69,9 +79,9 @@ func _init(data: Variant) -> void:
 		for key: String in ["lighter", "heavier"]:
 			if data.get(key) is Dictionary and data[key].has(str(toy)):
 				var trial: Variant = data[key][str(toy)]
-				var order := Order.new(_crate(toy))
-				if order.valid(trial):
-					observe(order, trial)
+				if trial is String:
+					observe(Order.new(_crate(toy)), trial)
+		_read_weighing(data, toy)
 
 
 static func _number(value: Variant, exclusive: int, fallback: int) -> int:
@@ -105,6 +115,108 @@ func _crate(toy: int) -> int:
 	return Order.SECRET + toy + Order.Mystery.SIZE * int(versions.get(str(toy), 0))
 
 
+func _read_weighing(data: Dictionary, toy: int) -> void:
+	var key := str(toy)
+	var id := _crate(toy)
+	if toy not in unwrapped:
+		var pending: Variant = data.get("cargo_hints")
+		if pending is Dictionary:
+			if pending.has(key):
+				_cargo_hints[key] = true if pending[key] is bool and pending[key] else null
+		elif boards.has(str(id)) or lighter.has(key) or heavier.has(key) or (mystery and toy == box):
+			# A partially played legacy board has no hint history.
+			_cargo_hints[key] = null
+	if toy not in discoveries:
+		return
+	if toy in unwrapped:
+		# The open board was checked against its packing even for an old save.
+		_record(toy, layout(id), null)
+	var last: Variant = data.weighings.get(key) if data.get("weighings") is Dictionary else null
+	if not last is Dictionary:
+		return
+	var packing := _number(last.get("packing"), Order.Mystery.PACKINGS, -1)
+	if packing < 0:
+		return
+	var order := Order.new(Order.SECRET + toy + Order.Mystery.SIZE * packing)
+	if not last.get("board") is String or not order.matches(last.board):
+		return
+	if toy in unwrapped and (id != order.index or last.board != layout(id)):
+		return
+	var proof: Dictionary = _weighings.get(key, {"packing": packing, "board": last.board})
+	proof.hint = last.hint if last.get("hint") is bool else null
+	for bound: String in ["lower", "upper"]:
+		if proof.has(bound):
+			continue
+		var trial: Variant = last.get(bound)
+		if order.valid(trial):
+			var total := order.totals(trial).y
+			if (
+				(bound == "lower" and total > 0 and total < order.target)
+				or (bound == "upper" and total > order.target)
+			):
+				proof[bound] = trial
+	_weighings[key] = proof
+
+
+func _record(toy: int, board: String, hint: Variant) -> void:
+	var key := str(toy)
+	var proof := {"packing": versions.get(key, 0), "board": board, "hint": hint}
+	if lighter.has(key):
+		proof.lower = lighter[key]
+	if heavier.has(key):
+		proof.upper = heavier[key]
+	_weighings[key] = proof
+
+
+## Comparisons and target share a unit. Zero means no trial on that side.
+## Preserve the labels the pilot saw, including kg on a scale reading grams.
+func weighing(toy: int) -> Dictionary:
+	if not _weighings.has(str(toy)):
+		return {}
+	var proof: Dictionary = _weighings[str(toy)]
+	var order := Order.new(Order.SECRET + toy + Order.Mystery.SIZE * int(proof.packing))
+	var loads: Array[String] = []
+	for i in order.weights.size():
+		if proof.board[i] == "R":
+			loads.append(order.label(i))
+	return {
+		"target": order.target,
+		"grams": order.grams,
+		"loads": loads,
+		"lower": order.totals(proof.lower).y if proof.has("lower") else 0,
+		"upper": order.totals(proof.upper).y if proof.has("upper") else 0,
+		"hint": proof.hint,
+	}
+
+
+func request_hint(order: Order) -> bool:
+	if order.mystery:
+		var key := str(order.toy)
+		if _cargo_hints.get(key) == true:
+			return false
+		_cargo_hints[key] = true
+		return true
+	if order.sandbox or order.index in assisted:
+		return false
+	assisted.append(order.index)
+	return true
+
+
+func unwrap() -> bool:
+	if not mystery or box in unwrapped:
+		return false
+	var id := _crate(box)
+	var board := layout(id)
+	if not Order.new(id).matches(board):
+		return false
+	unwrapped.append(box)
+	if box not in discoveries:
+		discoveries.append(box)
+	_record(box, board, _cargo_hints.get(str(box), false))
+	_cargo_hints.erase(str(box))
+	return true
+
+
 func repack() -> void:
 	if box not in unwrapped:
 		return
@@ -120,6 +232,8 @@ func repack() -> void:
 
 
 func observe(order: Order, trial: String) -> bool:
+	if not order.mystery or not order.valid(trial) or order.index != _crate(order.toy):
+		return false
 	var key := str(order.toy)
 	var right := order.totals(trial).y
 	if right <= 0 or right == order.target:
@@ -181,4 +295,6 @@ func snapshot() -> Dictionary:
 		"unwrapped": unwrapped.duplicate(),
 		"lighter": lighter.duplicate(),
 		"heavier": heavier.duplicate(),
+		"cargo_hints": _cargo_hints.duplicate(),
+		"weighings": _weighings.duplicate(true),
 	}
