@@ -70,3 +70,17 @@ The Dock chief opens the broadcast. Pip handles the next five messages. The six 
 | [54](../godot/assets/audio/pip/54.mp3) | Pip | Two pointy ears! Could this be a message for me? Let’s ask the voices in Echo Caves. |
 | [55](../godot/assets/audio/pip/55.mp3) | Pip | Metal paws and pointy ears. It’s Bit! Quick, Captain, help me put the surprise on air! |
 | [56](../godot/assets/audio/pip/56.mp3) | Pip | Every crew you helped wants to thank you, Bit. Captain Lucian, the fireworks are all yours! |
+
+## The Clubhouse
+
+Pip narrates Flick’s journey, introduces Star Haven, and brings Lucian to meet Nori. The train opening begins at the title after trimming an unclear first word. The on-screen heading identifies Flick.
+
+| Cue | Place | Line |
+|---|---|---|
+| [57](../godot/assets/audio/pip/57.mp3) | Cloudline Express | Cloudline Express! He’s got a train, a whistle and a very smart hat. But no track! |
+| [58](../godot/assets/audio/pip/58.mp3) | Cloudline Express | A ticket just blew in through the window. It says, pick up the first star at Blossom Falls. Who sent it? |
+| [59](../godot/assets/audio/pip/59.mp3) | Cloudline Express | A second ticket! It’s covered in glitter, and it smells of cinnamon. I know that smell! |
+| [60](../godot/assets/audio/pip/60.mp3) | Cloudline Express | Look! That cloud has a tail. And wings. Flick, do you think your family’s planning something? |
+| [61](../godot/assets/audio/pip/61.mp3) | Cloudline Express | A whole train full of birthday buns! One for every friend we’ve made. Happy birthday, Flick! |
+| [62](../godot/assets/audio/pip/62.mp3) | Star Haven | Welcome to Star Haven, Captain Lucian. Our friends have been camping in my ship. Shall we build them a home? |
+| [63](../godot/assets/audio/pip/63.mp3) | Star Freight | That’s Nori, the sky whale! She’s still asleep. Let’s get the cargo balanced before she wakes up. |
