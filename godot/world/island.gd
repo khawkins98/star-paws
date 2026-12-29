@@ -12,7 +12,10 @@ const Kit = preload("res://world/kit.gd")
 const Biome = preload("res://world/biome.gd")
 const Ground = preload("res://world/ground.gd")
 const Pip = preload("res://world/pip.gd")
-const Landmarks = preload("res://world/landmarks.gd")
+const Landmarks = preload("res://world/attractions.gd")
+const Discovery = preload("res://world/discovery.gd")
+const Relay = preload("res://world/relay.gd")
+const Finale = preload("res://world/finale.gd")
 const Friend = preload("res://world/companion.gd")
 const Walk = preload("res://world/controls.gd")
 const Beacons = preload("res://world/beacons.gd")
@@ -29,10 +32,12 @@ const PLAYER_RADIUS = .32
 const PATH_WIDTH = Ground.WIDTH - PLAYER_RADIUS
 const WARM = Color("ffe8a3")
 
-var k := Kit.new()
+var k := preload("res://world/assembly.gd").new()
 var b := Biome.new()
 var geo := Ground.new()
 var landmarks := Landmarks.new()
+var relay := Relay.new()
+var finale := Finale.new()
 var items := Beacons.new()
 var pilot := Pip.new()
 var travelling: Friend
@@ -73,6 +78,7 @@ var air_route := false
 var in_wind := false
 var idle := 0.
 var last_tip := ""
+var toss_tip := ""
 var last_bridge := -1
 var extension := 0.
 var cam: Camera3D
@@ -106,7 +112,7 @@ func _ready() -> void:
 	landmarks.setup(k, b, geo, self, stage)
 	items.change(stage)
 	add_child(pilot)
-	pilot.assemble(k, reduced)
+	pilot.assemble(k, reduced, config.get("outfit", {}))
 	pilot.position = Vector3(0, .11, 5.1) if stage == 0 else geo.goals[stage - 1] + Vector3(0, 0, -1.55)
 	if config.get("at_console", false):
 		pilot.position = geo.goals[stage] + Vector3.BACK * STOP
@@ -117,6 +123,8 @@ func _ready() -> void:
 	pilot.rotation.y = PI
 	pilot.bit.top_level = true
 	pilot.bit.global_position = pilot.position + Vector3(1.11, 1.65, -.42)
+	relay.setup(landmarks, items, pilot.bit)
+	finale.setup(landmarks)
 	shade = k.node(self)
 	k.shadow(Z, .796, .489, .59)
 	k.shadow(Vector3(0, 0, .048), .339, .229, .46)
@@ -157,6 +165,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		captured = true
 	elif e.is_action_pressed(Walk.JUMP):
 		jump()
+		captured = true
+	elif e.is_action_pressed(Walk.PLAY):
+		inspect(relay.nearest(pilot.position, stage))
 		captured = true
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		pointing = e.pressed
@@ -229,20 +240,26 @@ func step_towards(screen: Vector2, first := true) -> void:
 		if pad >= 0:
 			_walk_to(geo.pads[pad])
 			return
-		if hidden_friend and invitation.visible and not cam.is_position_behind(hidden_friend.position):
-			var face := cam.unproject_position(hidden_friend.position)
-			var heart := cam.unproject_position(invitation.position + Y * 2.15)
-			if (
-				screen.distance_to(Geometry2D.get_closest_point_to_segment(screen, face, heart))
-				< view.y * .089
-			):
-				_walk_to(friend_spot)
-				return
 		var gold := cam.unproject_position(goal + Y * 2.2)
 		var radius := gold.distance_to(cam.unproject_position(goal + Y * 2.2 + Vector3.RIGHT * .75))
 		var badge_score := screen.distance_to(gold) / maxf(view.y * .027, radius)
+		# From the previous bank, the next friend is only a few pixels
+		# from the rings and gold paw. Compare all three tap targets.
+		var meet := false
+		if hidden_friend and invitation.visible and not cam.is_position_behind(hidden_friend.position):
+			var face := cam.unproject_position(hidden_friend.position)
+			var heart := cam.unproject_position(invitation.position + Y * 2.15)
+			var at := Geometry2D.get_closest_point_to_segment(screen, face, heart)
+			var reach := clampf(1.19 * face.distance_to(heart), view.y * .045, view.y * .089)
+			var score := screen.distance_to(at) / reach
+			if score < minf(1., badge_score):
+				meet = true
+				badge_score = score
 		if items.ring_touch(screen, cam, badge_score):
 			guide(true)
+			return
+		if meet:
+			_walk_to(friend_spot)
 			return
 	if first and not cam.is_position_behind(goal):
 		var a := cam.unproject_position(goal + Y * .34)
@@ -250,6 +267,11 @@ func step_towards(screen: Vector2, first := true) -> void:
 		var radius := maxf((a - z).length() * .46, view.y * .067)
 		if screen.distance_to(Geometry2D.get_closest_point_to_segment(screen, a, z)) < radius:
 			guide()
+			return
+	if first:
+		var craft := relay.touched(cam, screen, view.y, stage)
+		if craft >= 0:
+			inspect(craft)
 			return
 	var ray := cam.project_ray_normal(screen)
 	var from := cam.project_ray_origin(screen)
@@ -260,6 +282,19 @@ func step_towards(screen: Vector2, first := true) -> void:
 	if p.z < goal.z - 2.6 and pilot.position.z > goal.z:
 		p = goal
 	_walk_to(clamp_safe(p))
+
+
+func inspect(index: int) -> void:
+	var reaction := relay.inspect(index, stage, pilot.position)
+	if not reaction.is_empty():
+		toss_tip = reaction
+		bark(reaction, 3.8)
+		event.emit("clear")
+
+
+func bark(line: String, duration: float) -> void:
+	tell(line)
+	marker_delay = duration
 
 
 func _spring_target(screen: Vector2, height: float) -> int:
@@ -325,7 +360,8 @@ func solve() -> void:
 		return
 	pending = false
 	var position_earned := geo.goals[stage]
-	items.spray(position_earned + Y * 1.93, 27, Kit.LEMON)
+	var outcome := relay.power(stage)
+	items.spray(position_earned + Y * 1.93, 14, Kit.LEMON)
 	is_near = false
 	nearby.emit(false)
 	stage += 1
@@ -340,13 +376,12 @@ func solve() -> void:
 		speed = Z
 		glide_down = false
 		event.emit("portal")
-		tell("All three stations are shining!")
+		tell(outcome)
 	else:
 		last_bridge = stage - 1
 		extension = 0.
 		event.emit("bridge")
-		tell("The bridge is opening!")
-		marker_delay = 1.15
+		bark(outcome + " Bridge ready!", 2.15)
 
 
 func ground_y(p: Vector3) -> float:
@@ -562,6 +597,10 @@ func _physics_process(dt: float) -> void:
 		if pending or won:
 			return
 		_rescue()
+		if not autopilot and not is_near:
+			var found := relay.approached(pilot.position, stage)
+			if found >= 0:
+				inspect(found)
 		var gifts := items.collect(pilot.position + Y * .868, stage, in_wind)
 		for gift in gifts:
 			spark.emit(gift[0], gift[1])
@@ -571,13 +610,20 @@ func _physics_process(dt: float) -> void:
 				marker_delay = 2.2
 		if marker_delay > 0.:
 			marker_delay -= elapsed
-			if marker_delay <= 0. and not is_near:
-				if stage > 0 and not autopilot and pilot.position.z > geo.centres[stage - 1].z - 9.:
+			if marker_delay <= 0.:
+				if is_near:
+					tell("Use the gold station.")
+				elif stage > 0 and not autopilot and pilot.position.z > geo.centres[stage - 1].z - 9.:
 					tell("Tap a blue ring to glide!")
 				else:
 					tell("Follow the sparks to the gold paw.")
-		if idle > 6. and not is_near:
-			tell("Tap the gold paw and Bit will guide you.")
+		if not is_near and marker_delay <= 0.:
+			if idle > 7.5:
+				tell("Tap the gold paw and Bit will guide you.")
+			elif idle > 3.1 and relay.catches == 0:
+				var i := relay.nearest(pilot.position, stage)
+				if relay.in_view(cam, i):
+					tell(Discovery.invite(landmarks.scenes[i]))
 
 
 func _process(dt: float) -> void:
@@ -635,15 +681,27 @@ func present(dt: float) -> void:
 	var spot := (
 		p
 		+ Vector3(
-			1.09 + .13 * sin(anim_time * 1.7), 1.653 + .111 * sin(anim_time * 3.), -.42 - .31 * sin(anim_time)
+			1.09 + .13 * sin(anim_time * 1.7),
+			1.653 + .422 * relay.wave + .111 * sin(anim_time * 3.),
+			-.42 - .31 * sin(anim_time)
 		)
 	)
 	pilot.bit.global_position = pilot.bit.global_position.lerp(spot, 1. - exp(-9.8 * dt))
-	pilot.bit.global_rotation = Vector3(.06, -.55 + .136 * sin(anim_time * 2.), .07 * sin(anim_time * 4.))
+	pilot.bit.global_rotation = Vector3(
+		.06, -.55 + .136 * sin(anim_time * 2.), .07 * sin(anim_time * 4.) + .368 * relay.wave
+	)
 	shade.position = Vector3(p.x, surface_y + .038, p.z)
 	shade.scale = Vector3.ONE * maxf(.42, 1. - height * .121)
 	items.tick(dt, anim_time, cam, p)
 	landmarks.tick(dt, anim_time, cam, p)
+	if won:
+		finale.tick(landing, cam)
+	var chime := relay.tick(dt)
+	if not chime.is_empty():
+		event.emit(chime)
+		# Confirm every catch while leaving newer directions and rewards alone.
+		if chime == "trade" and last_tip == toss_tip:
+			bark(Discovery.caught(b.episode, relay.passes), 3.1)
 	_friends(dt)
 
 

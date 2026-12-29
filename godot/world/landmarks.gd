@@ -39,119 +39,14 @@ var moving: Array[Dictionary] = []
 var elapsed := [0., 0., 0.]
 var prop_rows: Array[Node3D] = []
 var active := 0
-var finished := false
-var clock := 0.
-var pass_time := 0.
-var distance_covered := 0.
+var sizes: Array[float] = []
+var boing: Array[float] = [0., 0., 0.]
+var lit := 0
 
 
-func setup(kit: Kit, biome: Biome, ground: Ground, host: Node3D, stage: int) -> void:
-	k = kit
-	b = biome
-	geo = ground
-	root = host
-	var colors := [Color("ffbb3c"), Color("fc7952"), Color("58ffd2")]
-	for i in 3:
-		if i < stage:
-			elapsed[i] = 1.
-		active = i
-		var side := signf(geo.goals[i].x - geo.centres[i].x)
-		var q: Vector3 = geo.centres[i] + Vector3(-side * 4.68, 0, -5.27)
-		if i == 2:
-			q = geo.centres[i] + Vector3(-side * 2., 0, -6.11)
-		var host_prop := k.node(root, q)
-		host_prop.rotation.y = side * .16
-		prop_rows.append(host_prop)
-		var small := i < 2
-		if small:
-			host_prop.scale *= .755
-		match b.id:
-			0, 1, 2:
-				if i == 0:
-					charger(host_prop)
-				elif i == 1:
-					dish(host_prop)
-				else:
-					rescue(host_prop, colors[b.zone])
-			3:
-				if i == 1:
-					crate_stack(host_prop)
-				else:
-					crane(host_prop)
-			4:
-				stall(host_prop)
-			5:
-				if i == 0:
-					clock_face(host_prop)
-				elif i == 1:
-					signals(host_prop)
-				else:
-					engine(host_prop)
-			6:
-				if i == 1:
-					dish(host_prop)
-				else:
-					radio(host_prop)
-				for j in 4:
-					var base := Vector3(-.219 if j % 2 else .219, 0, j * .66)
-					tracks(geo.goals[i] + base + F * 1.35)
-			7:
-				if small and i == 0:
-					radio(host_prop)
-				elif small:
-					crystal_lock(host_prop)
-				else:
-					cave(host_prop)
-			8:
-				if small:
-					dish(host_prop)
-				else:
-					dragon_family(host_prop)
-			9:
-				if i == 1:
-					crane(host_prop)
-				else:
-					wheel(host_prop)
-			10:
-				gears(host_prop)
-			11:
-				if i == 0:
-					wheel(host_prop)
-				elif i == 1:
-					clock_face(host_prop)
-				else:
-					beacon(host_prop)
-			12:
-				if i == 1:
-					bookcase(host_prop)
-				else:
-					nest(host_prop)
-			13:
-				if i == 0:
-					nest(host_prop)
-				elif i == 1:
-					bookcase(host_prop)
-				else:
-					ink_river(host_prop)
-			14:
-				if i == 0:
-					bookcase(host_prop)
-				elif i == 1:
-					dish(host_prop)
-				else:
-					observatory(host_prop)
-			15:
-				forge(host_prop)
-			16:
-				mirror(host_prop)
-			17:
-				if i == 0:
-					forge(host_prop)
-				elif i == 1:
-					mirror(host_prop)
-				else:
-					gate(host_prop)
-		k.flush(host_prop)
+func bump(id: int) -> void:
+	if not b.reduced:
+		boing[id] = 1.
 
 
 func tracks(p: Vector3) -> void:
@@ -179,14 +74,22 @@ func part(host: Node3D, position: Vector3, mode: String, axis := Z, amount := 1.
 
 
 func stage_change(stage: int) -> void:
+	lit = stage
+	# Match the landing of the energy packet. Solved stations also work on
+	# a restored walk, where the builder already set them to full power.
 	for i in mini(3, stage):
-		elapsed[i] = maxf(.001, elapsed[i])
+		if elapsed[i] == 0.:
+			elapsed[i] = .999 if b.reduced else -.31
 
 
 func tick(dt: float, t: float, camera: Camera3D, hero: Vector3) -> void:
 	for i in 3:
-		if elapsed[i] > 0.:
-			elapsed[i] = minf(1., elapsed[i] + dt * (4. if b.reduced else .87))
+		if i < lit:
+			elapsed[i] = minf(1., elapsed[i] + dt * 1.024)
+		if boing[i] > 0.:
+			boing[i] = maxf(0., boing[i] - dt * 1.72)
+			var stretch := boing[i] * sin(boing[i] * PI * 3.) * .124
+			prop_rows[i].scale = Vector3(1. - stretch * .51, 1. + stretch, 1. - stretch * .51) * sizes[i]
 		var p := prop_rows[i].global_position
 		var distance := camera.position.z - p.z
 		var radius := 1.52 if i < 2 else 2.92
@@ -206,6 +109,14 @@ func tick(dt: float, t: float, camera: Camera3D, hero: Vector3) -> void:
 					node.rotation += axis * dt * (f * amount + .046)
 				else:
 					node.rotation = axis * f * .52
+			"roll":
+				node.rotation = axis * amount * f
+			"fold":
+				node.rotation = axis * amount * (1. - f)
+			"circle":
+				var phase: float = t * (.44 + f * 1.329) + entry.phase
+				node.position = p + Vector3(cos(phase) * 1.604, .447 * sin(phase * 2.), sin(phase) * 1.476)
+				node.rotation = Vector3(.163 * sin(phase), .446 * cos(phase), -.45 * cos(phase))
 			"move":
 				node.position = p + axis * f
 			"lift":
@@ -428,8 +339,10 @@ func clock_face(host: Node3D) -> void:
 		var angle := j * TAU / 12.
 		var axis := Vector3(sin(angle), cos(angle), 0)
 		k.rod(face + F * .281 + axis * .864, face + F * .281 + axis * .986, .029, D)
-	var clock_hand := part(host, face + F * .327, "turn", -F, 4.14)
+	var clock_hand := part(host, face + F * .327, "roll", -F, TAU * 1.5)
 	k.rod(Z, Y * .794, .059, R, .027)
+	k.flush(clock_hand)
+	clock_hand = part(host, face + F * .362, "roll", -F, TAU * .125)
 	k.rod(Z, X * .436, .094, D, .067)
 	k.ball(Z, .105, H)
 	k.flush(clock_hand)
@@ -460,7 +373,7 @@ func engine(host: Node3D) -> void:
 	k.pipe(Vector3(1.71, 3.142, 0), .183, .467, H)
 	k.flush(train)
 	for j in 4:
-		var wheel_node := part(train, Vector3(j * 1.33 - 2.04, .533, .854), "turn", -F, 5.)
+		var wheel_node := part(train, Vector3(j * 1.33 - 2.04, .533, .854), "roll", -F, 3.08)
 		k.pipe(Z, .278, .538, S, -1, FACE)
 		k.ring(F * .154, .461, .046, H, FACE)
 		k.block(F * .167, Vector3(.865, .103, .106), R)
@@ -529,6 +442,9 @@ func cave(host: Node3D) -> void:
 			k.block(Y * (i - 1) * 1.224 + F * .174, Vector3(1.694, .171, .118), H)
 		k.ball(F * .203 - X * x * .631, .148, H)
 		k.flush(panel)
+	if b.leg < 2:
+		light(host, Y * 2.319, .248, L)
+		return
 	var flick := part(host, Y * 1.914 + F * .231, "roam", F * 1.54, 1.06)
 	dragon(flick, Color("5becba"), Color("127ecd"))
 
@@ -632,6 +548,8 @@ func beacon(host: Node3D) -> void:
 		k.rod(Z, Vector3(-2.51, .163 - .496 * i, 1.83), .071, GLOW, .012, .872)
 		k.halo(Vector3(-2.16, -.366, 1.7), 1.216, .638, GLOW, .174)
 	k.flush(rays)
+	if b.leg != 2:
+		return
 	var boat := part(host, Vector3(-3.438, .863, 1.7), "roam", Vector3(2.162, .568, .838), .923)
 	k.pipe(Z, .358, .482, W, .761, Z, 0., 5)
 	for x: float in [-1., 1.]:
@@ -696,15 +614,21 @@ func nest(host: Node3D) -> void:
 		k.orb(Vector3(1.814 * x, 2.61, 0), Vector3(1.39, .754, 1.38), b.leaf, Z, 0., 9)
 	for j in 4:
 		k.ring(p + Y * .119 * j, .952 + .1 * j, .128, BRASS, Vector3(.047 * sin(j), 0, .054 * cos(j)))
-	var book := part(host, p + Y * .668, "float", Vector3(.031, .887, 1.55))
+	if b.id == 17:
+		for i in 3:
+			var guest := part(host, p + Y * 1.211 + X * (i - 1) * .719, "roam", -Y * .491, 1., i * 1.672)
+			moth(guest)
+		return
+	var drop := b.id == 12 and b.leg == 1 and active == 2
+	var book := part(host, p + Y * .668, "float", Vector3(.031, -2.146 if drop else .887, 2.151))
 	wing_book(book, BLUE)
 
 
 func ink_river(host: Node3D) -> void:
 	var violet := Color("9621e7")
-	k.orb(Y * .131, Vector3(6.72, .354, 1.916), violet, Z, .21, 24)
+	k.orb(Y * .131, Vector3(4.02, .354, 1.916), violet, Z, .21, 24)
 	for j in 9:
-		var p := Vector3((j - 4) * 1.043, .479, .341 * sin(j * 2.34))
+		var p := Vector3((j - 4) * .771, .479, .341 * sin(j * 2.34))
 		k.orb(p, Vector3(.556, .026, .057), M, Z, .48, 7)
 		k.orb(p + F * .252, Vector3(.313, .026, .027), Color("bf79ff"), Z, .68, 7)
 	for x: float in [-1., 1.]:
@@ -779,8 +703,20 @@ func forge(host: Node3D) -> void:
 		var p := geo.turn(i * PI / 4.) * 1.686
 		k.rod(p + Y * .241, p * 1.346 + Y * 1.39, .207, BRASS, .045)
 		k.ball(p * 1.346 + Y * 1.392, .127, H)
-	var lantern := part(host, Y * 2.342, "float", Y * 1.279)
-	lamp(lantern)
+	if b.leg == 0:
+		var frame := part(host, Y * 1.211, "reveal")
+		dial(Y * .362, .791, .756, H, D)
+		k.flush(frame)
+	elif b.leg == 1:
+		var struts := part(host, Y * 1.179, "reveal")
+		for i in 4:
+			var foot := geo.turn(i * PI * .5 + .769) * .717
+			k.rod(foot, foot + Y * 1.83, .106, BRASS)
+		k.ring(Y * 1.849, .749, .137, H)
+		k.flush(struts)
+	else:
+		var lantern := part(host, Y * 2.342, "float", Y * 1.279)
+		lamp(lantern)
 
 
 func mirror(host: Node3D) -> void:
@@ -798,7 +734,7 @@ func mirror(host: Node3D) -> void:
 	var glint := part(plate, F * .221, "reveal")
 	k.halo(Z, 2.057, 2.19, L, .569)
 	k.rod(Z, Vector3(3.17, 1.317, .854), .076, L, .018, 1.)
-	k.rod(Z, Vector3(-2.207, .136, 1.349), .078, L, .018, 1.)
+
 	k.flush(glint)
 
 
@@ -810,10 +746,15 @@ func gate(host: Node3D) -> void:
 		var a := i * TAU / 13.
 		k.ball(Vector3(2.883 * cos(a), 3.132 + 2.883 * sin(a), .18), .164, b.accent, .915)
 	var constellation := part(host, Y * 3.402, "reveal")
-	k.paw(Z, 7.193, W, 1.)
+	if b.leg == 2:
+		k.paw(Z, 7.193, W, 1.)
 	k.ring(Z, 2.628, .104, C, FACE, 1., 48)
 	k.halo(Z, 3.484, 3.484, C, .39)
 	k.flush(constellation)
+	if b.leg == 0:
+		var flick := part(host, Y * 3.007, "roam", Vector3(.077, -.192, 2.067), 1.48)
+		dragon(flick, Color("5becba"), Color("127ecd"))
+		return
 	for i in 8:
 		var a := i * TAU / 8.
 		var p := Vector3(cos(a) * 4.648, 3.562 + sin(a) * 2.726, 2.)

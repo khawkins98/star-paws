@@ -8,6 +8,7 @@ const UP = &"paws_walk_up"
 const DOWN = &"paws_walk_down"
 const USE = &"paws_walk_use"
 const JUMP = &"paws_walk_jump"
+const PLAY = &"paws_bit_catch"
 
 
 static func install() -> void:
@@ -17,6 +18,7 @@ static func install() -> void:
 	_bind(DOWN, [KEY_S, KEY_DOWN], JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.)
 	_bind(USE, [KEY_E, KEY_ENTER, KEY_KP_ENTER], JOY_BUTTON_X)
 	_bind(JUMP, [KEY_SPACE], JOY_BUTTON_A)
+	_bind(PLAY, [KEY_F], JOY_BUTTON_Y)
 
 
 static func _bind(

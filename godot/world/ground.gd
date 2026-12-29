@@ -102,7 +102,7 @@ func floor_isle(i: int) -> void:
 		k.pipe(
 			p - Y * (.93 + h * .5),
 			h,
-			n(.48, 1.3),
+			snappedf(n(.48, 1.3), .16),
 			b.rock.lightened(n(0., .16)),
 			2.22,
 			Vector3(n(-.12, .12), n(0, 4.), n(-.12, .12)),
@@ -157,11 +157,9 @@ func floor_isle(i: int) -> void:
 				for m in 3:
 					var top := p + Y * n(.066, .216) + turn(a + m * 1.8) * .112
 					k.rod(p, top, .048, c, .012, 0., 3)
-	k.flush(fine)
 	var side := -1. if pads[i].x < centres[i].x else 1.
 	for sign_x: float in [-1., 1.]:
 		var grove := k.node(origin)
-		var small_features := k.node(origin)
 		for j in 7:
 			var a := -.96 + .308 * j + n(-.073, .073)
 			var p := Vector3(sign_x * cos(a), 0, sin(a)) * n(8.64, 9.52)
@@ -172,12 +170,17 @@ func floor_isle(i: int) -> void:
 				# Keep the tall silhouettes separable. Only the object that
 				# crosses the camera line needs to move out of the picture.
 				var plant := k.node(grove, p)
+				# Keep all flowers and grass together. Give only the tall
+				# silhouette its own transform for the camera sight test.
+				var border := k.groups
+				k.groups = {}
 				var tree := j % 2 == 0
 				if tree:
 					flora(Z, tall)
 				else:
 					rock(Z, tall * .92)
 				k.flush(plant)
+				k.groups = border
 				var width := 1.99 if tree and b.id in [6, 12, 13] else 1.33
 				var height := 5.33 if tree else 2.22
 				obstacles.append(
@@ -190,9 +193,6 @@ func floor_isle(i: int) -> void:
 				if q.length() > 9.81 or absf(q.x) < 4.:
 					continue
 				small(q, n(.48, 1.23))
-			if j < 4:
-				k.flush(small_features)
-		k.flush(small_features)
 	for j in 14 if k.lite else 28:
 		var p := turn(n(0., TAU)) * n(3., 8.5)
 		if absf(p.x) < 3. or p.distance_to(pads[i] - centres[i]) < 1.63 or p.distance_to(to) < 1.86:
@@ -203,11 +203,13 @@ func floor_isle(i: int) -> void:
 			small(p, n(.27, .58))
 	k.flush(fine)
 	spring_pad(i)
+	var flags := k.node(origin, Vector3(0, 0, -8.75))
 	for x: float in [-1., 1.]:
-		var s := k.node(origin, Vector3(x * 4.4, 0., -8.75))
+		k.origin.origin = Vector3(x * 4.4, 0., 0.)
 		pole(-x)
-		k.flush(s)
-		to_hide.append(s)
+	k.origin = Transform3D.IDENTITY
+	k.flush(flags)
+	to_hide.append(flags)
 	if i == 0:
 		k.pipe(Vector3(0, .026, 5.09), .097, 1.57, S)
 		k.pipe(Vector3(0, .087, 5.09), .053, 1.37, D)
@@ -423,7 +425,10 @@ func over_span(p: Vector3, stage: int) -> bool:
 
 func distant_world() -> void:
 	# Rows of smaller islands, snowy cloud banks and water falling into the mist.
-	for i in 15 if k.lite else 21:
+	# A small archipelago on each side shares one set of draw calls.
+	var islands := 15 if k.lite else 21
+	var sides := [{}, {}]
+	for i in islands:
 		var x := 1. if i % 2 else -1.
 		var far := i % 4 > 1 and not k.lite
 		var p := Vector3(x * n(16., 26.), n(-6., 1.92), -6. - floor(i * .5) * (11.6 if k.lite else 8.))
@@ -434,7 +439,10 @@ func distant_world() -> void:
 			s *= 1.35
 		if i >= (13 if k.lite else 18):
 			p.x *= .77
-		var stone := k.node(root, p)
+		var first := i - i % 6
+		var origin := Vector3(x * 20., 0., -13. - floori(first * .5) * (11.6 if k.lite else 8.))
+		k.origin.origin = p - origin
+		k.groups = sides[i % 2]
 		var a := b.rock.lightened(n(.16, .3))
 		k.pipe(-Y * 3.3 * s, 5.5 * s, .95 * s, a, 4.2 * s, Z, 0., 8)
 		k.pipe(-Y * .56 * s, .69 * s, 4.16 * s, b.trim, 4.41 * s, Z, 0., 8)
@@ -460,8 +468,12 @@ func distant_world() -> void:
 				.153 * s,
 				.86
 			)
-		k.flush(stone)
-		floaters.append(stone)
+		if i - first >= 4 or i + 2 >= islands:
+			var stone := k.node(root, origin)
+			k.flush(stone)
+			floaters.append(stone)
+	k.origin = Transform3D.IDENTITY
+	k.groups = {}
 	for i in 42 if k.lite else 99:
 		var p := Vector3(n(-34., 34.), n(-19., -10.), n(-98., 19.))
 		if i % 3 == 0:
@@ -505,7 +517,7 @@ func tick(t: float, cam: Camera3D, hero: Vector3) -> void:
 	for i in floaters.size():
 		var node := floaters[i]
 		var z := cam.position.z - node.global_position.z
-		node.visible = z > 2. and z < (54. if k.lite else 76.)
-		node.rotation.z = .034 * sin(t * .4 + i * 2.3)
+		node.visible = z > -14. and z < (64. if k.lite else 86.)
+		node.rotation.z = .026 * sin(t * .4 + i * 2.3)
 	for pole_node in to_hide:
 		pole_node.visible = pole_node.global_position.z < cam.global_position.z - 2.7

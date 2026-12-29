@@ -5,6 +5,7 @@ extends SceneTree
 const Island = preload("res://world/island.gd")
 const Controls = preload("res://world/controls.gd")
 const Friend = preload("res://world/companion.gd")
+const Discovery = preload("res://world/discovery.gd")
 const Scene = preload("res://world/island.tscn")
 const DT = 1. / 60.
 const TIMEOUT = 60 * 12
@@ -84,12 +85,50 @@ func travel() -> void:
 			return
 
 
+func landmark_pose(station: int) -> Array:
+	# Compare the actual moving parts at the same idle animation time,
+	# so a bobbing prop alone cannot count as a solved station.
+	var pose := []
+	world.landmarks.tick(0., 0., world.cam, world.pilot.position)
+	for entry in world.landmarks.moving:
+		if entry.stage == station:
+			var part: Node3D = entry.node
+			pose.append([part.visible, part.transform])
+	return pose
+
+
 func walk_legs() -> void:
 	for id in 18:
+		var lineups := []
 		for leg in 3:
 			var free := leg == 1
 			prepare(id, leg, {"assist": leg != 2, "free": free, "reduced": id % 2 == 0})
+			var settings := world.landmarks.scenes
+			expect(settings not in lineups and settings.size() == 3, "Reused story set")
+			lineups.append(settings)
+			for scene in settings:
+				expect(
+					Discovery.REACTIONS.has(scene) and Discovery.NAMES.has(scene),
+					"Missing toy detail for " + scene
+				)
+			expect(("rescue" in settings) == (id < 3 and leg == 2), "Early baby star reveal")
+			expect(("family" in settings) == (id == 8 and leg == 2), "Early family reveal")
+			expect(("boat" in settings) == (id == 11 and leg == 2), "Early paper boat reveal")
+			world.step_towards(world.cam.unproject_position(world.relay.focus(0)))
+			advance(26)
+			expect(world.relay.tossing == 0, "Opening toy ignored a tap")
+			expect(world.relay.parcel.visible, "Toy did not appear")
+			if world.reduced:
+				expect(
+					world.relay.parcel.position.is_equal_approx(world.pilot.bit.global_position + Vector3.UP),
+					"Reduced motion should hand the toy straight to Bit"
+				)
+			advance(86)
+			expect(world.relay.catches == 1 and not world.relay.parcel.visible, "Bit missed the toy")
+			expect(world.last_tip == Discovery.caught(world.b.episode, 1), "First catch lacked feedback")
+			expect(sparks.is_empty() and not world.autopilot, "Catch had side effects")
 			for station in 3:
+				var waiting := landmark_pose(station)
 				# Exercise HUD, keyboard interaction from a distance, and a tap
 				# directly on the diegetic badge.
 				match leg:
@@ -120,6 +159,24 @@ func walk_legs() -> void:
 				expect(world.stage == station + 1, "Wrong station after solving")
 				if world.stage != station + 1:
 					break
+				expect(world.relay.pulse.visible != world.reduced, "Pulse ignored motion settings")
+				advance(37)
+				expect(
+					not world.relay.pulse.visible and world.relay.arc.visible_instance_count == 0,
+					"Light stayed on"
+				)
+				advance(53)
+				expect(is_equal_approx(world.landmarks.elapsed[station], 1.), "Scenery did not react")
+				expect(landmark_pose(station) != waiting, "Missing visible change for " + settings[station])
+				expect(world.landmarks.prop_rows[station].visible, "Restored landmark is hidden")
+				if station < 2:
+					var prop := world.relay.focus(station)
+					world.step_towards(world.cam.unproject_position(prop))
+					expect(world.relay.tossing == station, "Restored toy no longer responds")
+			if id % 3 == 2 and leg == 2:
+				expect(world.finale.batch.visible_instance_count > 0, "End-of-book sky show missing")
+			else:
+				expect(world.finale.episode == -1, "Sky show started before finale")
 			advance(210)
 			expect(finishes == 1, "Leg failed to finish exactly once")
 			expect(events.count("portal") == 1, "No celebration")
@@ -314,6 +371,27 @@ func pad_button(code: JoyButton, down: bool) -> void:
 
 func input_bindings() -> void:
 	prepare(3, 0)
+	send_key(KEY_F, true)
+	send_key(KEY_F, false)
+	advance(36)
+	expect(world.relay.tossing == 0 and world.relay.age > .5, "F did not launch a catch")
+	pad_button(JOY_BUTTON_Y, true)
+	pad_button(JOY_BUTTON_Y, false)
+	expect(world.relay.age < .1 and world.relay.catches == 0, "Pad did not volley")
+	expect(world.last_tip.contains("Pass 2"), "Second pass not announced")
+	advance(40)
+	var toss := world.cam.unproject_position(world.relay.parcel.position)
+	world.step_towards(toss)
+	expect(world.relay.age < .1 and not world.autopilot, "Tap missed the flying parcel")
+	advance(109)
+	expect(world.relay.catches == 1, "Bit did not catch after a volley")
+	expect(world.last_tip.contains("3 passes"), "No result after a volley")
+	send_key(KEY_F, true)
+	send_key(KEY_F, false)
+	expect(world.relay.passes == 1, "A fresh catch carried over old passes")
+	world.bark("Newer reward", 3.)
+	advance(109)
+	expect(world.last_tip == "Newer reward", "Catch hid a newer message")
 	send_key(KEY_W, true)
 	advance(40)
 	send_key(KEY_W, false)
@@ -341,6 +419,16 @@ func input_bindings() -> void:
 	paused = true
 	expect(not world.jump_held, "Touch input stayed latched on pause")
 	paused = false
+	await release()
+
+
+func approach_on_foot() -> void:
+	prepare(4, 0)
+	var place := world.landmarks.prop_rows[0].position
+	world._walk_to(place)
+	travel()
+	expect(world.relay.catches == 1, "Walking over to the toy should start one catch")
+	expect(not world.pending and world.stage == 0 and questions == 0, "Looking at a toy opens a puzzle")
 	await release()
 
 
@@ -373,6 +461,7 @@ func navigation() -> void:
 
 func exercise() -> void:
 	await input_bindings()
+	await approach_on_foot()
 	await bonus_trip()
 	await sky_routes()
 	await walk_legs()
@@ -381,6 +470,9 @@ func exercise() -> void:
 	for station in 3:
 		prepare(4, station, {"stage": station, "at_console": true})
 		expect(world.is_near, "Did not resume at the console")
+		for i in station:
+			expect(world.landmarks.elapsed[i] == 1., "Earlier station lost power")
+		expect(world.landmarks.elapsed[station] == 0., "Upcoming machine already active")
 		world.open()
 		expect(world.pending and questions == 1, "Resumed question did not open")
 		world.solve()

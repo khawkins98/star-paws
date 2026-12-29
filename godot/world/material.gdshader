@@ -5,6 +5,7 @@ uniform vec3 mist;
 uniform vec3 bounce;
 uniform vec3 sunlight;
 uniform float night;
+uniform bool vertex_tints = false;
 varying vec3 tint;
 varying float emission;
 varying vec3 normal_world;
@@ -13,8 +14,9 @@ varying float fog;
 varying vec3 look;
 
 void vertex() {
-    tint = INSTANCE_CUSTOM.rgb;
-    emission = INSTANCE_CUSTOM.a;
+    vec4 pigment = vertex_tints ? COLOR : INSTANCE_CUSTOM;
+    tint = pigment.rgb;
+    emission = pigment.a;
     vec3 n = normalize(transpose(inverse(mat3(MODEL_MATRIX))) * NORMAL);
     vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
     normal_world = n;
