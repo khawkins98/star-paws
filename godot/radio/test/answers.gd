@@ -3,7 +3,7 @@ extends RefCounted
 
 const KEY := [
 	["Please unlock the box.", "Please untie the knot."],
-	["Unwind the lead.", "Unfold the map."],
+	["Unwind the cable.", "Unfold the map."],
 	["Can you restart it?", "Can you replay it?"],
 	["I will repaint the hook.", "I will rewrite the note."],
 	["I misread the label.", "I misheard the word."],

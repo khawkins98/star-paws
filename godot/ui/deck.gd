@@ -350,6 +350,12 @@ func _club() -> void:
 		var painting := UI.card(card, Rect2(0, 0, 705, 323), row[2], tint, 32, 1.07)
 		if i >= 2:
 			painting.material.set_shader_parameter("crop_offset", -.085)
+		var bookmark := pilot.project_label(i)
+		if bookmark:
+			var saved := UI.panel(card,Rect2(468,19,213,50),UI.NAVY,tint,23,2)
+			UI.icon(saved,Rect2(17,11,27,27),"Bookmark",tint)
+			UI.label(saved,Rect2(52,0,145,50),bookmark,26,Color.WHITE,UI.BOLD)
+			card.accessibility_name += ". " + bookmark
 		UI.icon(card, Rect2(32, 212, 61, 61), row[3], tint)
 		UI.label(card, Rect2(115, 188, 489, 66), row[0], 51, Color.WHITE, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
 		UI.label(card, Rect2(115, 253, 540, 47), row[1], 28, tint, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT)

@@ -20,6 +20,7 @@ const DEFAULTS := {
 }
 const PHASES := ["intro", "brief", "flight", "walk", "task", "close", "reward", "complete"]
 const ADDONS := ["ship", "draft", "paint", "round", "fleet"]
+const CLUB := ["haven", "radio", "courier", "rail"]
 var atlas: Dictionary
 var options := DEFAULTS.duplicate()
 var progress: Array[Dictionary] = []
@@ -118,7 +119,7 @@ func resume() -> void:
 	if data.get("fleet") is Dictionary:
 		fleet = data.fleet
 	if data.get("projects") is Dictionary:
-		for key: String in ["haven", "radio", "courier", "rail"]:
+		for key: String in CLUB:
 			if data.projects.get(key) is Dictionary:
 				projects[key] = data.projects[key]
 	if data.get("friends") is Array:
@@ -300,6 +301,24 @@ func solve(id: int, seed_index: int, help: bool, practice: bool, support: int = 
 
 func completed(i: int) -> bool:
 	return progress[i].at == 27 or progress[i].replays > 0
+
+
+func project_label(index: int) -> String:
+	var data: Dictionary = projects.get(CLUB[index], {})
+	if data.is_empty():
+		return ""
+	match CLUB[index]:
+		"haven":
+			return "My village" if data.get("current", "home")=="home" else "My project"
+		"radio":
+			var channel := floori(_integer(data, "index",35)/6.0)+1
+			return "Fireworks" if data.get("stage")=="sky" else "Channel %d" % channel
+		"courier":
+			return "Free play" if data.get("sandbox")==true else "Job %d" % (_integer(data,"active",23)+1)
+		"rail":
+			var row := _integer(data,"level",24)
+			return "Train table" if row==24 else "Ticket %d" % (row+1)
+	return ""
 
 
 func config(episode: int, index: int, free: bool = false) -> Dictionary:

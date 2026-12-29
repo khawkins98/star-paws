@@ -11,7 +11,6 @@ const Puzzle := preload("res://puzzles/station.tscn")
 const Hangar := preload("res://hangar/hangar.tscn")
 const Journal := preload("res://ui/journal.tscn")
 const Crew := preload("res://crew/crew.tscn")
-const CLUB := ["haven", "radio", "courier", "rail"]
 const THEMES := [2, 4, 3, 5]
 var journal: Control
 var demo := false
@@ -32,6 +31,8 @@ const TOGGLES := ["mute", "voice", "music", "effects", "assist", "reduced", "win
 @onready var toast: Control = $Interface/Toast
 var pilot := Pilot.new()
 var screen := ""
+var previous_place := "club"
+var previous_page := 0
 var overlay := ""
 var detail := 0
 var world: Node3D
@@ -445,7 +446,7 @@ func _escape() -> void:
 				"adventure":
 					_deck("quick")
 				"project":
-					_deck("club", detail)
+					_return_from_game()
 				"flight", "walk", "practice":
 					_pause_menu()
 				"home":
@@ -692,11 +693,13 @@ func _extras(kind: String, arg: int) -> void:
 
 
 func _project(index: int) -> void:
-	var key: String = CLUB[index]
+	var key: String = Pilot.CLUB[index]
 	var path := "res://%s/%s.tscn" % [key, key]
 	if not ResourceLoader.exists(path):
 		return
 	var scene: PackedScene = load(path)
+	previous_place = screen if screen in ["episode", "quick", "topics", "adult"] else "club"
+	previous_page = detail if screen == "episode" else index
 	_blank("project")
 	detail = index
 	sound.score(THEMES[index])
@@ -717,11 +720,19 @@ func _project(index: int) -> void:
 	)
 	game.changed.connect(_save_project.bind(key))
 	game.reward.connect(_bonus)
-	game.back.connect(_go.bind("club", index))
+	game.back.connect(_return_from_game)
 	game.sound.connect(sound.fx)
 	if game.has_signal("speech"):
 		game.connect("speech", sound.speak)
 	pages.add_child(game)
+
+
+func _return_from_game() -> void:
+	if previous_place in ["adult","topics"]:
+		_go(previous_place)
+		journal._shelves(1)
+	else:
+		_deck(previous_place,previous_page)
 
 
 func _save_project(data: Dictionary, key: String) -> void:

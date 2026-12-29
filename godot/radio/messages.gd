@@ -47,7 +47,7 @@ const DOCKS := [
 			["un", "lock"],
 			["re"],
 			"Start with the part that means undo. Use lock after it.",
-			"Unlock opens the box. A little aerial pops out!"
+			"Unlock opens the box. A wire pops up to catch radio signals!"
 		],
 		[
 			"The parcel lid",
@@ -62,23 +62,23 @@ const DOCKS := [
 	],
 	[
 		[
-			"The coiled lead",
-			"The lead is wound up. Tell Bit to undo the winding.",
-			"A prefix goes before the main word. Unwrap undoes wrap.",
-			"|| the lead.",
+			"The coiled cable",
+			"The cable is in a coil. Tell Bit to undo the winding.",
+			"A prefix is a word part at the front. Un + tie = untie.",
+			"|| the cable.",
 			["Un", "wind"],
-			["Re", "wrap"],
-			"Keep wind as the main word. Add the prefix for undoing it.",
-			"Unwind lets the lead stretch to the radio."
+			["Re", "pack"],
+			"Use wind. It rhymes with find. Put the part for undoing in front.",
+			"Unwind lets the cable stretch to the radio."
 		],
 		[
 			"The cloth map",
 			"Pip has a folded map. Tell him to open it out.",
-			"A prefix goes before the main word. Unwrap undoes wrap.",
+			"A prefix is a word part at the front. Un + tie = untie.",
 			"|| the map.",
 			["Un", "fold"],
 			["Re", "wind"],
-			"Keep fold as the main word. Add the part that undoes it.",
+			"Use fold as the main word. Add the part that undoes it.",
 			"Unfold opens the map. A little star marks our radio."
 		],
 	],
@@ -157,7 +157,7 @@ const DOCKS := [
 			["Un", "plug"],
 			["Re", "lock"],
 			"Put Un before the action to reverse it.",
-			"Unplug frees the cable. The aerial springs up. The parcel is empty!"
+			"Unplug frees the cable. The wire springs up. The parcel is empty!"
 		],
 		[
 			"The last wire",
@@ -167,7 +167,7 @@ const DOCKS := [
 			["Re", "connect"],
 			["Un", "fill"],
 			"Put the prefix meaning again before connect.",
-			"Reconnect joins the wire again. The aerial lights up. The box is empty!"
+			"Reconnect joins the wire again. The radio lights up. The box is empty!"
 		],
 	],
 ]
@@ -923,9 +923,9 @@ static func reply(index: int, task: Dictionary, filled: Array) -> String:
 	var chosen: String = transform(task.stem, filled[0]) if task.stem else filled[0]
 	chosen = (chosen + filled[1]).to_lower()
 	var contrasts := {
-		"relock": "Relock would lock the box again. We want it open. Try the prefix for undoing.",
+		"relock": "Relock would lock the box again. We want it open. Which part means undo?",
 		"retie": "Retie makes another knot. We need the knot undone. Try the prefix for undoing.",
-		"rewind": "Rewind would wind the lead up again. Try the prefix that undoes a winding action.",
+		"rewind": "Rewind would wind the cable up again. We need the cable to stretch out.",
 		"refold": "Refold means fold again. We need the map open. Which prefix undoes fold?",
 		"reread": "Reread means read again. Bit read the letter wrongly. Which prefix means wrongly?",
 		"replug": "The plug needs to come out. Re would plug it in again. Which prefix undoes an action?",
