@@ -30,6 +30,14 @@ The learning promise is to read a spatial model and turn it into a working build
 
 Celebrate the last placement with a character response and a visible change. The reward belongs to the project permanently, even after undo. A grown-up can ask “Which part did you repeat?” or “How could you check that without starting again?” Watch for counting edge pieces instead of covering an area, counting corners twice, or copying a shape without reversing it. Try one row, one matched pair or one layer together. No speed target is needed.
 
+### Play inside a finished project
+
+Choose **Try it!** after finishing a model. On the Party floor, choose Hop, Robot, Spin or Shuffle for Pip and Bit. Watch four new lights come on with each row. The total goes from 4 to 8 to 12. On Star dance the five blue tiles and four pink tiles light up in groups. **Replay** performs the last four moves in order. Try making a repeating pair with the dancers too. Gentle motion shows a pose for each move and lights the whole floor at once.
+
+The other six projects each have a star trail. Run to any star or tap it to send Pip there. **Guide me** takes Pip to the next star, one at a time. Light the pairs on Lantern walk, hang flags between the Twin towers or above the Moon gate, find matching butterflies in Mirror garden, light a marker on each of the Sky steps, and put rings around the Picnic lights in four groups of three. Try the picnic at night to see the rings glow.
+
+**Again** restarts a trail. Nothing is timed. These walks and dance sequences last for the visit. They leave the saved build and spark balance untouched.
+
 ## Review and verification
 
 - The builder should be able to explore before reading an instruction. A child who prefers support should find a clear example, a next move and an easy way back to free play.
@@ -45,7 +53,8 @@ Tap a cottage, tent, tower, mill or roof during a visit to choose a resident. A 
 | Action | Touch or mouse | Keyboard | Controller |
 | --- | --- | --- | --- |
 | Move the cursor or walk | Tap a square | WASD | Left stick |
-| Build | Tap or drag | Space | X |
+| Place one piece | Drag from the tray, or tap a piece then a square | Space | X |
+| Paint a row | Drag across the grass | Move and build | Move and build |
 | Choose a tool | Tap a tray button | Tab and Enter | D-pad and A |
 | Undo and redo | Arrows on the left | Z and Y | Y to undo, choose the arrow to redo |
 | Turn the camera | Arrows on the right | Q and E | Shoulder buttons |
@@ -55,7 +64,11 @@ Tap a cottage, tent, tower, mill or roof during a visit to choose a resident. A 
 | Jump or glide | Tap or hold Jump | Tap or hold Space | Tap or hold left stick |
 | Try a toy or nearby home | Tap the object | X | X |
 | Fetch | Fetch, then tap a spot | F, then X | Y, then X |
+| Dance | Dance or tap Bit | B | Choose Dance |
+| Follow the trail | Tap a star or Guide me | G | Choose Guide me |
 | Return | Back or Home | Escape | B |
+
+A lifted piece snaps to a square with a see-through preview. Drop it to build. Drop it outside the grid or press Escape while holding it to cancel. The selected paint and turn carry over when you pull another copy from the tray.
 
 Zoom with the camera buttons or mouse wheel. Pan with the right mouse button. Tap Centre or press C to recover the full view. Each island keeps its last 48 building strokes, including drag strokes, with the local profile. The profile also stores each island’s residents, the current project, completed projects and the time of day. If saving is unavailable the header reads **Session only**.
 
@@ -63,4 +76,4 @@ Zoom with the camera buttons or mouse wheel. Pan with the right mouse button. Ta
 
 From the imported Godot project directory, run `godot --headless --script res://haven/test/checks.gd`. For a rendered run, supply an existing output directory after `--` as in `godot --script res://haven/test/checks.gd -- /tmp/haven-shots`. The latter writes PNG captures. Both variants instantiate the shipping scene with in-memory fixtures. Neither writes to the player’s save.
 
-The checks exercise generated mouse, keyboard, controller-button and screen-touch events, individual building rules, recovery after a wrong tile, the path under the gate, eight project rewards, JSON persistence and a full 726-cell village. The touch checks use Godot’s touch-to-mouse translation. Hardware controller and tablet feel require a device playtest.
+The checks exercise generated mouse, keyboard, controller-button and screen-touch events, dragging from the tray, recovery after a wrong tile, the path under the gate, eight project rewards, JSON persistence and a full 726-cell village. They also play all six star trails and both dance stages, check the framing of each star from four camera angles and replay a custom dance. The touch checks use Godot’s touch-to-mouse translation. Hardware controller and tablet feel require a device playtest.

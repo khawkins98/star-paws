@@ -1,6 +1,8 @@
 extends Control
 ## Stable buttons keep controller focus when a stroke, visit or project ends.
 signal command(key: String, value: int)
+signal lift_piece(slot: int)
+signal carry(point: Vector2, released: bool)
 
 const Plot = preload("res://haven/settlement.gd")
 const UI = preload("res://ui/kit.gd")
@@ -10,6 +12,8 @@ const LEFT := HORIZONTAL_ALIGNMENT_LEFT
 const CENTRE := HORIZONTAL_ALIGNMENT_CENTER
 const NAVY := Color("0a1a46f6")
 const BORDER := Color("6999ee")
+const WALK := "Tap to walk or say hello. Hold Jump to glide."
+const MOVE_ICONS := ["Rocket", "Bot", "Orbit", "Moon"]
 const WELCOME := "Welcome to Star Haven, Captain Lucian. Our friends have been camping in my ship. Shall we build them a home?"
 
 var plot: Plot
@@ -23,6 +27,7 @@ var popup: Control
 var modal := ""
 var pickers: Array[Button] = []
 var thumbnails: Array[TextureRect] = []
+var held_piece: TextureRect
 var captions: Array[Label] = []
 var locks: Array[Panel] = []
 var prices: Array[Label] = []
@@ -44,6 +49,17 @@ var status: Label
 var line: Label
 var message: Label
 var tip: Label
+var prompt: Label
+var trail: Panel
+var trail_count := Vector2i.ZERO
+var stars: Label
+var lead: Button
+var studio: Panel
+var replay: Button
+var dance_keys: Array[Button] = []
+var slots: Array[Panel] = []
+var shown_moves: Array[int] = []
+var on_beat := -1
 var toast: Panel
 var lifetime := 0.
 var undo: Button
@@ -93,6 +109,8 @@ func setup(data: Plot, total: int, can_save: bool) -> void:
 	_guide()
 	_camera()
 	popup = UI.view(self)
+	held_piece = UI.texture(builder, Rect2(0, 0, 117, 107), book.tiles[0], false)
+	held_piece.hide()
 	toast = UI.panel(self, Rect2(455, 581, 690, 81), Color("061340ee"), UI.MINT, 30, 3)
 	UI.art(toast, Rect2(-19, -11, 104, 104), "bit")
 	message = UI.label(toast, Rect2(86, 5, 583, 70), "", 27, WHITE, UI.BOLD, CENTRE, true)
@@ -115,7 +133,9 @@ func _header() -> void:
 	var purse := UI.panel(controls, Rect2(1039, 24, 157, 72), NAVY, UI.LINE, 33)
 	UI.art(purse, Rect2(9, 8, 56, 56), "spark")
 	balance = UI.label(purse, Rect2(67, 0, 81, 69), str(coins), 31, WHITE, UI.TITLE)
-	day = UI.button(controls, Rect2(1212, 25, 69, 69), "", action("light"), "Moon", "dark", 34, "Day and night")
+	day = UI.button(
+		controls, Rect2(1212, 25, 69, 69), "", action("light"), "Moon", "dark", 34, "Day and night"
+	)
 	UI.button(controls, Rect2(1295, 25, 69, 69), "", action("help"), "CircleHelp", "dark", 34, "How to play")
 	mode = UI.button(controls, Rect2(1380, 25, 193, 69), "Visit", action("mode"), "Footprints", "gold", 31)
 
@@ -130,7 +150,9 @@ func _tools() -> void:
 		layer, Rect2(12, 11, 163, 49), "", action("auto"), "", "clear", 25, "Use automatic stacking"
 	)
 	lift = UI.label(auto, Rect2(4, 0, 155, 48), "Auto stack", 26, UI.MINT, UI.TITLE)
-	lower = UI.button(layer, Rect2(12, 67, 75, 60), "", action("layer", -1), "Minus", "dark", 30, "Lower layer")
+	lower = UI.button(
+		layer, Rect2(12, 67, 75, 60), "", action("layer", -1), "Minus", "dark", 30, "Lower layer"
+	)
 	raise = UI.button(layer, Rect2(99, 67, 75, 60), "", action("layer", 1), "Plus", "dark", 30, "Raise layer")
 
 
@@ -179,6 +201,7 @@ func _tray() -> void:
 	for i in 6:
 		var rect := Rect2(338 + i * 138, 14, 126, 146)
 		var slot := UI.button(tray, rect, "", action("slot", i), "", "clear", 25, "Piece")
+		slot.gui_input.connect(_pick_input.bind(i))
 		slot.tooltip_text = ""
 		var img := UI.texture(slot, Rect2(3, 0, 120, 110), book.tiles[i], false)
 		var name_tag := UI.label(slot, Rect2(4, 101, 118, 43), "", 25, WHITE, UI.TITLE)
@@ -203,26 +226,83 @@ func _tray() -> void:
 	turn_icon = spin.get_child(0)
 
 
+func _pick_input(event: InputEvent, index: int) -> void:
+	# The original button receives motion outside its rectangle while held.
+	# A short press stays a regular button click, including keyboard focus.
+	if not event is InputEventMouse:
+		return
+	var point := pickers[index].get_global_transform_with_canvas() * (event as InputEventMouse).position
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			lift_piece.emit(index)
+		else:
+			carry.emit(point, true)
+	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		carry.emit(point, false)
+
+
+func hold_at(point: Vector2) -> void:
+	held_piece.position = point - Vector2(58, 93)
+	held_piece.texture = thumbnails[choice % 6].texture
+	held_piece.show()
+
+
 func _walk() -> void:
+	_dance_studio()
+	trail = UI.panel(walker, Rect2(29, 138, 225, 146), NAVY, BORDER, 28)
+	UI.icon(trail, Rect2(20, 15, 42, 42), "Star", UI.GOLD)
+	stars = UI.label(trail, Rect2(62, 8, 151, 59), "", 29, UI.GOLD, UI.TITLE)
+	lead = UI.button(trail, Rect2(11, 68, 203, 61), "Guide me", action("guide"), "Route", "mint", 27)
+	trail.hide()
 	var bubble := UI.panel(walker, Rect2(36, 776, 618, 87), NAVY, BORDER, 31)
 	UI.art(bubble, Rect2(-18, -16, 115, 115), "bit")
-	var text := UI.label(
-		bubble,
-		Rect2(100, 7, 498, 71),
-		"Tap to walk or say hello. Hold Jump to glide.",
-		27,
-		WHITE,
-		UI.BOLD,
-		CENTRE,
-		true
-	)
-	text.name = "Prompt"
+	prompt = UI.label(bubble, Rect2(100, 7, 498, 71), WALK, 27, WHITE, UI.BOLD, CENTRE, true)
+	prompt.name = "Prompt"
 	fetch = UI.button(walker, Rect2(677, 780, 211, 77), "Fetch", action("fetch"), "Orbit", "mint", 30)
 	UI.button(walker, Rect2(901, 780, 205, 77), "Dance", action("dance"), "Sparkles", "violet", 30)
 	UI.button(walker, Rect2(1120, 780, 209, 77), "Play", action("use"), "Hand", "blue", 30)
 	jump = UI.button(walker, Rect2(1343, 780, 220, 77), "Jump", Callable(), "ArrowUpFromDot", "gold", 31)
 	jump.button_down.connect(action("jump", 1))
 	jump.button_up.connect(action("jump", 0))
+
+
+func _dance_studio() -> void:
+	studio = UI.panel(walker, Rect2(29, 138, 238, 515), NAVY, BORDER, 30)
+	UI.label(studio, Rect2(10, 4, 218, 53), "My dance", 32, WHITE, UI.TITLE)
+	for i in 4:
+		var title: String = ["Hop", "Robot", "Spin", "Shuffle"][i]
+		var key := UI.button(
+			studio, Rect2(14, 58 + i * 69, 210, 57), title, action("move", i), MOVE_ICONS[i], "blue", 26
+		)
+		dance_keys.append(key)
+		var chip := UI.panel(studio, Rect2(15 + i * 53, 373, 48, 48), NAVY, BORDER, 13, 2)
+		UI.icon(chip, Rect2(7, 7, 34, 34), MOVE_ICONS[i], WHITE).hide()
+		slots.append(chip)
+	UI.label(studio, Rect2(8, 326, 222, 44), "Last 4 moves", 25, UI.PALE, UI.BOLD)
+	replay = UI.button(studio, Rect2(14, 433, 210, 62), "Replay", action("replay"), "Play", "mint", 28)
+	_dark_button(replay, false)
+	studio.hide()
+
+
+func dance_label(active: bool, moves: Array[int], playing: int) -> void:
+	studio.visible = active
+	if not active or (shown_moves == moves and playing == on_beat):
+		return
+	shown_moves = moves.duplicate()
+	on_beat = playing
+	var current := moves[playing] if playing >= 0 else -1
+	for i in 4:
+		dance_keys[i].theme_type_variation = &"VioletDeck" if i == current else &"BlueDeck"
+		var chip := slots[i]
+		var hot := on_beat == i
+		var edge := UI.GOLD if hot else BORDER
+		var icon: TextureRect = chip.get_child(0)
+		icon.visible = i < moves.size()
+		if icon.visible:
+			icon.texture = load("res://assets/icons/%s.svg" % MOVE_ICONS[moves[i]])
+			icon.modulate = UI.INK if hot else WHITE
+		chip.add_theme_stylebox_override("panel", UI.shape(UI.GOLD if hot else NAVY, edge, 13, 2))
+	_dark_button(replay, not moves.is_empty())
 
 
 func _guide() -> void:
@@ -254,6 +334,22 @@ func throw_label(state: int) -> void:
 		return
 	throw_mode = state
 	_change_name(fetch, ["Fetch", "Throw", "Recall"][mini(state, 2)])
+
+
+func activity(text: String) -> void:
+	var next := text if not text.is_empty() else WALK
+	if prompt.text != next:
+		prompt.text = next
+
+
+func trail_label(found: int, total: int) -> void:
+	trail.visible = total > 0
+	if total == 0 or trail_count == Vector2i(found, total):
+		return
+	trail_count = Vector2i(found, total)
+	stars.text = "%d / %d stars" % [found, total]
+	_change_name(lead, "Again" if found == total else "Guide me")
+	_change_icon(lead, "RotateCcw" if found == total else "Route")
 
 
 func sync() -> void:
@@ -319,6 +415,8 @@ func sync() -> void:
 			UI.focus(try_it)
 	if visiting:
 		tip.text = plan.play_prompt() if plan else "Tap a home to invite a friend."
+		if plan and not plan.missing(plot.cells).is_empty():
+			tip.text = "You can finish your build any time."
 	elif erase:
 		tip.text = "Tap a piece to lift it out."
 	elif plan:
@@ -326,9 +424,9 @@ func sync() -> void:
 	elif level >= 0:
 		tip.text = "Tap Layer to return to auto stack."
 	elif Plot.KIT[choice] in Plot.HOUSES:
-		tip.text = "Place a home. Visit it to invite a friend!"
+		tip.text = "Drag a home onto the island. Visit to invite a friend!"
 	else:
-		tip.text = "Tap a square to build. Drag to make a row."
+		tip.text = "Drag a piece or tap a square. Drag on grass for a row."
 
 
 func say(text: String, seconds := 2.8) -> void:
@@ -339,6 +437,8 @@ func say(text: String, seconds := 2.8) -> void:
 	lifetime = seconds
 	toast.visible = true
 	toast.position.y = 666. if visiting else 582.
+	if visiting and plot.current in ["party", "dance"]:
+		toast.position.y = 127.
 
 
 func _process(dt: float) -> void:
@@ -378,7 +478,9 @@ func welcome(can_hear: bool) -> void:
 	UI.panel(box, Rect2(38, 161, 101, 48), UI.GOLD, Color.TRANSPARENT, 22, 0)
 	UI.label(box, Rect2(38, 161, 101, 48), "Pip", 32, UI.INK, UI.TITLE)
 	UI.label(box, Rect2(215, 11, 889, 193), WELCOME, 37, WHITE, UI.BODY, LEFT, true)
-	var start := UI.button(box, Rect2(1111, 62, 309, 87), "Let’s build", action("start"), "Hammer", "gold", 35)
+	var start := UI.button(
+		box, Rect2(1111, 62, 309, 87), "Let’s build", action("start"), "Hammer", "gold", 35
+	)
 	if can_hear:
 		UI.button(popup, Rect2(1309, 32, 257, 72), "Listen again", action("listen"), "Volume2", "dark", 28)
 	UI.focus(start)
@@ -518,12 +620,12 @@ func help() -> void:
 		UI.BOLD
 	)
 	var rows := [
-		["Blocks", "Tap to build. Tap a brick again to stack. Drag a row with one stroke."],
+		["Blocks", "Drag a piece or tap a square. Tap a brick to stack. Drag on grass for a row."],
 		["ArrowUpFromDot", "Use + under Auto stack to choose a layer. Build a bridge in the air!"],
 		["RotateCcw", "Undo and Redo work even after a visit. Erase lifts out a single piece."],
 		["Sparkles", "More sparks unlock extra toys. You never spend them here."],
 		["Footprints", "Visit to run, jump or play fetch. Tap a home to choose who lives there."],
-		["Keyboard", "WASD moves. Space builds or jumps. Q and E turn the camera. R turns a piece."],
+		["Keyboard", "WASD moves. Space builds or jumps. Q and E turn the view. R turns a piece. B dances."],
 	]
 	if controller:
 		rows[5][1] = "Left stick moves. Press it to jump. X builds or plays. Y undoes or fetches."

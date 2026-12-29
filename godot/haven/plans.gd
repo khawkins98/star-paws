@@ -55,7 +55,7 @@ const TASKS := [
 	[
 		"dance",
 		"Star dance",
-		"Alternate blue and pink both ways.",
+		"Start with blue. Alternate blue and pink both ways.",
 		"Start each row with the other colour. Check down each column too.",
 		"A perfect dance floor for the stars!"
 	],
@@ -165,19 +165,19 @@ func matches(cell: Vector3i, value: Array) -> bool:
 func play_prompt() -> String:
 	match key:
 		"walk":
-			return "Follow the colours with Pip."
+			return "Collect the stars to light Bit’s path."
 		"party", "dance":
-			return "Stand on the tiles and tap Dance!"
+			return "Pick moves for Pip and Bit. Replay your dance!"
 		"twins":
-			return "Try the view from each tower."
+			return "Visit both towers to hang the flags!"
 		"gate":
-			return "Can you walk through the gate?"
+			return "Follow the stars through the gate!"
 		"mirror":
-			return "Walk along the middle path."
+			return "Find three pairs of butterflies!"
 		"steps":
-			return "Hop from step to step!"
+			return "Hop up the steps to light the way!"
 		_:
-			return "Try your lights at night."
+			return "Add rings to 3 lamps with each star!"
 
 
 func missing(cells: Dictionary) -> Array[Vector3i]:

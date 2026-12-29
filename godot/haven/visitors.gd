@@ -4,8 +4,11 @@ extends Node3D
 signal sound(key: String)
 signal words(text: String)
 signal welcome(cell: Vector3i)
+signal trail_complete
 
 const District = preload("res://haven/district.gd")
+const Choreography = preload("res://haven/choreography.gd")
+const StarTrail = preload("res://haven/star_trail.gd")
 const Plot = preload("res://haven/settlement.gd")
 const Build = preload("res://haven/craft.gd")
 const Pip = preload("res://world/pip.gd")
@@ -82,6 +85,8 @@ var plot: Plot
 var district: District
 var k := Kit.new()
 var pilot := Pip.new()
+var routine := Choreography.new()
+var trail := StarTrail.new()
 var friends: Array[Friend] = []
 var residents: Array[String] = ["pip", "bit"]
 var lead: Friend
@@ -124,8 +129,11 @@ func setup(area: District, config: Dictionary) -> void:
 	assist = config.get("assist", true)
 	k.opaque.shader = Build.TOY
 	add_child(pilot)
-	pilot.assemble(k, quiet)
+	pilot.assemble(k, quiet, config.get("outfit", {}))
 	pilot.bit.top_level = true
+	add_child(routine)
+	routine.setup(k, quiet)
+	add_child(trail)
 	shadow = k.node(self)
 	k.shadow(ZERO, .994, .63, .621)
 	k.shadow(ZERO, .441, .294, .46)
@@ -200,11 +208,15 @@ func cancel() -> void:
 func visit(on_foot: bool) -> void:
 	walking = on_foot
 	cancel()
+	routine.stage(plot, k, on_foot)
+	trail.stage(plot, k, on_foot, quiet)
 	if not on_foot:
 		spawn()
 	else:
+		if routine.floor_id >= 0:
+			pilot.position = Plot.point(Vector3i(0, 0, 1))
 		pilot.position.y = support(pilot.position, pilot.position.y)
-		pilot.rotation.y = PI + yaw
+		pilot.rotation.y = yaw if routine.floor_id >= 0 else PI + yaw
 
 
 func bounded(p: Vector3) -> Vector3:
@@ -261,6 +273,10 @@ func tap(screen: Vector2, lens: Camera3D) -> void:
 	if fetch == Fetch.AIM:
 		throw_ball(spot)
 		return
+	var index := trail.pick(screen, lens)
+	if index >= 0:
+		follow_star(index)
+		return
 	var sign := district.sign_at(screen, lens)
 	if sign != District.OFF:
 		welcome.emit(sign)
@@ -290,6 +306,27 @@ func tap(screen: Vector2, lens: Camera3D) -> void:
 	landing.visible = true
 
 
+func follow_star(index := -1) -> void:
+	if not walking or trail.spots.is_empty():
+		return
+	if trail.finished():
+		spawn()
+		trail.stage(plot, k, true, quiet)
+		sound.emit("ready")
+		return
+	if index < 0:
+		index = trail.next_index()
+	if index < 0:
+		return
+	target = trail.spots[index] * FLAT
+	landing.position = trail.spots[index] + Y * .082
+	landing.show()
+	walking_to = true
+	requested = District.OFF
+	if fetch == Fetch.AIM:
+		fetch = Fetch.POCKET
+
+
 func use() -> void:
 	if fetch == Fetch.AIM:
 		throw_ball(bounded(pilot.position + Vector3(0, 0, 8.9).rotated(Y, pilot.rotation.y)))
@@ -310,6 +347,9 @@ func use() -> void:
 			address = at
 	if address != District.OFF:
 		welcome.emit(address)
+		return
+	if not trail.key.is_empty():
+		follow_star()
 		return
 	if not friends.is_empty():
 		var closest := friends[0]
@@ -335,6 +375,7 @@ func activate(at: Vector3i) -> void:
 				_spring(at)
 		"stage":
 			dance_party()
+			return
 		"rocket":
 			sound.emit("boost")
 		_:
@@ -351,10 +392,15 @@ func say_hi(pet: Friend) -> void:
 	words.emit(HUGS[pet.index])
 
 
-func dance_party() -> void:
-	dance = 3.48
+func dance_party(choice := -1, replay := false) -> void:
+	hello = 0.
+	bit_visiting = 0.
+	walking_to = false
+	velocity = ZERO
+	landing.hide()
+	dance = Choreography.LENGTH
 	sound.emit("win")
-	words.emit("Bit is doing the moonwalk!" if friends.is_empty() else "Everyone is dancing with Pip!")
+	words.emit(routine.start(choice, replay))
 
 
 func invite() -> void:
@@ -491,6 +537,11 @@ func move(dt: float, direction: Vector2, glide: bool) -> void:
 		_spring(slot)
 	if dance > 0. and wish.length_squared() > .1:
 		dance = 0.
+	if grounded and trail.collect(pilot.position):
+		sound.emit("win" if trail.finished() else "secret")
+		if trail.finished():
+			celebrating = 1.52
+			trail_complete.emit()
 	_play(dt)
 
 
@@ -562,6 +613,8 @@ func animate(t: float, dt: float, night: float, camera: Camera3D, glide: bool) -
 	var happy := dance > 0. or celebrating > 0.
 	pilot.wave = 1. if hello > 0. and not quiet else 0.
 	pilot.pose(t, dt, velocity.length(), gliding, not grounded, rising, happy)
+	routine.pose(pilot, dance, yaw)
+	trail.animate(t, camera)
 	var fetch_live := fetch in [Fetch.FLY, Fetch.FETCH, Fetch.RETURN]
 	var robot_fetch := fetch_live and runner == pilot.bit
 	var robot_spot := p + Vector3(1.241, 1.62 + .092 * sin(t * 3.), .14).rotated(Y, yaw)
@@ -569,13 +622,13 @@ func animate(t: float, dt: float, night: float, camera: Camera3D, glide: bool) -
 	if bit_visiting > 0. and plot.housed("bit"):
 		var door := porch(plot.homes["bit"])
 		robot_spot = door + Y * (top(door) + 1.15 + .097 * sin(t * 3.))
+	pilot.bit.global_rotation = Vector3(0, yaw - .32, .084 * sin(t * 4.))
+	if dance > 0. and not robot_fetch:
+		robot_spot = p + routine.duet(pilot.bit, yaw)
 	if robot_fetch:
 		pilot.bit.global_position = pilot.bit.global_position.move_toward(_fetch_target(), dt * 12.23)
 	else:
 		pilot.bit.global_position = pilot.bit.global_position.lerp(robot_spot, 1. - exp(-dt * 7.9))
-	pilot.bit.global_rotation = Vector3(0, yaw - .32, .084 * sin(t * 4.))
-	if dance > 0. and not quiet:
-		pilot.bit.global_rotation.y += dance * 5.
 	for i in friends.size():
 		var pet := friends[i]
 		var state := route[i]

@@ -6,6 +6,7 @@ uniform bool cutaway = false;
 uniform vec3 focus;
 varying vec3 shade;
 varying vec3 offset;
+varying float height;
 
 // A single vertex lighting pass keeps a full village affordable on
 // integrated graphics, including hundreds of independently painted bricks.
@@ -28,6 +29,7 @@ void vertex() {
 	shade = mix(lit,tint,INSTANCE_CUSTOM.a);
 	vec3 target = (VIEW_MATRIX*vec4(focus,1.)).xyz;
 	offset = p - target;
+	height = (MODEL_MATRIX * vec4(VERTEX, 1.)).y - focus.y;
 	if(cutaway) {
 		float depth = clamp(p.z/min(-.1,target.z),.14,1.);
 		offset.xy = (p.xy - target.xy*depth)/depth;
@@ -35,7 +37,8 @@ void vertex() {
 }
 
 void fragment() {
-	if (cutaway && offset.z > .42) {
+	// Keep the tiles beneath Pip solid. Only cut through higher obstacles.
+	if (cutaway && offset.z > .42 && height > -.94) {
 		float d = length(offset.xy * vec2(.94,.74));
 		float grain = fract(dot(floor(FRAGCOORD.xy*.83),vec2(.751,.316)));
 		if (d < 1.18 + .52 * grain) { discard; }

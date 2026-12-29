@@ -31,6 +31,8 @@ var quiet := false
 var clock := 0.
 var stroke := false
 var dragging := false
+var lifted := -1
+var carried := false
 var painted: Dictionary = {}
 var tail := OFF
 var cursor := Vector3i.ZERO
@@ -65,10 +67,13 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(plot, int(settings.get("sparks", 0)), settings.get("can_save", true))
 	hud.command.connect(control)
+	hud.lift_piece.connect(_lift)
+	hud.carry.connect(_carry)
 	hud.controls.visibility_changed.connect(_stage)
 	visitors.sound.connect(sound.emit)
 	visitors.words.connect(hud.say)
 	visitors.welcome.connect(_house)
+	visitors.trail_complete.connect(UI.sparkle.bind(self, true))
 	district.faces = hud.book
 	district.residents = visitors.residents
 	district.addresses()
@@ -99,6 +104,7 @@ func _notification(what: int) -> void:
 		return
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_PAUSED:
 		dragging = false
+		_put_away()
 		joy_navigation.clear()
 		visitors.jump(false)
 		end_stroke()
@@ -121,6 +127,12 @@ func _process(dt: float) -> void:
 	district.animate(t, dt, meadow.night, hero)
 	visitors.animate(t, dt, meadow.night, lens, jump_held())
 	hud.throw_label(visitors.fetch)
+	if hud.visiting:
+		var trail := visitors.trail
+		hud.trail_label(trail.count, trail.spots.size())
+		var routine := visitors.routine
+		hud.dance_label(routine.floor_id >= 0, routine.moves, routine.slot)
+		hud.activity(routine.message() if visitors.dance > 0. else trail.message())
 	if not hud.visiting:
 		_stick(dt)
 		if next_frame or camera_before.distance_squared_to(lens.position) > .0001:
@@ -237,6 +249,7 @@ func _mode() -> void:
 	hud.erase = false
 	district.render()
 	visitors.visit(hud.visiting)
+	lens.frame_project(visitors.trail.key, visitors.trail.landmarks(visitors.pilot.position))
 	hud.toast.hide()
 	lens.zoom = 1.
 	lens.centre = Vector3.ZERO
@@ -291,6 +304,7 @@ func _set_layer(n: int) -> void:
 func control(key: String, n := 0) -> void:
 	if not ready_to_play:
 		return
+	_put_away()
 	end_stroke()
 	match key:
 		"home":
@@ -329,7 +343,10 @@ func control(key: String, n := 0) -> void:
 			_store()
 			sound.emit("magnet")
 		"slot":
-			_select(floori(hud.choice / 6.) * 6 + n)
+			if hud.choice % 6 == n:
+				hud.erase = false
+			else:
+				_select(floori(hud.choice / 6.) * 6 + n)
 		"group":
 			_select(n * 6)
 		"tone":
@@ -370,6 +387,12 @@ func control(key: String, n := 0) -> void:
 			visitors.invite()
 		"dance":
 			visitors.dance_party()
+		"move":
+			visitors.dance_party(n)
+		"replay":
+			visitors.dance_party(-1, true)
+		"guide":
+			visitors.follow_star()
 		"use":
 			visitors.use()
 		"jump":
@@ -435,6 +458,11 @@ func _blocked(p: Vector2) -> bool:
 		return true
 	if Rect2(1377, 193, 206, 315).has_point(p):
 		return true
+	if hud.visiting:
+		if hud.trail.visible and hud.trail.get_global_rect().has_point(p):
+			return true
+		if hud.studio.visible and hud.studio.get_global_rect().has_point(p):
+			return true
 	if not hud.visiting:
 		if Rect2(18, 128, 211, 344).has_point(p):
 			return true
@@ -454,6 +482,52 @@ func _target(column: Vector3i) -> Vector3i:
 	return plot.site(column, hud.level, hud.erase, Plot.KIT[hud.choice])
 
 
+func _lift(slot: int) -> void:
+	if not hud.visiting and hud.modal.is_empty():
+		lifted = slot
+
+
+func _put_away() -> void:
+	lifted = -1
+	if carried:
+		carried = false
+		hud.held_piece.hide()
+		pointer = Vector2.ZERO
+		next_frame = true
+
+
+func _carry(point: Vector2, released: bool) -> void:
+	if lifted < 0:
+		return
+	if not carried:
+		if hud.pickers[lifted].get_global_rect().grow(8.).has_point(point):
+			if released:
+				_put_away()
+			return
+		# Keep the selected paint and turn when pulling out a second piece.
+		if lifted != hud.choice % 6:
+			_select(floori(hud.choice / 6.) * 6 + lifted)
+			if lifted != hud.choice % 6:
+				_put_away()
+				return
+		carried = true
+		hud.erase = false
+		hud.toast.hide()
+		hud.sync()
+		sound.emit("ready")
+	pointer = point
+	keyboard = false
+	_preview()
+	if released:
+		var at := district.focus
+		_put_away()
+		if at != OFF:
+			stroke_at(at)
+			end_stroke()
+		elif point.y < 681.:
+			hud.say("Tap a grass square to put it there.")
+
+
 func _preview() -> void:
 	if hud.visiting or not hud.modal.is_empty():
 		return
@@ -465,6 +539,11 @@ func _preview() -> void:
 	if Plot.valid(at):
 		cursor = at
 	district.point_to(at, value(), hud.erase)
+	if carried:
+		if Plot.valid(at):
+			hud.held_piece.hide()
+		else:
+			hud.hold_at(pointer)
 
 
 func _place(cell: Vector3i) -> void:
@@ -496,7 +575,7 @@ func stroke_at(cell: Vector3i) -> void:
 	_place(cell)
 	tail = cell
 	if plot.changes.size() != before:
-		district.render()
+		district.render(cell if not hud.erase else OFF)
 	next_frame = true
 
 
@@ -566,6 +645,10 @@ func _keys(e: InputEventKey) -> bool:
 		_:
 			if hud.visiting:
 				match e.physical_keycode:
+					KEY_B:
+						control("dance")
+					KEY_G:
+						control("guide")
 					KEY_F:
 						control("fetch")
 					KEY_X:
@@ -647,7 +730,10 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey:
 		hud.controller = false
 	var used := false
-	if e.is_action_pressed("ui_cancel"):
+	if e.is_action_pressed("ui_cancel") and lifted >= 0:
+		_put_away()
+		used = true
+	elif e.is_action_pressed("ui_cancel"):
 		if hud.modal == "welcome":
 			control("home")
 		elif not hud.modal.is_empty():
@@ -681,7 +767,7 @@ func _input(e: InputEvent) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not ready_to_play or not hud.modal.is_empty():
+	if not ready_to_play or not hud.modal.is_empty() or lifted >= 0:
 		return
 	if e is InputEventMouseMotion:
 		pointer = e.position

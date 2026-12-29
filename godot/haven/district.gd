@@ -65,6 +65,9 @@ var revealed := false
 var highest := 0
 var toy := OFF
 var toy_age := 0.
+var dropping: Node3D
+var drop_age := 0.
+var drop_origin := Z
 
 
 func setup(board: Plot, reduced: bool) -> void:
@@ -86,9 +89,10 @@ static func elevation(kind: String) -> float:
 	return HEIGHTS.get(kind, 1.) * U
 
 
-func render() -> void:
+func render(stamp := OFF) -> void:
 	UI.clear(solids)
 	UI.clear(moving)
+	dropping = null
 	animated.clear()
 	highest = 0
 	for at: Vector3i in plot.cells:
@@ -96,25 +100,21 @@ func render() -> void:
 			continue
 		highest = maxi(at.y, highest)
 		var piece: Array = plot.cells[at]
-		var where := craft.transform(Plot.point(at), piece[2])
-		var live: bool = piece[0] in Build.MOTION and animated.size() < 36
-		craft.add(piece, where, not live)
 		if at.y == 0 and piece[0] in Plot.STACK:
 			k.shadow(Plot.point(at) + Vector3(.158, .033, -.126), U * .868, U * .817, .57)
-		if live:
-			# Keep the rest of the batch intact while the rotor is built.
+		if at == stamp and not still:
+			# Only the newest piece needs its own pivot. The next edit
+			# automatically puts it back into the shared mesh batches.
 			var pending := k.groups
 			k.groups = {}
-			var base := k.node(moving)
-			base.transform = where
-			var pivot := craft.pivot(piece[0])
-			var rotor := k.node(base, pivot)
-			craft.add_motion(piece, Transform3D(Basis.IDENTITY, -pivot))
-			craft.flush(rotor)
-			animated.append(
-				{"node": rotor, "at": pivot, "kind": piece[0], "cell": at, "phase": at.x * .25 + at.z}
-			)
+			drop_origin = Plot.point(at)
+			dropping = k.node(solids, drop_origin + Y * .69)
+			drop_age = 0.
+			_add_piece(at, piece, dropping, Z)
+			craft.flush(dropping)
 			k.groups = pending
+		else:
+			_add_piece(at, piece, moving, Plot.point(at))
 	craft.flush(solids)
 	addresses()
 	level_grid.position.y = level * U + .011
@@ -122,6 +122,36 @@ func render() -> void:
 	k.opaque.set_shader_parameter("cutaway", walking)
 	instructions()
 	point_to(OFF, [], false)
+
+
+func _add_piece(at: Vector3i, piece: Array, host: Node3D, origin: Vector3) -> void:
+	var live: bool = piece[0] in Build.MOTION and animated.size() < 36
+	var where := craft.transform(origin, piece[2])
+	craft.add(piece, where, not live)
+	if live:
+		var pending := k.groups
+		k.groups = {}
+		var base := k.node(host)
+		base.transform = where
+		var pivot := craft.pivot(piece[0])
+		var rotor := k.node(base, pivot)
+		craft.add_motion(piece, Transform3D(Basis.IDENTITY, -pivot))
+		craft.flush(rotor)
+		animated.append(
+			{"node": rotor, "at": pivot, "kind": piece[0], "cell": at, "phase": at.x * .25 + at.z}
+		)
+		k.groups = pending
+
+
+func _land(dt: float) -> void:
+	drop_age += dt
+	var fall := minf(1., drop_age / .141)
+	dropping.position = drop_origin + Y * .69 * (1. - fall * fall)
+	var squash := clampf((drop_age - .126) / .163, 0., 1.)
+	var depth := sin(squash * PI) * (1. - squash) * .17
+	dropping.scale = Vector3(1. + depth * .19, 1. - depth, 1. + depth * .19)
+	if squash >= 1.:
+		dropping = null
 
 
 func addresses() -> void:
@@ -272,8 +302,8 @@ func first_hit(screen: Vector2, lens: Camera3D) -> Vector3i:
 		var piece: Array = plot.cells[cell]
 		var h := elevation(piece[0])
 		var w := U * (.36 if piece[0] in ["lamp", "pinwheel", "flowers", "pine", "apple"] else .493)
-		var hit: Variant = AABB(Plot.point(cell) - Vector3(w, 0, w), Vector3(w * 2., h, w * 2.)).intersects_ray(
-			start, ray
+		var hit: Variant = (
+			AABB(Plot.point(cell) - Vector3(w, 0, w), Vector3(w * 2., h, w * 2.)).intersects_ray(start, ray)
 		)
 		if hit == null:
 			continue
@@ -320,6 +350,8 @@ func pick(screen: Vector2, lens: Camera3D, erase: bool, kind: String) -> Vector3
 
 
 func animate(t: float, dt: float, night: float, actor: Vector3) -> void:
+	if dropping:
+		_land(dt)
 	k.opaque.set_shader_parameter("night", night)
 	if walking:
 		k.opaque.set_shader_parameter("focus", actor + Y * 1.03)

@@ -99,14 +99,18 @@ func transactions() -> void:
 	model.brush(P, ["roof", 1, 3])
 	model.brush(Y, ["cottage", 3, 2])
 	model.close_stroke()
-	check(model.invite("flurry", P) and not model.invite("unknown", P), "A friend can move into a custom house")
+	check(
+		model.invite("flurry", P) and not model.invite("unknown", P), "A friend can move into a custom house"
+	)
 	check(model.invite("sprig", Y) and model.invite("sprig", P), "A friend can move house")
 	check(not model.housed("flurry") and model.who_lives_at(Y) == "", "One place per friend")
 	model.brush(P, [])
 	model.close_stroke()
 	check(not model.housed("sprig"), "Removing a house removes its sign")
 	model.read(encoded(model.snapshot()))
-	check(model.history(false) and model.who_lives_at(P) == "sprig", "Undo restores the room and its resident")
+	check(
+		model.history(false) and model.who_lives_at(P) == "sprig", "Undo restores the room and its resident"
+	)
 
 
 func curricula() -> void:
@@ -194,8 +198,18 @@ func key(code: Key) -> void:
 	tick(2)
 
 
-func touch(point: Vector2) -> void:
+func touch(point: Vector2, destination := Vector2.ZERO) -> void:
 	for down: bool in [true, false]:
+		if not down and destination != Vector2.ZERO:
+			var motion := InputEventScreenDrag.new()
+			motion.index = 0
+			motion.position = root.get_final_transform() * destination
+			motion.relative = motion.position - root.get_final_transform() * point
+			motion.window_id = root.get_window_id()
+			Input.parse_input_event(motion)
+			Input.flush_buffered_events()
+			await process_frame
+			point = destination
 		var event := InputEventScreenTouch.new()
 		event.position = root.get_final_transform() * point
 		event.index = 0
@@ -220,6 +234,62 @@ func spot(cell: Vector3i, above := 0.) -> Vector2:
 	return w.lens.unproject_position(Plot.point(cell) + Vector3.UP * above)
 
 
+func drag(start: Vector2, end: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = end
+	motion.global_position = end
+	motion.relative = end - start
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(motion, true)
+	tick()
+
+
+func tray() -> void:
+	tap(Vector2(102, 825))
+	var cottage := w.hud.pickers[1].get_global_rect().get_center()
+	var target := Vector3i(2, 0, 0)
+	var end := spot(target)
+	var before := saves.size()
+	mouse(cottage, true)
+	drag(cottage, Vector2(341, 520))
+	check(w.hud.held_piece.visible, "A lifted cottage follows the pointer outside the grid")
+	drag(Vector2(341, 520), end)
+	check(w.district.preview.visible and w.district.focus == target, "A dragged cottage snaps to its site")
+	check(not w.plot.cells.has(target) and w.value()[0] == "cottage", "Preview is not built until release")
+	await snap("carry")
+	mouse(end, false)
+	tick(2)
+	check(w.district.dropping == null, "Gentle motion places the cottage without a bounce")
+	check(w.plot.cells.get(target) == ["cottage", 3, 0], "Drop cottage directly from Homes")
+	check(saves.size() == before + 1 and not w.hud.held_piece.visible, "One drop makes one saved edit")
+	key(KEY_Z)
+	tap(Vector2(1352, 731))
+	tap(Vector2(1343, 810))
+	mouse(cottage, true)
+	drag(cottage, end)
+	key(KEY_ESCAPE)
+	mouse(end, false)
+	check(not w.plot.cells.has(target), "Cancel a drag without dropping")
+	mouse(cottage, true)
+	drag(cottage, end)
+	mouse(end, false)
+	check(w.plot.cells.get(target) == ["cottage", 2, 1], "Drags preserve the chosen paint and turn")
+	key(KEY_Z)
+	mouse(cottage, true)
+	drag(cottage, end)
+	mouse(Vector2(302, 162), false)
+	check(not w.plot.cells.has(target) and not w.carried, "Release outside the meadow cancels placement")
+	var mill := w.hud.pickers[5].get_global_rect().get_center()
+	mouse(mill, true)
+	drag(mill, end)
+	mouse(end, false)
+	check(not w.plot.cells.has(target) and "45" in w.hud.current_notice, "Locked pieces explain their price")
+	await touch(cottage, end)
+	check(w.plot.cells.get(target) == ["cottage", 2, 1], "Screen drag places the painted cottage")
+	key(KEY_Z)
+	tap(Vector2(112, 741))
+
+
 func build() -> void:
 	check(w.hud.modal == "welcome" and spoken == [62], "New player hears the village welcome")
 	await snap("welcome")
@@ -227,6 +297,7 @@ func build() -> void:
 	tap(Vector2(1333, 733))
 	check(spoken == [62, 62, 0] and w.hud.modal == "" and saves.size() == 1, "Replay voice, start, save")
 	await snap("start")
+	await tray()
 	tap(Vector2(269, 819))
 	tap(Vector2(1112, 793))
 	check(
@@ -358,7 +429,8 @@ func projects() -> void:
 	tap(Vector2(1228, 740))
 	tap(spot(next, .151 * U))
 	check(
-		w.plot.cells[next] == ["path", 0, 0] and not w.hud.toast.visible, "Repaint directly to correct the tile"
+		w.plot.cells[next] == ["path", 0, 0] and not w.hud.toast.visible,
+		"Repaint directly to correct the tile"
 	)
 	for i in 8:
 		w.control("project", i)
@@ -412,9 +484,138 @@ func excursion(with_friends: bool) -> void:
 		check(people.hello > 0. and people.greeter == people.lead, "Greet a nearby friend")
 	tap(Vector2(1008, 814))
 	check(people.dance > 0., "Dance with the crew")
+	check(people.routine.style == people.Choreography.Move.SHUFFLE, "Free play starts with the moon shuffle")
 	tick(70)
 	await snap("friends" if with_friends else "bit")
 	w.control("mode")
+
+
+func dances(still: bool) -> void:
+	var people := w.visitors
+	var routine := people.routine
+	w.control("project", 1)
+	w.control("mode")
+	tick(61)
+	check(routine.lights.size() == 3 and routine.lit == 0, "Party lights wait for a dance")
+	check(w.hud.studio.visible and w.hud.replay.disabled, "Studio waits for Pip’s first move")
+	var messages: Array[String] = []
+	for move in 4:
+		if move == 1:
+			key(KEY_B)
+		else:
+			tap(Vector2(1008, 814))
+		tick(18)
+		check(routine.style == move, "Party floor offers move %d" % move)
+		check(not messages.has(w.hud.current_notice), "Each dance has a new call")
+		messages.append(w.hud.current_notice)
+		if move == 0:
+			check(routine.lit == (3 if still else 1), "First row appears immediately")
+			tick(76)
+			check(routine.lit == (3 if still else 2), "Two rows of four")
+			tick(74)
+			check(routine.lit == 3 and "12 lights" in w.hud.prompt.text, "Three rows of four")
+		if not still:
+			await snap("move%d" % move)
+	tick(310)
+	check(people.dance == 0. and not routine.halo.visible, "Dancing fades to idle")
+	check(absf(people.pilot.torso.position.x) < .001, "Pip comes back to the middle")
+	var pattern := [3, 0, 3, 1]
+	for move in pattern:
+		tap(w.hud.dance_keys[move].get_global_rect().get_center())
+		check(routine.style == move, "A named move starts instantly")
+	check(
+		not w.hud.replay.disabled and routine.moves == pattern, "The last four moves are available to replay"
+	)
+	tap(w.hud.replay.get_global_rect().get_center())
+	for slot in 4:
+		if slot:
+			tick(72)
+		else:
+			tick(17)
+		check(routine.style == pattern[slot] and w.hud.on_beat == slot, "Move %d plays in order" % slot)
+		if slot == 2 and not still:
+			await snap("replay")
+	tick(80)
+	check(w.hud.on_beat == -1 and not routine.replaying, "Replay ends without changing the order")
+	w.control("project", 7)
+	w.control("mode")
+	tick(51)
+	key(KEY_B)
+	tick(95)
+	check(routine.style == people.Choreography.Move.SPIN, "Star dance has its own move")
+	check(routine.moves == [2], "Star dance starts a fresh sequence")
+	check(routine.lit == 2 and "5 blue and 4 pink" in w.hud.prompt.text, "Checkerboard counts by colour")
+	if not still:
+		await snap("checker")
+	w.control("mode")
+	check(routine.lights.is_empty() and not routine.halo.visible, "No party effect obscures the builder")
+	w.control("project", -1)
+
+
+func trails() -> void:
+	var people := w.visitors
+	var trail := people.trail
+	var totals := [6, 0, 2, 3, 3, 4, 4, 0]
+	var hue := w.plot.dark
+	var paid := prizes.size()
+	for i in [0, 2, 3, 4, 5, 6]:
+		w.control("project", i)
+		if i == 6 and not w.plot.dark:
+			w.control("light")
+		w.control("mode")
+		tick(54)
+		var title := w.plot.plan().title
+		check(trail.spots.size() == totals[i] and trail.count == 0, title + " has the right number of stars")
+		check(w.hud.trail.visible, title + " has a guide")
+		for side in 4:
+			for marker in trail.stars:
+				var pos := w.lens.unproject_position(marker.position)
+				check(
+					Rect2(261, 128, 1104, 622).has_point(pos),
+					title + " star clear of controls at " + str(pos)
+				)
+			w.control("orbit", 1)
+			tick(54)
+		await snap(trail.key + "-trail")
+		for launch in totals[i]:
+			if trail.finished():
+				break
+			var current := trail.count
+			var next := trail.next_index()
+			if next < 0:
+				break
+			if launch == 0 and i in [0, 3]:
+				tap(w.lens.unproject_position(trail.stars[next].position))
+			elif launch % 2:
+				key(KEY_G)
+			else:
+				tap(w.hud.lead.get_global_rect().get_center())
+			check(people.walking_to, title + " responds to the star or guide")
+			for j in 34:
+				tick(12)
+				if not people.walking_to and people.grounded:
+					break
+			check(
+				trail.count > current,
+				title + " reaches star %d at %s from %s" % [next, trail.spots[next], people.pilot.position]
+			)
+			if trail.count <= current:
+				break
+		tick(29)
+		check(trail.finished() and trail.finale.visible, title + " reveals its surprise")
+		check(w.hud.lead.accessibility_name == "Again", title + " offers a replay")
+		for prize in trail.prizes:
+			check(prize.visible, title + " reveals each part")
+		await snap(trail.key + "-lit")
+		tap(w.hud.lead.get_global_rect().get_center())
+		check(trail.count == 0 and not trail.finale.visible, title + " restarts the trail")
+		w.control("mode")
+		check(trail.spots.is_empty(), title + " clears the trail in build mode")
+		await process_frame
+	if w.plot.dark != hue:
+		w.control("light")
+	w.control("project", -1)
+	check(prizes.size() == paid, "Optional walks leave currency alone")
 
 
 func residents(with_friends: bool) -> void:
@@ -451,6 +652,16 @@ func residents(with_friends: bool) -> void:
 func dense() -> void:
 	var before := Time.get_ticks_msec()
 	var model := w.plot
+	w.control("group", 3)
+	w.control("slot", 3)
+	w.stroke_at(Vector3i(2, 0, 0))
+	w.end_stroke()
+	var stamp := w.district.dropping
+	var origin := Plot.point(Vector3i(2, 0, 0))
+	check(stamp != null and stamp.position.y > origin.y, "New rocket drops into position")
+	tick(23)
+	check(stamp and stamp.position == origin and stamp.scale == Vector3.ONE, "Rocket settles on the tile")
+	w.control("undo")
 	for y in Plot.LEVELS:
 		for x in range(-5, 6):
 			for z in range(-5, 6):
@@ -502,6 +713,7 @@ func go() -> void:
 	await mount({"can_hear": true, "reduced": true, "assist": true})
 	await build()
 	await projects()
+	await dances(true)
 	await excursion(false)
 	await residents(false)
 	var saved := saves.back() as Dictionary
@@ -509,6 +721,13 @@ func go() -> void:
 	w.queue_free()
 	await process_frame
 	spoken.clear()
+	UI.reduced = false
+	await mount({"data": encoded(saved), "sparks": 80, "assist": false, "outfit": {"tone": 3, "hat": 4}})
+	check(w.visitors.pilot.hat.get_child_count() > 0, "Pip wears the selected hat on the island")
+	await dances(false)
+	await trails()
+	w.queue_free()
+	await process_frame
 	await mount(
 		{
 			"data": encoded(saved),

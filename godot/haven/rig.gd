@@ -11,6 +11,8 @@ var focus := Vector3.ZERO
 var yaw := .338
 var pitch := -.694
 var layers := 0
+var landmarks: Array[Vector3] = []
+var trail_pitch := -.56
 
 
 func _ready() -> void:
@@ -36,11 +38,48 @@ func pan(delta: Vector2) -> void:
 	centre = (centre + shift.rotated(Y, yaw)).limit_length(14.)
 
 
+func frame_project(key: String, points: Array[Vector3]) -> void:
+	landmarks = points
+	match key:
+		"gate", "steps", "twins":
+			trail_pitch = -.414
+		"picnic":
+			trail_pitch = -.94
+		"mirror":
+			trail_pitch = -.68
+		_:
+			trail_pitch = -.55
+
+
+func _composition(tangent: float) -> Vector3:
+	# Solve for the tightest perspective shot that leaves room for the
+	# controls at all four edges. Closer objects need a wider margin.
+	var limits := Vector2(1.105, .648) * tangent
+	var high := Vector2(-INF, -INF)
+	var low := Vector2(INF, INF)
+	var axes := transform.basis.transposed()
+	for mark in landmarks:
+		var here: Vector3 = axes * mark
+		var plane := Vector2(here.x, here.y)
+		high = high.max(plane + limits * here.z)
+		low = low.min(plane - limits * here.z)
+	var pivot := (high + low) * .5
+	var gaps := (high - low) * .5 / limits
+	return Vector3(pivot.x, pivot.y, maxf(maxf(gaps.x, gaps.y), 6.28 / tangent))
+
+
 func aim(step: float, walking: bool, project: bool, level: int, hero: Vector3, snap := false) -> void:
 	var blend := 1. if snap or quiet else 1. - exp(-step * 11.)
 	var base_yaw := .253 if walking else .314 if project else .338
 	var angle := base_yaw + QUARTER * side
 	var inclination := -.421 if walking else -.772 if project else -.683
+	var framed := 0.
+	if walking and not landmarks.is_empty():
+		# Stay on the whole project while playing the trail. Move back
+		# behind Pip when the player zooms in or leaves to explore.
+		var beyond := (maxf(absf(hero.x), absf(hero.z)) - 7.42) / 3.6
+		framed = 1. - clampf(maxf(beyond, (zoom - 1.) / .56), 0., 1.)
+		inclination = lerpf(inclination, trail_pitch, framed)
 	yaw = lerp_angle(yaw, angle, blend)
 	pitch = lerpf(pitch, inclination, blend)
 	rotation = Vector3(pitch, yaw, 0)
@@ -49,11 +88,16 @@ func aim(step: float, walking: bool, project: bool, level: int, hero: Vector3, s
 		projection = Camera3D.PROJECTION_PERSPECTIVE
 		if just_arrived:
 			fov = 15.
-		fov = lerpf(fov, 55., blend)
+		fov = lerpf(fov, lerpf(55., 38., framed), blend)
 		var survey := project and layers >= 2
 		var aim_at := hero + Y * (2.12 if survey else 1.068) + Vector3(0, 0, -1.89).rotated(Y, yaw)
+		var tangent := tan(deg_to_rad(fov * .5))
+		var depth := clampf((8.58 if survey else 5.83) / zoom, 4.78, 10.) / tangent
+		if framed > 0.:
+			var shot := _composition(tangent)
+			aim_at = aim_at.lerp(transform.basis * Vector3(shot.x, shot.y, 0), framed)
+			depth = lerpf(depth, shot.z / zoom, framed)
 		focus = focus.lerp(aim_at, blend)
-		var depth := clampf((8.58 if survey else 5.83) / zoom, 4.78, 10.) / tan(deg_to_rad(fov * .5))
 		position = focus + transform.basis.z * depth
 		return
 	if projection != Camera3D.PROJECTION_ORTHOGONAL:
