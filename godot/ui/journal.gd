@@ -11,6 +11,35 @@ const UI := preload("res://ui/kit.gd")
 const Diagram := preload("res://puzzles/model.tscn")
 const Passage := preload("res://puzzles/passage.gd")
 const Pilot := preload("res://game/pilot.gd")
+# Keep the curriculum names in the adult guide. A player looking for a
+# mission sees a description of the action beside its story title.
+const CHILD_TITLES := {
+	"Meaning and vocabulary": "What does this word mean?",
+	"Evidence and inference": "Work it out from clues",
+	"Sequencing": "What happens first?",
+	"Combine three durations": "Add three times together",
+	"Check which hour has passed": "Read the hour hand",
+	"Bridge a ten": "Add past the next ten",
+	"Compare products": "Which times table answer is bigger?",
+	"Compare products with extras": "Multiply and add the extras",
+	"Find elapsed minutes": "How many minutes went by?",
+	"Add two durations to a time": "Count on in two jumps",
+	"Extend an arithmetic pattern": "Find the next number",
+	"Choose a multiplication method": "Add or multiply?",
+	"Vocabulary in context": "Use the story to understand a word",
+	"Evidence for an inference": "Which clue helps most?",
+	"Inferring feelings": "How do they feel?",
+	"Use a comparison or context": "Find the clue that explains a word",
+	"Track a pronoun": "Who does this word mean?",
+	"Separate fact from speculation": "Can you tell a fact from a guess?",
+	"Infer the meaning of a word": "What does the word mean?",
+	"Infer a cause from behaviour": "Why did they do that?",
+	"Select evidence for an inference": "Which clue proves your idea?",
+	"Resolve conflicting accounts": "Whose story fits?",
+	"Infer a character’s motive": "What does Wick want?",
+	"Choose a homophone by context": "Which spelling fits the story?",
+	"Read a detail and use a synonym": "Which word means the same?",
+}
 var pilot: Pilot
 var adult := false
 var subject := 0
@@ -133,6 +162,7 @@ func _shelves(which: int) -> void:
 		if topic.reading != bool(subject):
 			continue
 		var art := Color("71e4ff") if not subject else Color("dfbaff")
+		var title: String = topic.name if adult else CHILD_TITLES.get(topic.name, topic.name)
 		var btn := UI.button(
 			content,
 			Rect2(75 + (pos % 3) * 490, 272 + floori(pos / 3.0) * 177, 466, 152),
@@ -141,19 +171,12 @@ func _shelves(which: int) -> void:
 			"",
 			"dark",
 			30,
-			topic.name
+			title
 		)
 		btn.tooltip_text = ""
 		UI.icon(btn, Rect2(23, 36, 51, 51), topic.icon, art)
 		UI.label(
-			btn,
-			Rect2(95, 21, 339, 63),
-			topic.name,
-			34,
-			Color.WHITE,
-			UI.TITLE,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			true
+			btn, Rect2(95, 21, 339, 63), title, 34, Color.WHITE, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT, true
 		)
 		UI.label(
 			btn,
@@ -200,7 +223,8 @@ func _list(which: int, num: int) -> void:
 	group_id = which
 	cursor = num
 	var topic: Dictionary = pilot.atlas.topics[which]
-	_title("list", "English" if topic.reading else "Maths", topic.name)
+	var heading: String = topic.name if adult else CHILD_TITLES.get(topic.name, topic.name)
+	_title("list", "English" if topic.reading else "Maths", heading)
 	var pick := UI.button(
 		content,
 		Rect2(465, 146, 670, 77),
@@ -228,13 +252,16 @@ func _list(which: int, num: int) -> void:
 		var id := int(topic.ids[i])
 		var item: Dictionary = pilot.atlas.items[id]
 		var icon := "BookOpen" if adult else "Play"
+		var action: String = item.skill if adult else CHILD_TITLES.get(item.skill, item.skill)
+		var primary: String = action if adult else item.title
+		var secondary: String = item.title if adult else action
 		var btn := UI.button(
-			content, Rect2(157, 256 + 84 * j, 1286, 69), "", _pick.bind(id), "", "dark", 24, item.skill
+			content, Rect2(157, 256 + 84 * j, 1286, 69), "", _pick.bind(id), "", "dark", 24, primary
 		)
 		btn.tooltip_text = ""
 		UI.icon(btn, Rect2(29, 18, 33, 33), icon, UI.GOLD)
-		UI.label(btn, Rect2(90, 0, 622, 69), item.skill, 30, Color.WHITE, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT)
-		UI.label(btn, Rect2(726, 0, 478, 69), item.title, 27, UI.PALE, UI.BODY, HORIZONTAL_ALIGNMENT_RIGHT)
+		UI.label(btn, Rect2(90, 0, 575, 69), primary, 30, Color.WHITE, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT)
+		UI.label(btn, Rect2(681, 0, 523, 69), secondary, 27, UI.PALE, UI.BODY, HORIZONTAL_ALIGNMENT_RIGHT)
 		UI.icon(btn, Rect2(1227, 17, 34, 34), "ChevronRight", UI.PALE)
 		if id == slot:
 			UI.focus(btn)
@@ -454,9 +481,29 @@ func _card(id: int, seed_index: int, flags: int = 0) -> void:
 		key = "Pod " + key
 	elif spec.get("mode") in ["pack", "build"]:
 		key += " pods"
-	UI.label(
-		box, Rect2(49, 247, 1335, 67), "Answer    " + key, 36, UI.MINT, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT
+	var options: bool = (
+		not q.get("order") and q.choices.size() == 3 and spec.get("mode") not in ["fix", "build", "pack"]
 	)
+	UI.label(
+		box,
+		Rect2(49, 247, 582 if options else 1335, 67),
+		"Answer    " + key,
+		36,
+		UI.MINT,
+		UI.BOLD,
+		HORIZONTAL_ALIGNMENT_LEFT
+	)
+	if options:
+		UI.label(
+			box,
+			Rect2(648, 247, 744, 67),
+			"Other choices    %s    •    %s" % [q.choices[1], q.choices[2]],
+			25,
+			UI.PALE,
+			UI.BODY,
+			HORIZONTAL_ALIGNMENT_RIGHT,
+			true
+		)
 	UI.label(box, Rect2(49, 316, 1335, 86), q.why, 30, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true)
 	UI.label(
 		box,

@@ -66,10 +66,13 @@ function alternatives(id, { visual, text, choices }) {
     case 53:
     case 152:
       return [onClock(key, 5), onClock(key, -5)]
-    case 102:
     case 104:
-    case 151:
       return [onClock(key, -5), onClock(key, 5)]
+    case 102:
+    case 151:
+      // The hour hand creeps towards the next number. Keep that next hour
+      // among the options, so minutes alone never give away the answer.
+      return [null, onClock(key, visual.minute === 55 ? -5 : 5)]
     case 48:
     case 101:
     case 145:

@@ -55,6 +55,19 @@ test('Replay options preserve the opening, prompts, keys, models, ordered tiles 
   }
 })
 
+test('Reading a dial requires the hour as well as counting in fives', () => {
+  for (const id of [45, 102, 151]) {
+    for (const { choices, visual } of items[id].variants) {
+      const { hour, minute } = visual
+      assert.ok(choices.includes(hour + 1 + ':' + String(minute).padStart(2, '0')), String(id))
+      assert.ok(choices.slice(1).some((time) => parseInt(time) === hour), String(id))
+    }
+  }
+  const tower = items[102].variants
+  assert.ok(tower[0].text.includes('short hand'))
+  assert.ok(tower.slice(1).every((q) => !q.text.includes('short hand')))
+})
+
 // Godot randomises button position. A separate clue can be the relative
 // size of the correct quantity, e.g. always picking the middle number.
 function quantity(label) {

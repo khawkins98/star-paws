@@ -327,7 +327,10 @@ export function sea(index: number, seed: number): Challenge {
       return {
         title: 'Read the tower clock',
         skill: 'Tell time to five minutes',
-        text: `The ${colour} light comes on. Bit needs the time for his log. “I start with the hour the short hand has passed,” says Pip.`,
+        text:
+          seed === 0
+            ? `The ${colour} light comes on. Bit needs the time for his log. “I start with the hour the short hand has passed,” says Pip.`
+            : `The ${colour} light comes on. Bit needs the time for his log.`,
         ask: 'What time is on the tower clock?',
         choices: [clock(t), clock(t + 60), clock(h * 60 + mins / 5)],
         visual: dial(h, mins),

@@ -562,7 +562,9 @@ func _show_task() -> void:
 		seed_index,
 		not practice and pilot.run.help,
 		pilot.options.voice and not pilot.options.mute,
-		pack_step if practice else run_index % 3
+		pack_step if practice else run_index % 3,
+		pack.size() if practice else 3,
+		practice
 	)
 	station.set_listening(pilot.options.voice and not pilot.options.mute, sound.reader_ready())
 
@@ -945,7 +947,7 @@ func _summary() -> void:
 	UI.button(
 		box,
 		Rect2(489, 440, 402, 95),
-		"Play again",
+		"Try another" if pack.size() == 1 else "Fresh puzzles",
 		_practice.bind(pack.duplicate(), false, false, after_demo),
 		"Repeat",
 		"gold",

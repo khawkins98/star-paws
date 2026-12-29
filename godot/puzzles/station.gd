@@ -36,6 +36,8 @@ var signal_line: Label
 var reconsider: Button
 var reading_passage: Passage
 var marker_instructions: Label
+var current_star: TextureRect
+var finish_practice := false
 var find_clues: Button
 var used_clues := false
 var done := false
@@ -55,7 +57,14 @@ var working: Dictionary = {}
 
 
 func setup(
-	bank: Dictionary, index: int, variant: int, previously_helped: bool, voice: bool, progress: int
+	bank: Dictionary,
+	index: int,
+	variant: int,
+	previously_helped: bool,
+	voice: bool,
+	progress: int,
+	total: int = 3,
+	practice: bool = false
 ) -> void:
 	id = index
 	item = bank.items[index]
@@ -71,8 +80,15 @@ func setup(
 	)
 	main = UI.panel(self, Rect2(86, 45, WIDTH, 801), Color("0a1c50fc"), Color("83c1ff"), 40, 4)
 	UI.button(main, Rect2(32, 23, 73, 67), "", command.emit.bind("pause"), "Pause", "dark", 33, "Pause")
-	for i in 3:
-		UI.icon(main, Rect2(136 + i * 41, 38, 33, 33), "Star", UI.GOLD if i < progress else Color("4767a5"))
+	finish_practice = practice and progress == total - 1
+	for i in total:
+		var star := UI.icon(
+			main, Rect2(136 + i * 41, 38, 33, 33), "Star", UI.GOLD if i < progress else Color("4767a5")
+		)
+		if i == progress:
+			current_star = star
+	if total == 1:
+		UI.label(main, Rect2(176, 23, 100, 66), "1 of 1", 27, UI.PALE, UI.BOLD)
 	heading = UI.label(main, Rect2(280, 8, 830, 94), item.title, 51, Color.WHITE, UI.TITLE)
 	set_listening(voice, false)
 	UI.button(
@@ -210,6 +226,7 @@ func _story_card(scene: String, place: String) -> void:
 		reading_passage.position = Vector2(33, 46)
 		reading_passage.size = Vector2(935, h - 55)
 		reading_passage.show_text(q.text, q.get("evidence", []))
+		reading_passage.marked.connect(_explain_marks)
 	else:
 		UI.label(
 			message,
@@ -579,11 +596,17 @@ func _clue_caption() -> void:
 	var title := "Hide clues" if reading_passage.showing else "Show clues"
 	find_clues.accessibility_name = title
 	find_clues.get_node("Caption").text = title
-	marker_instructions.text = (
-		"Pip marked clues in blue. Tap to mark yours in gold."
-		if reading_passage.showing
-		else "Tap words to mark your clues"
-	)
+	_explain_marks()
+
+
+func _explain_marks() -> void:
+	marker_instructions.text = "Tap words to mark your clues"
+	if reading_passage.showing:
+		marker_instructions.text = "Pip marked clues in blue. Tap to mark yours in gold."
+		for i in reading_passage.inked:
+			if i in reading_passage.clues:
+				marker_instructions.text = "Gold is yours. Blue is Pip’s. You both chose the underlined words!"
+				return
 
 
 func _toggle_clues() -> void:
@@ -630,6 +653,8 @@ func _win() -> void:
 	if done:
 		return
 	done = true
+	if current_star:
+		current_star.modulate = UI.GOLD
 	speech.emit(0)
 	sound.emit("win")
 	won.emit(helped)
@@ -671,6 +696,16 @@ func _win() -> void:
 	var box := UI.panel(footer, Rect2(40, 644, 1348, 131), Color("104369"), UI.MINT, 28, 3)
 	UI.art(box, Rect2(-29, -25, 164, 164), "cheer")
 	UI.label(box, Rect2(148, 7, 814, 116), q.why, 30, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true)
-	UI.focus(UI.button(box, Rect2(993, 24, 324, 78), "Next", onward.emit, "ArrowRight", "gold", 39))
+	UI.focus(
+		UI.button(
+			box,
+			Rect2(993, 24, 324, 78),
+			"Finish" if finish_practice else "Next",
+			onward.emit,
+			"ArrowRight",
+			"gold",
+			39
+		)
+	)
 	UI.sparkle(self, true)
 	UI.arrive(box, 0, 10)

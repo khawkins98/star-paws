@@ -94,8 +94,9 @@ func _play() -> void:
 	game._practice([55] as Array[int])
 	var story: RichTextLabel = game.station.reading_passage
 	await _capture("opening")
-	story._toggle(0)
+	story._toggle(story.words.find("jewels."))
 	game.station.find_clues.pressed.emit()
+	_check(game.station.marker_instructions.text.contains("underlined"), "overlapping marks explained")
 	await _capture("marked")
 	_check(game.support == (Pilot.REQUESTED | Pilot.CLUES), "separate help flag")
 	game.station._choose(1)
@@ -103,6 +104,9 @@ func _play() -> void:
 	game.station.find_clues.pressed.emit()
 	await _capture("hidden")
 	game.station._choose(0)
+	_check(game.station.current_star.modulate == UI.GOLD, "light the star")
+	_check(root.gui_get_focus_owner().accessibility_name == "Finish", "announce the end of one question")
+	await _capture("finish")
 	var restored := Pilot.new()
 	restored.path = game.pilot.path
 	restored.resume()

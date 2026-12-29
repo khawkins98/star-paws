@@ -1,5 +1,7 @@
 extends RichTextLabel
 
+signal marked
+
 ## Marking evidence is optional. Do not grade which words a player notices.
 const UI := preload("res://ui/kit.gd")
 var words := PackedStringArray()
@@ -75,6 +77,7 @@ func _toggle(index: int) -> void:
 	else:
 		inked.append(index)
 	_redraw()
+	marked.emit()
 
 
 func _redraw() -> void:
@@ -82,7 +85,8 @@ func _redraw() -> void:
 	for i in words.size():
 		if i > 0:
 			add_text(" ")
-		push_meta(i, META_UNDERLINE_ON_HOVER)
+		var shared := showing and i in clues and i in inked
+		push_meta(i, META_UNDERLINE_ALWAYS if shared else META_UNDERLINE_ON_HOVER)
 		var selected := i in inked or i == cursor or (showing and i in clues)
 		if selected:
 			var ink := UI.GOLD if i in inked else UI.PALE
