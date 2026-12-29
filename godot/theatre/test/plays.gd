@@ -3,6 +3,8 @@ extends SceneTree
 ## Exercise every play through the game's normal signals. Add -- --matinee
 ## to let every cue, stage direction, automatic page turn and bow run in
 ## real time. --shots=/existing/folder captures the first run for each friend.
+## Add --curtains to see both endings with every verb and recorded line once
+## per pair of shows. Without it, test every combination of all three choices.
 const Game := preload("res://game/game.tscn")
 const Pilot := preload("res://game/pilot.gd")
 const UI := preload("res://ui/kit.gd")
@@ -12,6 +14,7 @@ const Reel := preload("res://theatre/reel.gd")
 const Friend := preload("res://world/companion.gd")
 var shots := ""
 var live := false
+var curtains := false
 var checks := 0
 var failures := 0
 var game: Node
@@ -26,6 +29,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--matinee":
 			live = true
+		if arg == "--curtains":
+			curtains = true
 		if arg.begins_with("--shots="):
 			shots = arg.trim_prefix("--shots=")
 	run.call_deferred()
@@ -102,6 +107,13 @@ func _show(i: int, branch: int) -> void:
 		_text()
 		if live:
 			await create_timer(.48).timeout
+		if curtains:
+			_press("Try " + Scripts.PLAYS[i][j + 2][1 + 2 * bit])
+			_check(screen.stage.cue == verb and screen.reel.picks.size() == j, "spoken preview " + verb)
+			if live:
+				var preview: AudioStream = game.sound.voice.stream
+				if preview:
+					await create_timer(preview.get_length() + .15).timeout
 		_press(Scripts.PLAYS[i][j + 2][1 + 2 * bit])
 		_check(screen.stage.cue == verb and screen.reel.picks == choices, title + " " + verb)
 		if live:
@@ -116,6 +128,12 @@ func _show(i: int, branch: int) -> void:
 	await process_frame
 	_text()
 	_check(screen.mode == "end" and screen.saved_ok, "save " + title)
+	if live and curtains:
+		if screen.last_line_in > 0.:
+			await create_timer(screen.last_line_in + .25).timeout
+		_check(screen.stage.cue == "curtain" and screen.stage.ending == choices[2], "ending after choosing")
+		await create_timer(maxf(2.2, screen.line_seconds)).timeout
+		await _snapshot("%02d-finish-%d" % [i, choices[2]])
 	_check(_profile().plays[str(i)].picks == choices, "restored choice " + title)
 	var lines := Scripts.script(i, choices)
 	_check(lines.size() == 5 and not "_".is_subsequence_of("".join(lines)), "complete text")
@@ -145,6 +163,8 @@ func _show(i: int, branch: int) -> void:
 			_check(screen.reading.text == lines[n], "rendered line " + str(n))
 		if n > 0 and n < 4:
 			_check(screen.stage.cue == Scripts.action(i, n - 1, choices[n - 1]), "replay action")
+		if n == 4:
+			_check(screen.stage.cue == "curtain" and screen.stage.ending == choices[2], "replay ending")
 		await process_frame
 		_text()
 		if live:
@@ -188,6 +208,7 @@ func run() -> void:
 	_check(game.screen == "theatre", "from award")
 	game._escape()
 	_check(game.screen == "reward" and game.pilot.run.phase == "reward", "award return")
+	var branches := [0, 7] if curtains else range(8)
 	for i in Friend.IDS.size():
 		if i > 0:
 			game._go("crew")
@@ -200,11 +221,11 @@ func run() -> void:
 			await create_timer(.5).timeout
 		await _snapshot("%02d-opening" % i)
 		var names: Dictionary = {}
-		for j in 8:
+		for j in branches:
 			await _show(i, j)
 			var story: String = " ".join(Scripts.script(i, screen.reel.picks))
 			names[story] = true
-		_check(names.size() == 8, "all scripts unique for " + Friend.IDS[i])
+		_check(names.size() == branches.size(), "all scripts unique for " + Friend.IDS[i])
 		_press("Draw a trick")
 		_press("Clear")
 		_press("Cancel")
@@ -220,7 +241,7 @@ func run() -> void:
 			"Theatre ",
 			i + 1,
 			" of 18. ",
-			(i + 1) * 8,
+			(i + 1) * branches.size(),
 			" shows. ",
 			checks,
 			" checks, ",
@@ -270,5 +291,15 @@ func run() -> void:
 	for ext: String in ["", ".new", ".bak"]:
 		if FileAccess.file_exists(profile + ext):
 			DirAccess.remove_absolute(profile + ext)
-	print("THEATRE 144 plays, minimum font ", shortest, " px, ", checks, " checks, ", failures, " failures")
+	print(
+		"THEATRE ",
+		branches.size() * 18,
+		" plays, minimum font ",
+		shortest,
+		" px, ",
+		checks,
+		" checks, ",
+		failures,
+		" failures"
+	)
 	quit(1 if failures else 0)

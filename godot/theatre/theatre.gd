@@ -171,6 +171,8 @@ func _finale(celebrate: bool) -> void:
 	if celebrate:
 		_voice(3)
 		last_line_in = line_seconds + .32
+	elif stage.cue != "curtain":
+		stage.curtain(reel.picks[2])
 	flag.text = "By Captain Lucian"
 	heading.text = Scripts.line(id, 2, reel.picks[2])
 	reading.text = Scripts.ending(id, reel.picks)
@@ -218,7 +220,7 @@ func _next() -> void:
 		elif beat < 4:
 			_act(beat - 1)
 		else:
-			stage.play("curtain")
+			stage.curtain(reel.picks[2])
 			sound.emit("win")
 	else:
 		reading.text = Friend.IDS[id].capitalize() + " has one more trick!"
@@ -371,6 +373,7 @@ func _process(dt: float) -> void:
 	if mode == "end" and last_line_in > 0:
 		last_line_in -= dt
 		if last_line_in <= 0:
+			stage.curtain(reel.picks[2])
 			_voice(4)
 	if mode == "movie" and running:
 		timer += dt

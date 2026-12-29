@@ -99,7 +99,7 @@ const PLAYS := [
 	[
 		"Captain Paperclip",
 		"A paper boat had never seen the sea. Skipper had a plan.",
-		["Skipper _ towards the boat.", "sauntered", "strut", "flitted", "flutter"],
+		["Skipper _ towards the boat.", "sauntered", "strut", "flittered", "flutter"],
 		["A gust of wind came. The boat _.", "rose", "lift", "spun", "spin"],
 		["They _ over a wave of clouds.", "leapt", "leap", "sailed", "sway"],
 		["For one second the boat saw every sea at once.", "The stars looked like little silver fish."]

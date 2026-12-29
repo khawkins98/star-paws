@@ -6,6 +6,7 @@ uniform vec3 trim;
 uniform vec3 haze;
 uniform float night;
 uniform bool dock;
+uniform bool frost;
 varying vec3 local;
 varying float distance_z;
 
@@ -57,13 +58,26 @@ void fragment() {
 		level -= .147*(1.-field) + .038*smoothstep(.56,.64,field);
 		level += .062*smoothstep(.6,.654,field) + .05*smoothstep(.67,.76,tufts);
 		tone = .063*smoothstep(.43,.57,field);
+		// Dappled light along the sides gives way to an open central lane.
+		// Keep the quieter area under Pip and the interactive trail.
+		float fringe = smoothstep(2.8,8.2,abs(p.x));
+		float patches = smoothstep(.32,.68,field);
+		level -= fringe * (.19-.14*patches);
+		level += .056 * smoothstep(.43,.58,tufts) * patches * close;
+		tone += .023 * patches * (1.-fringe);
 	}
 	float bevel = smoothstep(9.78,10.26,radius);
 	vec3 paint = mix(turf,trim,edge*.22);
+	if (!dock) {
+		vec3 shadow = frost ? vec3(.38,.57,.99) : mix(vec3(.033,.55,.44),vec3(.11,.18,.46),night);
+		float outer = smoothstep(3.,9.,abs(p.x));
+		float wash = .15 * outer + .09 * smoothstep(1.,9.,p.x);
+		paint = mix(paint,shadow,wash+.24*night);
+	}
 	paint *= mix(vec3(1.019,1.,.96),vec3(.903,.96,1.014),night);
 	paint = mix(paint,vec3(1.,1.,.91),bevel*.21);
 	paint *= level;
-	paint += vec3(tone,.53*tone,.17*tone);
+	paint += mix(vec3(tone,.53*tone,.17*tone), vec3(.23*tone,.95*tone,tone), night);
 	if (local.y < .173) {
 		paint = mix(trim,turf,.69+.26*local.y);
 	}

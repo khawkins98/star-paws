@@ -3,6 +3,7 @@ extends Control
 ## Two real 3D performers. The wooden proscenium stays fixed behind them.
 const Friend := preload("res://world/companion.gd")
 const Props := preload("res://theatre/props.gd")
+const Encore := preload("res://theatre/encore.gd")
 const Kit := preload("res://world/kit.gd")
 const UI := preload("res://ui/kit.gd")
 const Blocking := preload("res://theatre/blocking.gd")
@@ -17,6 +18,8 @@ var puppets: Array[Node3D] = []
 var shadows: Array[Node3D] = []
 var view: TextureRect
 var cue := ""
+var ending := 0
+var encore: Encore
 var elapsed := 1.
 var lighting := ShaderMaterial.new()
 var trails: Array[Vector2] = []
@@ -50,6 +53,9 @@ func prepare(id: int) -> void:
 		viewport.add_child(shadow)
 		shadows.append(shadow)
 		viewport.add_child(puppet)
+	encore = Encore.new()
+	viewport.add_child(encore)
+	encore.prepare(id, friend, puppets[1])
 	lighting.shader = preload("res://theatre/footlights.gdshader")
 	var light := ColorRect.new()
 	UI.mount(self, light, Rect2(0, 0, 1600, 690))
@@ -61,22 +67,36 @@ func prepare(id: int) -> void:
 	set_process(not UI.reduced)
 
 
+func curtain(last_pick: int) -> void:
+	ending = last_pick
+	play("curtain")
+
+
 func play(verb: String) -> void:
 	cue = verb
+	encore.set_cue(cue, ending)
 	elapsed = 0.
 	trails.clear()
 	_pose()
 
 
 func _process(dt: float) -> void:
+	if elapsed >= 1. and trails.is_empty():
+		return
 	elapsed = minf(1., elapsed + dt / Blocking.ACT_TIME)
 	_pose()
 
 
 func _pose() -> void:
+	var finish := 1. if UI.reduced else elapsed
+	encore.pose(finish, cue)
 	for i in 2:
 		var puppet := puppets[i]
-		Blocking.apply(puppet, i, cue, elapsed, UI.reduced)
+		if encore.visible:
+			Blocking.apply(puppet, i, "", 1., true)
+			encore.actor(puppet, i, finish)
+		else:
+			Blocking.apply(puppet, i, cue, elapsed, UI.reduced)
 		var point := puppet.position
 		if i == selected:
 			puppet.scale *= lerpf(.76, .44, smoothstep(458., 565., focus_point.y))
@@ -100,6 +120,8 @@ func _pose() -> void:
 		trails.pop_front()
 	var a := .72 if UI.reduced else sin(PI * elapsed)
 	var power := Vector2(.33, .33)
+	if encore.visible:
+		power += Vector2.ONE * (.31 + .14 * a)
 	if cue in Blocking.LEADS or cue in Blocking.DUETS:
 		power.x += a
 	if cue in Blocking.TOYS or cue in Blocking.DUETS:

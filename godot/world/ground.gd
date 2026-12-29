@@ -4,6 +4,7 @@ extends RefCounted
 ## and the player controller. The paths around the scenery stay traversable.
 const Kit = preload("res://world/kit.gd")
 const Biome = preload("res://world/biome.gd")
+const Fringe = preload("res://world/grove.gd")
 const D = Kit.DARK
 const S = Kit.STEEL
 const W = Kit.SNOW
@@ -38,11 +39,13 @@ var detail: Array[Node3D] = []
 var floaters: Array[Node3D] = []
 var to_hide: Array[Node3D] = []
 var obstacles: Array[Dictionary] = []
+var fringe := Fringe.new()
 
 
 func build(kit: Kit, biome: Biome, host: Node3D) -> void:
 	k = kit
 	b = biome
+	fringe.configure(kit, biome)
 	r = k.rng
 	r.seed = 7834 + b.id * 11 + b.leg * 97
 	root = host
@@ -89,6 +92,7 @@ func setup_surface() -> void:
 	surface.set_shader_parameter("haze", Vector3(b.mist.r, b.mist.g, b.mist.b))
 	surface.set_shader_parameter("night", b.night)
 	surface.set_shader_parameter("dock", dock)
+	surface.set_shader_parameter("frost", b.id in [2, 8, 16, 17])
 
 
 func floor_isle(i: int) -> void:
@@ -179,6 +183,7 @@ func floor_isle(i: int) -> void:
 					flora(Z, tall)
 				else:
 					rock(Z, tall * .92)
+				fringe.decorate(p, tall, tree)
 				k.flush(plant)
 				k.groups = border
 				var width := 1.99 if tree and b.id in [6, 12, 13] else 1.33
@@ -255,7 +260,7 @@ func flora(p: Vector3, s: float) -> void:
 	k.shadow(p + Y * .032, s * 2., s * 1.36, .41)
 	match b.id:
 		0, 2, 8, 17:
-			pine(p, s)
+			pine(p, s, true)
 		1:
 			k.rod(p, p + Y * 2.14 * s, .268 * s, b.leaf)
 			k.ball(p + Y * 2.14 * s, .268 * s, b.leaf)
@@ -301,14 +306,17 @@ func flora(p: Vector3, s: float) -> void:
 				gem(p + turn(j * 1.67) * .522 * s, n(.98, 2.44) * s, b.bloom if j % 2 else b.accent)
 
 
-func pine(p: Vector3, s: float) -> void:
+func pine(p: Vector3, s: float, nearby := false) -> void:
 	k.rod(p, p + Y * 2.77 * s, .182 * s, b.rock.darkened(.22), .11 * s)
 	for i in 3:
 		var q := p + Y * s * (.62 + .72 * i)
 		var root_radius := (1.019 - .19 * i) * s
-		k.rod(q, q + Y * 1.55 * s, root_radius, b.leaf.lightened(.091 * i), .003, 0., 9)
+		var colour := b.leaf.lightened(.078 * i)
+		k.rod(q, q + Y * 1.55 * s, root_radius, colour, .003, 0., 9)
 		if b.id != 0:
 			k.rod(q + Y * .31 * s, q + Y * 1.675 * s, root_radius * .881, W, .003, 0., 9)
+		if nearby:
+			fringe.branches(i, q, root_radius, s, colour)
 
 
 func small(p: Vector3, s: float) -> void:
@@ -327,6 +335,19 @@ func small(p: Vector3, s: float) -> void:
 		var top := p + Y * .68 * s
 		k.rod(p, top, .041 * s, b.leaf)
 		k.ball(top, .163 * s, b.bloom if step < 3. else Kit.WHITE, .21, 7)
+		if s > .62 and (not k.lite or s > .95):
+			for j in 5:
+				var a := j * TAU / 5. + step
+				var flower := top + Vector3(.162 * cos(a), .135 * sin(a), .033) * s
+				k.orb(
+					flower,
+					Vector3(.128, .078, .073) * s,
+					b.bloom.lightened(.52) if step < 3. else Kit.WHITE,
+					Vector3(0, 0, a),
+					.19,
+					6
+				)
+			k.ball(top + Vector3(0, 0, .136) * s, .099 * s, H, .36, 6)
 		k.ball(top + Y * .148 * s, .081 * s, H, .24, 7)
 
 

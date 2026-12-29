@@ -274,6 +274,7 @@ var mist: Color
 var sky: ShaderMaterial
 var reduced: bool
 var k: Kit
+var weather := preload("res://world/weather.gd").new()
 
 
 func setup(kit: Kit, host: Node3D, cfg: Dictionary) -> void:
@@ -312,6 +313,7 @@ func setup(kit: Kit, host: Node3D, cfg: Dictionary) -> void:
 	plate.extra_cull_margin = 256.
 	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	host.add_child(plate)
+	weather.build(host, id, reduced, k.lite)
 
 
 func tint(key: String, value: Color) -> void:
@@ -319,6 +321,7 @@ func tint(key: String, value: Color) -> void:
 
 
 func update_camera(cam: Camera3D, time: float) -> void:
+	weather.tick(time)
 	sky.set_shader_parameter("time", 0. if reduced else time)
 	sky.set_shader_parameter(
 		"drift", Vector2(cam.position.x * .003, (cam.position.z * .0007 + cam.rotation.x + .35) * -.62)
