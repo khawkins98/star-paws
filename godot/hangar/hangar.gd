@@ -73,6 +73,7 @@ func configure(config: Dictionary) -> void:
 	fleet = Fleet.new(config.get("fleet", {}), plan, paint, paints, sparks)
 	paint = _equipped_paint()
 	preview.reduced = config.get("reduced", false)
+	preview.outfit = config.get("outfit", {})
 
 
 func _ready() -> void:
@@ -111,14 +112,20 @@ func _stage() -> void:
 	preview.hit.connect(_place)
 	preview.pointing.connect(_hover)
 	UI.button(self, Rect2(39, 323, 73, 73), "", preview.turn.bind(-1), "ChevronLeft", "dark", 40, "Turn left")
-	UI.button(self, Rect2(699, 323, 73, 73), "", preview.turn.bind(1), "ChevronRight", "dark", 40, "Turn right")
+	UI.button(
+		self, Rect2(699, 323, 73, 73), "", preview.turn.bind(1), "ChevronRight", "dark", 40, "Turn right"
+	)
 
 
 func _paint_deck() -> void:
 	UI.panel(self, Rect2(33, 645, 745, 224), Color("0d1d50f9"), UI.LINE, 31)
 	UI.icon(self, Rect2(54, 660, 38, 38), "Palette", UI.MINT)
-	_paint_title = UI.label(self, Rect2(103, 651, 257, 54), "", 29, Color.WHITE, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
-	_paint_note = UI.label(self, Rect2(367, 651, 379, 54), "", 24, UI.PALE, UI.BOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_paint_title = UI.label(
+		self, Rect2(103, 651, 257, 54), "", 29, Color.WHITE, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT
+	)
+	_paint_note = UI.label(
+		self, Rect2(367, 651, 379, 54), "", 24, UI.PALE, UI.BOLD, HORIZONTAL_ALIGNMENT_RIGHT
+	)
 	for i in paints.size():
 		var card := UI.button(
 			self, Rect2(53 + i * 142, 715, 134, 131), "", _color.bind(i), "", "dark", 26, paints[i].name
@@ -139,13 +146,25 @@ func _paint_deck() -> void:
 
 func _tools() -> void:
 	_build_tab = UI.button(self, Rect2(837, 52, 203, 69), "Build", _mode.bind(false), "Blocks", "blue", 30)
-	_wing_tab = UI.button(self, Rect2(1053, 52, 253, 69), "Wing puzzle", _mode.bind(true), "Puzzle", "dark", 29)
+	_wing_tab = UI.button(
+		self, Rect2(1053, 52, 253, 69), "Wing puzzle", _mode.bind(true), "Puzzle", "dark", 29
+	)
 	_fleet_tab = UI.button(self, Rect2(1319, 52, 220, 69), "My fleet", _open_fleet, "Rocket", "dark", 29)
 	_guide = UI.label(self, Rect2(840, 132, 697, 61), "", 29, Color.WHITE, UI.BOLD)
-	_original = UI.button(_build, Rect2(175, 119, 215, 59), "Classic", _equip.bind(false), "Rocket", "dark", 26)
-	_custom = UI.button(_build, Rect2(402, 119, 245, 59), "Custom ship", _equip.bind(true), "ToyBrick", "dark", 26)
+	_original = UI.button(
+		_build, Rect2(175, 119, 215, 59), "Classic", _equip.bind(false), "Rocket", "dark", 26
+	)
+	_custom = UI.button(
+		_build, Rect2(402, 119, 245, 59), "Custom ship", _equip.bind(true), "ToyBrick", "dark", 26
+	)
 	_test = UI.button(
-		self, Rect2(228, 543, 354, 77), "Test flight", func() -> void: test_flight.emit(), "Rocket", "gold", 36
+		self,
+		Rect2(228, 543, 354, 77),
+		"Test flight",
+		func() -> void: test_flight.emit(),
+		"Rocket",
+		"gold",
+		36
 	)
 	for i in 5:
 		var code := (i + 1) % 5
@@ -162,23 +181,31 @@ func _tools() -> void:
 			UI.icon(cell, Rect2(32, 8, 42, 39), "Eraser")
 		UI.label(cell, Rect2(4, 47, 97, 28), TOOLS[code], 21, Color.WHITE, UI.BOLD)
 		brushes.append(cell)
-	_mirror = UI.button(_build, Rect2(842, 704, 207, 67), "Mirror off", _toggle, "FlipHorizontal", "violet", 24)
+	_mirror = UI.button(
+		_build, Rect2(842, 704, 207, 67), "Mirror off", _toggle, "FlipHorizontal", "violet", 24
+	)
 	_undo = UI.button(_build, Rect2(1062, 704, 150, 67), "Undo", _travel.bind(true), "RotateCcw", "blue", 24)
 	_redo = UI.button(_build, Rect2(1224, 704, 152, 67), "Redo", _travel.bind(false), "RefreshCw", "blue", 24)
 	UI.button(_build, Rect2(1388, 704, 148, 67), "Clear", _clear, "Eraser", "dark", 24)
 	_status = UI.label(_build, Rect2(841, 778, 692, 42), "", 24, UI.PALE, UI.BOLD)
-	_save_note = UI.label(_build, Rect2(841, 813, 692, 42), "", 24, UI.MINT if _can_save else UI.GOLD, UI.BOLD)
+	_save_note = UI.label(
+		_build, Rect2(841, 813, 692, 42), "", 24, UI.MINT if _can_save else UI.GOLD, UI.BOLD
+	)
 
 
 func _puzzles() -> void:
 	UI.panel(_repair, Rect2(162, 119, 491, 62), UI.NAVY, UI.LINE, 27)
 	_puzzle_title = UI.label(_repair, Rect2(175, 119, 466, 62), "", 29, UI.GOLD, UI.TITLE)
 	UI.art(_repair, Rect2(1406, 252, 159, 165), "bit")
-	_note = UI.label(_repair, Rect2(1402, 403, 157, 117), "", 27, UI.MINT, UI.BOLD, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_note = UI.label(
+		_repair, Rect2(1402, 403, 157, 117), "", 27, UI.MINT, UI.BOLD, HORIZONTAL_ALIGNMENT_CENTER, true
+	)
 	_help = UI.view(_repair)
 	UI.button(_help, Rect2(200, 543, 411, 77), "Show a pair", _hint, "Lightbulb", "blue", 34)
 	UI.panel(_help, Rect2(844, 703, 687, 132), Color("182f6c"), Color("3659a6"), 25)
-	_tip = UI.label(_help, Rect2(862, 706, 649, 124), "", 26, UI.PALE, UI.BOLD, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_tip = UI.label(
+		_help, Rect2(862, 706, 649, 124), "", 26, UI.PALE, UI.BOLD, HORIZONTAL_ALIGNMENT_CENTER, true
+	)
 	_wins = UI.view(_repair)
 	UI.panel(_wins, Rect2(98, 546, 614, 69), Color("0d305efb"), UI.MINT, 34)
 	UI.label(_wins, Rect2(105, 547, 599, 68), "Wings matched! You earned 5 sparks.", 28, UI.MINT, UI.TITLE)
@@ -191,7 +218,14 @@ func _board() -> void:
 	UI.panel(_board_view, Rect2(871, 222, 535, 462), Color("061338"), Color("315294"), 19, 2)
 	for x in 7:
 		var mid := x == 3
-		UI.label(_board_view, Rect2(GRID.x + x * STEP, 182, 64, 40), str(x + 1), 23, UI.GOLD if mid else UI.PALE, UI.BOLD)
+		UI.label(
+			_board_view,
+			Rect2(GRID.x + x * STEP, 182, 64, 40),
+			str(x + 1),
+			23,
+			UI.GOLD if mid else UI.PALE,
+			UI.BOLD
+		)
 	for y in 6:
 		UI.label(_board_view, Rect2(824, GRID.y + y * STEP, 48, 64), str(y + 1), 23, UI.PALE, UI.BOLD)
 	for i in 42:
@@ -280,13 +314,16 @@ func _refresh() -> void:
 		_note.text = "Right wing" if n else "All set!"
 		if not n:
 			_guide.text = (
-				fleet.title(_prize) + (" saved to My fleet!" if _can_save else " joined My fleet for this visit!")
+				fleet.title(_prize)
+				+ (" saved to My fleet!" if _can_save else " joined My fleet for this visit!")
 			)
 			_win_note.text = "Equip this ship to fly it. Your other ships stay safe."
 	elif shelf.visible:
 		_guide.text = "Choose a ship to fly and edit. You keep them all."
 	else:
-		_guide.text = "Choose a block and tap a square to fit it." if plan.brush else "Tap a block to remove it."
+		_guide.text = (
+			"Choose a block and tap a square to fit it." if plan.brush else "Tap a block to remove it."
+		)
 		if not plan.ship.is_empty() and plan.brush:
 			_guide.text = "Tap the ship or a square to fit a block."
 	_paint_note.text = (
@@ -297,7 +334,9 @@ func _refresh() -> void:
 		chips[i].get_node("Cost").visible = locked
 		chips[i].get_node("Check").visible = i == paint
 		chips[i].theme_type_variation = &"BlueDeck" if i == paint else &"DimDeck" if locked else &"DarkDeck"
-		chips[i].accessibility_description = "Unlock at %d sparks" % int(paints[i].cost) if locked else "Available"
+		chips[i].accessibility_description = (
+			"Unlock at %d sparks" % int(paints[i].cost) if locked else "Available"
+		)
 	var block_paint: int = paint if plan.puzzle else fleet.ships[fleet.active].paint
 	_colored.ink = Color.from_string(paints[block_paint].color, Color.ORANGE)
 	_colored.queue_redraw()
@@ -338,7 +377,9 @@ func _refresh_grid() -> void:
 func _color(index: int) -> void:
 	var remaining := int(paints[index].cost) - sparks
 	if remaining > 0:
-		_paint_note.text = "%d more %s for %s." % [remaining, "spark" if remaining == 1 else "sparks", paints[index].name]
+		_paint_note.text = (
+			"%d more %s for %s." % [remaining, "spark" if remaining == 1 else "sparks", paints[index].name]
+		)
 		return
 	if index == paint:
 		_refresh()
@@ -386,7 +427,9 @@ func _create(copy: bool) -> void:
 	var layout := plan.draft if copy else Blueprint.CHASSIS
 	var shade: int = fleet.ships[fleet.active].paint if copy else paint
 	_choose(fleet.add(layout, shade))
-	_status.text = "Here’s your copy. The original is safe." if copy else "New ship ready! Tap a square to add a block."
+	_status.text = (
+		"Here’s your copy. The original is safe." if copy else "New ship ready! Tap a square to add a block."
+	)
 	UI.focus(cells[18])
 
 

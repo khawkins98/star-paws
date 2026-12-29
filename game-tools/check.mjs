@@ -12,6 +12,7 @@ const tests = [
   ['world/test/traversal', 'walk'],
   ['crew/test/roster', 'crew'],
   ['hangar/test/smoke', 'ships'],
+  ['locker/test/show', 'locker'],
   ['workbench/test/suite', 'workbench'],
   ['workbench/test/integration', 'overlays'],
   ['rail/test/route', 'tracks'],

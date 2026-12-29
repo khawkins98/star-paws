@@ -17,9 +17,11 @@ var in_flight := false
 var _coat: int
 var _layout: String
 var _b: Batch
+var badge := ""
 
 
 func configure(config: Dictionary) -> void:
+	badge = preload("res://locker/wardrobe.gd").equipped(config.get("outfit", {}))
 	_coat = COATS[clampi(int(config.get("paint", 0)), 0, COATS.size() - 1)]
 	_layout = str(config.get("ship", ""))
 
@@ -35,6 +37,16 @@ func _ready() -> void:
 
 
 func _paw(z: float, y: float, size: float) -> void:
+	if badge:
+		var colours := preload("res://locker/wardrobe.gd").DYES
+		var unit := .031 * size
+		var dir := signf(z)
+		for i in badge.length():
+			var colour := int(badge[i])
+			if colour:
+				var pos := Vector3(dir * (i % 9 - 4) * unit, y + (4 - floori(float(i) / 9.)) * unit, z)
+				_b.box(colours[colour], pos, Vector3(unit, unit, .009), O, .81)
+		return
 	_b.orb(WHITE, Vector3(0, y - size * 0.064, z), Vector3(size * 0.096, size * 0.073, 0.013), O, 1)
 	for side: int in [-1, 1]:
 		_b.orb(

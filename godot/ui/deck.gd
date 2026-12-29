@@ -7,7 +7,7 @@ const UI := preload("res://ui/kit.gd")
 const Pilot := preload("res://game/pilot.gd")
 var pilot: Pilot
 var screen := ""
-var in_game:=false
+var in_game := false
 var page := 0
 
 
@@ -75,6 +75,7 @@ func _home() -> void:
 	UI.backdrop(self, "cover", 0)
 	var crew := UI.button(self, Rect2(40, 34, 273, 70), "Lucian’s crew", go("crew"), "PawPrint", "dark", 28)
 	crew.name = "Captain"
+	UI.button(self, Rect2(333, 34, 241, 70), "Pip’s locker", go("locker"), "Crown", "dark", 28)
 	UI.button(
 		self,
 		Rect2(1380, 34, 74, 70),
@@ -299,6 +300,9 @@ func _reward() -> void:
 		HORIZONTAL_ALIGNMENT_LEFT
 	)
 	var up := "All three places are shining!"
+	var style := preload("res://locker/wardrobe.gd").unlocked(pilot.sparks - pilot.run.earned, pilot.sparks)
+	if style:
+		UI.button(box, Rect2(708, 369, 367, 67), "New • " + style, go("locker"), "Crown", "mint", 29)
 	if not final:
 		up = "Next up   •   " + str(book.zones[floori(at / 9.0)].legs[floori(at / 3.0) % 3])
 	UI.label(box, Rect2(35, 446, 1048, 55), up, 31, Color.WHITE, UI.BODY)
@@ -447,12 +451,14 @@ func _settings() -> void:
 	UI.backdrop(self, "hangar", .78)
 	heading("Settings", "Flight deck")
 	back("return")
-	UI.button(self,Rect2(131,32,220,72),"Credits",go("credits"),"Info","dark",32)
+	UI.button(self, Rect2(131, 32, 220, 72), "Credits", go("credits"), "Info", "dark", 32)
 	if not in_game and not OS.has_feature("web"):
-		UI.button(self,Rect2(1309,32,249,72),"Quit game",go("quit"),"X","dark",31)
-	var shortcut:="You can also press Alt + Enter."
-	if OS.has_feature("macos"): shortcut="Control + Command + F"
-	if OS.has_feature("web"): shortcut="Use the full browser window."
+		UI.button(self, Rect2(1309, 32, 249, 72), "Quit game", go("quit"), "X", "dark", 31)
+	var shortcut := "You can also press Alt + Enter."
+	if OS.has_feature("macos"):
+		shortcut = "Control + Command + F"
+	if OS.has_feature("web"):
+		shortcut = "Use the full browser window."
 	var rows := [
 		["mute", "All sound", "Volume2", "Use one switch for everything."],
 		["voice", "Crew voices", "AudioLines", "Play recorded story lines and tips."],
@@ -462,10 +468,21 @@ func _settings() -> void:
 		["reduced", "Less motion", "Wind", "Reduce swoops, spins and moving menus."],
 		["window", "Full screen", "Maximize", shortcut],
 	]
-	var reader=preload("res://game/reader.gd")
+	var reader = preload("res://game/reader.gd")
 	if reader.available():
-		rows.append(["read_aloud","Read to me","BookOpenText","Use the device voice for puzzle text." if reader.english_voice() else "Needs an English device voice."])
-	var interval:=85 if rows.size()==8 else 97
+		rows.append(
+			[
+				"read_aloud",
+				"Read to me",
+				"BookOpenText",
+				(
+					"Use the device voice for puzzle text."
+					if reader.english_voice()
+					else "Needs an English device voice."
+				)
+			]
+		)
+	var interval := 85 if rows.size() == 8 else 97
 	for i in rows.size():
 		var row: Array = rows[i]
 		var key: String = row[0]

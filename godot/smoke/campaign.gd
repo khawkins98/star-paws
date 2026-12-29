@@ -79,7 +79,10 @@ func _read_back() -> void:
 	_check(snapshot.logbook.size() == mini(80, completed), "history length")
 	_check(snapshot.counts.size() == (preset_count if return_trip else completed), "unique station count")
 	if return_trip:
-		_check(snapshot.options.reduced and not snapshot.options.assist and snapshot.ship==game.pilot.ship,"workshop and settings persisted")
+		_check(
+			snapshot.options.reduced and not snapshot.options.assist and snapshot.ship == game.pilot.ship,
+			"workshop and settings persisted"
+		)
 
 
 func _line() -> void:
@@ -119,8 +122,8 @@ func _board(id: int) -> void:
 	await _snap("task-%03d" % id)
 	var q: Dictionary = board.q
 	if return_trip:
-		var variants:Array = game.pilot.atlas.items[id].variants
-		_check(game.seed_index==variants.size()-1,"last example loaded")
+		var variants: Array = game.pilot.atlas.items[id].variants
+		_check(game.seed_index == variants.size() - 1, "last example loaded")
 	if realtime:
 		await _wait(3.0 + minf(4.0, q.text.length() / 32.0))
 	if step == 0:
@@ -150,13 +153,16 @@ func _board(id: int) -> void:
 			if board.order:
 				if return_trip:
 					for i in q.choices.size():
-						board.roster[q.choices.size()-1-i].pressed.emit()
+						board.roster[q.choices.size() - 1 - i].pressed.emit()
 						await _wait(.58)
-					_check(board.repairing and not board.done and game.pilot.run.help,"sentence repair invited")
+					_check(
+						board.repairing and not board.done and game.pilot.run.help, "sentence repair invited"
+					)
 					await _wait(1.7)
-					await _snap("repair-%03d"%id)
+					await _snap("repair-%03d" % id)
 					for i in q.choices.size():
-						if board.done: break
+						if board.done:
+							break
 						board.roster[board._gap()].pressed.emit()
 						await _wait(.69)
 				else:
@@ -265,17 +271,17 @@ func exercise() -> void:
 	await _wait(.6)
 	_check(game.screen == "home" and game.pilot.active < 0, "clean profile")
 	if return_trip:
-		var pilot: Pilot=game.pilot
-		pilot.options.reduced=true
-		pilot.options.assist=false
-		pilot.ship=preload("res://hangar/blueprint.gd").PLANS[7]
-		pilot.paint=3
+		var pilot: Pilot = game.pilot
+		pilot.options.reduced = true
+		pilot.options.assist = false
+		pilot.ship = preload("res://hangar/blueprint.gd").PLANS[7]
+		pilot.paint = 3
 		game._apply()
 		for i in limit:
-			pilot.progress[i].replays=1
-		for i in 27*limit:
-			pilot.counts[str(i)]=pilot.atlas.items[i].variants.size()-1
-		preset_count=pilot.counts.size()
+			pilot.progress[i].replays = 1
+		for i in 27 * limit:
+			pilot.counts[str(i)] = pilot.atlas.items[i].variants.size() - 1
+		preset_count = pilot.counts.size()
 		pilot.store()
 	await _snap("opening")
 	for e in limit:

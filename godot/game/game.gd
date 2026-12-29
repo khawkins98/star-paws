@@ -11,6 +11,7 @@ const Puzzle := preload("res://puzzles/station.tscn")
 const Hangar := preload("res://hangar/hangar.tscn")
 const Journal := preload("res://ui/journal.tscn")
 const Crew := preload("res://crew/crew.tscn")
+const Locker := preload("res://locker/locker.tscn")
 const THEMES := [2, 4, 3, 5]
 var journal: Control
 var demo := false
@@ -21,7 +22,7 @@ var seed_index := 0
 var tool_view: Control
 var tool: String = ""
 var tool_states: Dictionary = {}
-const TOGGLES := ["mute", "voice", "music", "effects", "assist", "reduced", "window","read_aloud"]
+const TOGGLES := ["mute", "voice", "music", "effects", "assist", "reduced", "window", "read_aloud"]
 
 @onready var space: Node3D = $World
 @onready var sound: Node = $Sound
@@ -151,12 +152,14 @@ func _go(kind: String, arg: int = 0) -> void:
 		"quit":
 			_finish()
 		"credits":
-			if overlay=="settings":
+			if overlay == "settings":
 				_cover("credits")
-				preload("res://ui/credits.gd").show(modal,_settings.bind(0))
+				preload("res://ui/credits.gd").show(modal, _settings.bind(0))
 			else:
 				_blank("credits")
-				preload("res://ui/credits.gd").show(pages,_deck.bind("settings"))
+				preload("res://ui/credits.gd").show(pages, _deck.bind("settings"))
+		"locker":
+			_locker()
 		"return":
 			if overlay == "settings":
 				_pause_menu()
@@ -428,7 +431,7 @@ func _settings(index: int) -> void:
 	var deck := Deck.instantiate()
 	modal.add_child(deck)
 	deck.chosen.connect(_go)
-	deck.in_game=true
+	deck.in_game = true
 	deck.show_page(pilot, "settings", index)
 
 
@@ -468,6 +471,8 @@ func _escape() -> void:
 					_deck("quick")
 				"project":
 					_return_from_game()
+				"locker":
+					pages.get_child(0).leave()
 				"flight", "walk", "practice":
 					_pause_menu()
 				"home":
@@ -736,6 +741,7 @@ func _project(index: int) -> void:
 	game.configure(
 		{
 			"data": pilot.projects.get(key, {}).duplicate(true),
+			"outfit": pilot.outfit.duplicate(true),
 			"reduced": UI.reduced,
 			"can_hear": pilot.options.voice and not pilot.options.mute,
 			"can_save": pilot.saved,
@@ -779,12 +785,30 @@ func _bonus(amount: int) -> void:
 	pilot.store()
 
 
+func _locker() -> void:
+	var origin := screen
+	_blank("locker")
+	sound.score(0)
+	var room := Locker.instantiate()
+	pages.add_child(room)
+	room.setup(pilot.outfit, pilot.sparks, UI.reduced, pilot.saved)
+	room.sound.connect(sound.fx)
+	room.changed.connect(_change_outfit)
+	room.back.connect(_deck.bind(origin))
+
+
+func _change_outfit(value: Dictionary) -> void:
+	pilot.outfit = value
+	pilot.store()
+
+
 func _hangar() -> void:
 	_blank("hangar")
 	sound.score(0)
 	var editor := Hangar.instantiate()
 	editor.configure(
 		{
+			"outfit": pilot.outfit.duplicate(true),
 			"ship": pilot.ship,
 			"draft": pilot.draft,
 			"paint": pilot.paint,

@@ -17,6 +17,7 @@ var _turning := false
 var _view := SubViewport.new()
 var _camera := Camera3D.new()
 var _ship: Ship
+var outfit: Dictionary = {}
 var _last_layout := "unset"
 var _last_paint := -1
 var _clock := 0.0
@@ -70,7 +71,7 @@ func present(layout: String, paint: int, puzzle: bool) -> void:
 		_view.remove_child(_ship)
 		_ship.queue_free()
 	_ship = Ship.new()
-	_ship.configure({"paint": paint, "ship": layout})
+	_ship.configure({"paint": paint, "ship": layout, "outfit": outfit})
 	_view.add_child(_ship)
 	_last_layout = layout
 	_last_paint = paint

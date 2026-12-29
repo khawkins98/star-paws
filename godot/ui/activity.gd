@@ -55,10 +55,10 @@ static func _has(data: Dictionary, key: String, id: Variant) -> bool:
 	if not data.get(key) is Array:
 		return false
 	# JSON parses every number as a float, and Array.has is type-strict.
-	for value:Variant in data[key]:
-		if value is float and id is int and value==float(id):
+	for value: Variant in data[key]:
+		if value is float and id is int and value == float(id):
 			return true
-		if typeof(value)==typeof(id) and value==id:
+		if typeof(value) == typeof(id) and value == id:
 			return true
 	return false
 

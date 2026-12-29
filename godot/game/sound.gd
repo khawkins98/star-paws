@@ -33,7 +33,7 @@ var track := -1
 var opts: Dictionary
 var duck := 0.0
 var last_spark := 0
-var reader:=preload("res://game/reader.gd").new()
+var reader := preload("res://game/reader.gd").new()
 
 
 func _ready() -> void:
@@ -116,11 +116,11 @@ func speak(cue: int) -> void:
 		voice.play()
 
 
-func reader_ready()->bool:
+func reader_ready() -> bool:
 	return opts.read_aloud and not opts.mute and not reader.english_voice().is_empty()
 
 
-func read_card(card:Dictionary)->void:
+func read_card(card: Dictionary) -> void:
 	if reader_ready():
 		voice.stop()
 		reader.read(card)

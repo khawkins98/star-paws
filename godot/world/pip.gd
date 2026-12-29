@@ -37,14 +37,27 @@ var glide := 0.
 var bounce := 0.
 var wave := 0.
 
+const Wardrobe := preload("res://locker/wardrobe.gd")
+const Hats := preload("res://locker/hats.gd")
+var suit_colour := W
+var accent := SKY
+var hat: Node3D
+var propeller: Node3D
 
-func assemble(kit: Kit, still := false) -> void:
+
+func assemble(kit: Kit, still := false, outfit: Dictionary = {}) -> void:
 	k = kit
 	fixed = still
+	var tone := Wardrobe._number(outfit, "tone", Wardrobe.SUITS.size() - 1)
+	suit_colour = Wardrobe.ink(Wardrobe.SUITS[tone])
+	accent = Wardrobe.ink(Wardrobe.ACCENTS[tone])
 	torso = k.node(self)
 	head = k.node(torso, Vector3(0, .915, 0))
 	fox()
 	suit()
+	hat = Hats.make(k, head, Wardrobe._number(outfit, "hat", Wardrobe.HATS.size() - 1))
+	propeller = hat.get_node_or_null("Blades")
+	Hats.patch(k, torso, Wardrobe.equipped(outfit))
 	for sign_x: float in [-1., 1.]:
 		limbs(sign_x)
 	tail = sweep(Vector3(0, .069, -.183), 0.)
@@ -61,7 +74,7 @@ func fox() -> void:
 	k.orb(Vector3(0, -.211, .115), Vector3(.437, .238, .354), T, Z, 0., 22)
 	# Headset arch and rear logo.
 	k.ring(Vector3(0, -.014, -.085), .484, .045, N, Vector3(HALF, 0., 0.), 0., 42)
-	k.ring(Vector3(0, -.014, -.1), .519, .013, SKY, Vector3(HALF, 0., 0.))
+	k.ring(Vector3(0, -.014, -.1), .519, .013, accent, Vector3(HALF, 0., 0.))
 	for sign_x: float in [-1., 1.]:
 		var x := sign_x
 		var root := Vector3(x * .281, .212, -.028)
@@ -90,7 +103,7 @@ func fox() -> void:
 		k.orb(Vector3(x * .065, -.191, .50), Vector3(.104, .076, .083), Kit.WHITE)
 		# Ear cups, small cyan ring and microphone.
 		k.pipe(Vector3(x * .512, -.028, -.062), .17, .239, N, -1, Vector3(0, 0, HALF), 0., 24)
-		k.pipe(Vector3(x * .609, -.028, -.062), .052, .215, SKY, -1, Vector3(0, 0, HALF), 0., 24)
+		k.pipe(Vector3(x * .609, -.028, -.062), .052, .215, accent, -1, Vector3(0, 0, HALF), 0., 24)
 		k.pipe(Vector3(x * .643, -.028, -.062), .03, .168, N, -1, Vector3(0, 0, HALF), 0., 24)
 		k.ring(Vector3(x * .658, -.028, -.062), .139, .021, H, Vector3(0, 0, HALF))
 		k.ring(Vector3(x * .659, -.028, -.062), .10, .014, C, Vector3(0, 0, HALF), 1.)
@@ -133,7 +146,7 @@ func fox() -> void:
 
 func suit() -> void:
 	k.orb(Vector3(0, .194, 0), Vector3(.265, .309, .223), N)
-	k.orb(Vector3(0, .316, .012), Vector3(.285, .289, .232), W)
+	k.orb(Vector3(0, .316, .012), Vector3(.285, .289, .232), suit_colour)
 	k.pipe(Vector3(0, .091, 0), .108, .259, S)
 	k.block(Vector3(0, .099, .241), Vector3(.114, .1, .036), H)
 	k.block(Vector3(0, .361, .214), Vector3(.232, .105, .067), N)
@@ -144,7 +157,7 @@ func suit() -> void:
 	k.block(Vector3(0, .338, -.177), Vector3(.388, .304, .177), N)
 	k.block(Vector3(0, .334, -.282), Vector3(.283, .205, .048), S)
 	for x: float in [-1., 1.]:
-		k.pipe(Vector3(x * .162, .306, -.253), .25, .067, W)
+		k.pipe(Vector3(x * .162, .306, -.253), .25, .067, suit_colour)
 		k.pipe(Vector3(x * .162, .169, -.253), .07, .043, N, .067)
 		k.ring(Vector3(x * .162, .133, -.253), .036, .01, C, Z, 1.)
 	k.block(Vector3(0, .262, -.313), Vector3(.18, .034, .013), C, Z, 1.)
@@ -156,11 +169,11 @@ func limbs(x: float) -> void:
 	var leg := k.node(torso, Vector3(.126 * x, .012, 0))
 	k.rod(Z, Vector3(0, -.239, 0), .119, S, .097)
 	k.pipe(Vector3(0, -.163, 0), .038, .106, H)
-	k.rod(Vector3(0, -.053, 0), Vector3(0, -.14, 0), .13, W, .114)
+	k.rod(Vector3(0, -.053, 0), Vector3(0, -.14, 0), .13, suit_colour, .114)
 	k.flush(leg)
 	legs.append(leg)
 	var boot := k.node(leg, Vector3(0, -.212, 0))
-	k.pipe(Vector3(0, -.092, 0), .188, .122, W, .112)
+	k.pipe(Vector3(0, -.092, 0), .188, .122, suit_colour, .112)
 	k.orb(Vector3(0, -.19, .049), Vector3(.135, .119, .193), N)
 	k.orb(Vector3(0, -.239, .057), Vector3(.142, .069, .203), S)
 	k.orb(Vector3(0, -.278, .051), Vector3(.138, .047, .193), H)
@@ -169,8 +182,8 @@ func limbs(x: float) -> void:
 	k.flush(boot)
 	boots.append(boot)
 	var arm := k.node(torso, Vector3(x * .261, .41, 0))
-	k.rod(Z, Vector3(x * .046, -.293, .015), .095, W, .085)
-	k.ball(Z, .119, W)
+	k.rod(Z, Vector3(x * .046, -.293, .015), .095, suit_colour, .085)
+	k.ball(Z, .119, suit_colour)
 	k.rod(Vector3(x * .036, -.32, .04), Vector3(x * .043, -.26, .023), .117, N)
 	k.rod(Vector3(x * .039, -.365, .044), Vector3(x * .036, -.32, .04), .109, H)
 	k.orb(Vector3(x * .054, -.436, .086), Vector3(.105, .128, .116), N)
@@ -185,7 +198,7 @@ func limbs(x: float) -> void:
 		k.orb(
 			p + Vector3(x * .153, .029, -.242 + i * .014),
 			Vector3(.14, .035, .445 - .039 * i),
-			[W, SKY, C, W, H][i],
+			[suit_colour, accent, C, suit_colour, H][i],
 			Vector3(.01, -.463 * x, .19 * x),
 			.63
 		)
@@ -278,6 +291,8 @@ func pose(
 	phase += dt * speed * 2.35
 	if not fixed:
 		wind += dt * (4. + 4. * stride)
+		if propeller:
+			propeller.rotation.y = wind * 2.
 	var swing := sin(phase) * stride
 	var idle := sin(t * 2.7)
 	var joy := 1. if celebrate else 0.

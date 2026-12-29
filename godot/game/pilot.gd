@@ -29,6 +29,7 @@ var sparks := 0
 var ship := ""
 var fleet: Dictionary = {}
 var projects: Dictionary = {}
+var outfit: Dictionary = {}
 var draft := ""
 var paint := 0
 var round := 0
@@ -112,6 +113,8 @@ func resume() -> void:
 		return
 	active = _integer(data, "active", 5, -1)
 	sparks = _integer(data, "sparks", 9999999)
+	if data.get("outfit") is Dictionary:
+		outfit = preload("res://locker/wardrobe.gd").new(data.outfit, sparks).save()
 	paint = _integer(data, "paint", 4)
 	round = _integer(data, "round", 999999)
 	ship = _board(data.get("ship"))
@@ -226,6 +229,7 @@ func store() -> void:
 				"paint": paint,
 				"fleet": fleet,
 				"projects": projects,
+				"outfit": outfit,
 				"round": round,
 				"counts": counts,
 				"logbook": logbook
@@ -333,6 +337,7 @@ func config(episode: int, index: int, free: bool = false) -> Dictionary:
 		"stage": index % 3,
 		"paint": paint,
 		"ship": ship,
+		"outfit": outfit.duplicate(true),
 		"reduced": options.reduced,
 		"free": free,
 		"assist": options.assist,
