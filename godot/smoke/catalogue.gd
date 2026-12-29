@@ -60,11 +60,16 @@ func exercise() -> void:
 				if demo:
 					station._choose(0)
 					station._back()
-					for n in 2:
-						for j in q.choices.size():
-							station._choose(q.choices.size() - 1 - j)
-						assert(station.helped)
-						assert(not station.done)
+					for j in q.choices.size():
+						station._choose(q.choices.size() - 1 - j)
+					assert(station.helped and not station.done)
+					assert(station.guessed.size() == q.choices.size())
+					station._choose(q.choices.size() - 1)
+					assert(station.repairing and not station.done and station.hints == 2)
+					while not station.done:
+						var n: int = station._gap()
+						station._choose(n)
+						assert(station._gap() > n)
 				for k in q.choices.size():
 					station._choose(k)
 			else:

@@ -154,7 +154,7 @@ const goals = [
   [
     [
       'Find out where the strange footprints lead.',
-      'Send a question that will wake the old radio.',
+      'Use the old radio to ask who’s calling.',
       'Rebuild the broken call and find our next stop.',
     ],
     [

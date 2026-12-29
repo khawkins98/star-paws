@@ -140,7 +140,7 @@ export function rescue(index, seed) {
   return make(
     'Count in ' + size,
     kind === 'model'
-      ? 'Each box is a pod. Each pod has ' + each + ' round cells.'
+      ? 'A pod is a box. A cell is a yellow light. Each box has ' + each + ' lights.'
       : groups + ' pods. ' + each + ' cells in each pod. Tap to count along.',
     'How many cells altogether?',
     options({ groups, each }, () => 0.99).sort((a, b) => (a === total ? -1 : b === total ? 1 : a - b)),

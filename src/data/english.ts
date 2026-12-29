@@ -31,7 +31,7 @@ const episodes: Episode[] = [
       text: 'The tracks are dull in the shade. Bit switches on his torch and the little toes glisten like wet jewels.',
       ask: 'What does “glisten” mean here?',
       choices: ['Shine', 'Shrink', 'Vanish'],
-      hint: 'Swap in each word. Which one fits both the torchlight and the look of wet jewels?',
+      hint: 'Think of wet jewels in torchlight. What do they do?',
       why: 'The light makes the prints shine. The next one glistens right on the end of Pip’s nose.',
     },
     {

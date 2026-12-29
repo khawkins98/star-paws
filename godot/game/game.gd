@@ -11,8 +11,11 @@ const Puzzle := preload("res://puzzles/station.tscn")
 const Hangar := preload("res://hangar/hangar.tscn")
 const Journal := preload("res://ui/journal.tscn")
 const Crew := preload("res://crew/crew.tscn")
+const CLUB := ["haven", "radio", "courier", "rail"]
+const THEMES := [2, 4, 3, 5]
 var journal: Control
 var demo := false
+var new_example := false
 var support := 0
 var pack_step := 0
 var seed_index := 0
@@ -79,6 +82,10 @@ func _blank(which: String) -> void:
 
 
 func _deck(which: String, arg: int = 0) -> void:
+	if screen == "reward" and which == "home":
+		# The player has seen the award and chosen to stop. If the application
+		# is interrupted before that decision the reward remains the bookmark.
+		_bookmark_next()
 	_blank(which)
 	detail = arg
 	var deck := Deck.instantiate()
@@ -94,6 +101,13 @@ func _deck(which: String, arg: int = 0) -> void:
 
 func _track(episode: int) -> int:
 	return [2, 0, 4, 3, 4, 5][episode]
+
+
+func _bookmark_next() -> void:
+	if pilot.run.at >= 27:
+		pilot.set_phase("complete")
+	else:
+		pilot.set_phase("intro" if int(pilot.run.at) % 9 == 0 else "brief")
 
 
 func _go(kind: String, arg: int = 0) -> void:
@@ -118,11 +132,10 @@ func _go(kind: String, arg: int = 0) -> void:
 					pilot.set_phase("reward")
 			_resume_story()
 		"next":
-			if pilot.run.at >= 27:
-				pilot.set_phase("complete")
+			_bookmark_next()
+			if pilot.run.phase == "complete":
 				_deck("map")
 			else:
-				pilot.set_phase("intro" if int(pilot.run.at) % 9 == 0 else "brief")
 				_resume_story()
 		"replay":
 			sound.speak(arg)
@@ -145,8 +158,10 @@ func _go(kind: String, arg: int = 0) -> void:
 				_settings(0)
 			else:
 				_deck("settings")
-		"home", "episode", "map", "quick", "adventure":
+		"home", "episode", "map", "quick", "adventure", "club":
 			_deck(kind, arg)
+		"project":
+			_project(arg)
 		_:
 			_extras(kind, arg)
 
@@ -429,6 +444,8 @@ func _escape() -> void:
 					journal.back()
 				"adventure":
 					_deck("quick")
+				"project":
+					_deck("club", detail)
 				"flight", "walk", "practice":
 					_pause_menu()
 				"home":
@@ -477,6 +494,8 @@ func _show_task() -> void:
 	else:
 		run_index = pack[pack_step]
 	seed_index = pilot.seed_for(run_index) if practice else pilot.run.seed
+	if practice and new_example:
+		seed_index = (seed_index + 1) % pilot.atlas.items[run_index].variants.size()
 	station = Puzzle.instantiate()
 	activity.add_child(station)
 	station.won.connect(_correct, CONNECT_ONE_SHOT)
@@ -672,6 +691,49 @@ func _extras(kind: String, arg: int) -> void:
 			_archive(kind, arg)
 
 
+func _project(index: int) -> void:
+	var key: String = CLUB[index]
+	var path := "res://%s/%s.tscn" % [key, key]
+	if not ResourceLoader.exists(path):
+		return
+	var scene: PackedScene = load(path)
+	_blank("project")
+	detail = index
+	sound.score(THEMES[index])
+	var game := scene.instantiate()
+	game.configure(
+		{
+			"data": pilot.projects.get(key, {}).duplicate(true),
+			"reduced": UI.reduced,
+			"can_hear": pilot.options.voice and not pilot.options.mute,
+			"can_save": pilot.saved,
+			"friends": pilot.friends.duplicate(),
+			"selected_friend": pilot.companion,
+			"assist": pilot.options.assist,
+			"ship": pilot.ship,
+			"paint": pilot.paint,
+			"sparks": pilot.sparks
+		}
+	)
+	game.changed.connect(_save_project.bind(key))
+	game.reward.connect(_bonus)
+	game.back.connect(_go.bind("club", index))
+	game.sound.connect(sound.fx)
+	if game.has_signal("speech"):
+		game.connect("speech", sound.speak)
+	pages.add_child(game)
+
+
+func _save_project(data: Dictionary, key: String) -> void:
+	pilot.projects[key] = data.duplicate(true)
+	pilot.store()
+
+
+func _bonus(amount: int) -> void:
+	pilot.sparks += amount
+	pilot.store()
+
+
 func _hangar() -> void:
 	_blank("hangar")
 	sound.score(0)
@@ -718,8 +780,9 @@ func _mix(subject: int) -> void:
 	_practice(ids.slice(0, 3))
 
 
-func _practice(chosen: Array[int], preview: bool = false) -> void:
+func _practice(chosen: Array[int], preview: bool = false, change_example: bool = false) -> void:
 	demo = preview
+	new_example = change_example
 	_blank("practice")
 	pack.assign(chosen)
 	pack_step = 0
@@ -737,29 +800,41 @@ func _summary() -> void:
 	UI.art(box, Rect2(346, -73, 268, 268), "cheer")
 	if demo:
 		UI.label(box, Rect2(30, 194, 890, 81), "Demo complete", 54, Color.WHITE, UI.TITLE)
-		UI.label(
-			box,
-			Rect2(58, 289, 834, 120),
-			"Lucian’s log, story and sparks are unchanged. He can try the same example next.",
-			31,
-			UI.MINT,
-			UI.BODY,
-			HORIZONTAL_ALIGNMENT_CENTER,
-			true
+		(
+			UI
+			. label(
+				box,
+				Rect2(58, 289, 834, 120),
+				"Lucian’s log, story and sparks are unchanged. He can rehearse what you showed him or try the same skill on a different problem.",
+				31,
+				UI.MINT,
+				UI.BODY,
+				HORIZONTAL_ALIGNMENT_CENTER,
+				true
+			)
 		)
 		UI.focus(
 			UI.button(
-				box, Rect2(58, 462, 394, 88), "Grown-ups", _go.bind("adult"), "GraduationCap", "blue", 35
+				box, Rect2(31, 462, 260, 88), "Grown-ups", _go.bind("adult"), "GraduationCap", "dark", 31
 			)
 		)
 		UI.button(
 			box,
-			Rect2(480, 462, 413, 88),
-			"Let Lucian try",
+			Rect2(313, 462, 293, 88),
+			"Try the same",
 			_practice.bind(pack.duplicate(), false),
+			"Repeat",
+			"blue",
+			31
+		)
+		UI.button(
+			box,
+			Rect2(628, 462, 290, 88),
+			"Try another",
+			_practice.bind(pack.duplicate(), false, true),
 			"Play",
 			"gold",
-			36
+			32
 		)
 		return
 	UI.label(box, Rect2(30, 194, 890, 90), "Great work, Captain!", 64, Color.WHITE, UI.TITLE)
@@ -780,6 +855,7 @@ func _archive(which: String, arg: int) -> void:
 			journal = Journal.instantiate()
 			pages.add_child(journal)
 			journal.play.connect(_practice.bind(which == "adult"))
+			journal.radio.connect(_project.bind(1))
 			journal.replay.connect(sound.speak)
 			journal.leave.connect(_go.bind(arg))
 			journal.open(pilot, which, arg)

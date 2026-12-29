@@ -25,6 +25,7 @@ var footer: Control
 var roster: Array[Button] = []
 var expected: Array[int] = []
 var guessed: Array[int] = []
+var repairing := false
 var mistakes: Array[int] = []
 var assembled: Panel
 var tips: Label
@@ -294,6 +295,9 @@ func _fix(index: int) -> void:
 
 
 func _choose(i: int) -> void:
+	if repairing and not done:
+		_repair(i)
+		return
 	if done or i in mistakes or i in guessed:
 		return
 	if order:
@@ -321,10 +325,15 @@ func _update_order() -> void:
 		)
 		widths.append(w)
 		total += w
+	var gap := _gap()
 	for i in roster.size():
-		roster[i].disabled = i in guessed
-		roster[i].focus_mode = FOCUS_NONE if i in guessed else FOCUS_ALL
-		roster[i].modulate.a = .45 if i in guessed else 1.0
+		var placed := i in guessed if not repairing else guessed[i] == i
+		roster[i].disabled = placed
+		roster[i].focus_mode = FOCUS_NONE if placed else FOCUS_ALL
+		roster[i].modulate.a = .45 if placed else 1.0
+		roster[i].theme_type_variation = (
+			&"VioletDeck" if repairing and hints >= 2 and i == gap else &"BlueDeck"
+		)
 	UI.clear(assembled)
 	if guessed.is_empty():
 		UI.label(assembled, Rect2(21, 3, 1138, 79), "Build here", 35, UI.PALE, UI.BOLD)
@@ -342,8 +351,20 @@ func _update_order() -> void:
 			assembled, Rect2(at, 10, w, 61), "", _unpick.bind(j), "", "clear", 26, "Take back " + val
 		)
 		btn.tooltip_text = ""
-		UI.panel(btn, Rect2(0, 0, w, 61), Color("1c427f"), Color("4281c2"), 17, 2)
-		UI.label(btn, Rect2(5, 2, w - 10, 57), val, 35, Color.WHITE, UI.BOLD)
+		var fill := Color("1c427f")
+		var ink := Color.WHITE
+		if repairing:
+			if guessed[j] == j:
+				fill = UI.MINT
+				ink = UI.INK
+				btn.disabled = true
+				btn.focus_mode = FOCUS_NONE
+			elif j == gap:
+				fill = UI.GOLD
+				ink = UI.INK
+			btn.accessibility_name = "Move " + val + " to the gold space"
+		UI.panel(btn, Rect2(0, 0, w, 61), fill, Color("4281c2"), 17, 2)
+		UI.label(btn, Rect2(5, 2, w - 10, 57), val, 35, ink, UI.BOLD)
 		at += w
 		if not letter and j != guessed.size() - 1:
 			UI.icon(assembled, Rect2(at + 7, 27, 32, 31), "ArrowRight", UI.MINT)
@@ -355,6 +376,9 @@ func _update_order() -> void:
 func _unpick(slot: int) -> void:
 	if done or slot < 0 or slot >= guessed.size():
 		return
+	if repairing:
+		_repair(guessed[slot])
+		return
 	var i: int = guessed.pop_at(slot)
 	_update_order()
 	UI.focus(roster[i])
@@ -364,19 +388,52 @@ func _check_order() -> void:
 	if guessed == expected:
 		_win()
 		return
-	var keep := 0
-	while keep < guessed.size() and guessed[keep] == keep:
-		keep += 1
-	guessed.resize(keep)
+	# Keep the entire attempt in sight. Any correctly positioned pieces stay
+	# where they are. Each swap fixes one or two of the remaining pieces.
+	repairing = true
 	_support(q.hint)
 	_update_order()
 	_focus_remaining()
 
 
+func _gap() -> int:
+	var i := 0
+	while i < guessed.size() and guessed[i] == i:
+		i += 1
+	return i
+
+
+func _repair(piece: int) -> void:
+	var gap := _gap()
+	if piece != gap:
+		_support(q.hint)
+		_update_order()
+		_focus_remaining()
+		return
+	var origin := guessed.find(piece)
+	guessed[origin] = guessed[gap]
+	guessed[gap] = piece
+	sound.emit("place")
+	if guessed == expected:
+		_win()
+		return
+	_update_order()
+	_note(_repair_tip(), true)
+	_focus_remaining()
+
+
+func _repair_tip() -> String:
+	if hints >= 2:
+		return "Tap “%s” for the gold space. Green pieces stay put." % q.choices[_gap()]
+	return "Tap the piece that belongs in the gold space. " + str(q.hint)
+
+
 func _back() -> void:
 	if done or guessed.is_empty():
 		return
+	repairing = false
 	_unpick(guessed.size() - 1)
+	tips.text = "Tap a piece in the top row to take it back."
 
 
 func _focus_remaining() -> void:
@@ -400,15 +457,20 @@ func _support(text: String, requested: bool = false) -> void:
 	assisted.emit(requested)
 	if hints == 1:
 		speech.emit(13 if model and model.mode in ["count", "model"] else 32)
-	if hints >= 2:
+	if repairing:
+		text = _repair_tip()
+		if requested:
+			_update_order()
+	elif hints >= 2:
 		if order:
-			var first := 0
-			while first < guessed.size() and guessed[first] == first:
-				first += 1
+			var first := _gap()
 			if first < guessed.size():
-				guessed.resize(first)
-				_update_order()
-			text = "Try “%s” %s." % [q.choices[first], "first" if first == 0 else "next"]
+				text = (
+					"Try “%s” in place %d. Tap “%s” above to take it back."
+					% [q.choices[first], first + 1, q.choices[guessed[first]]]
+				)
+			else:
+				text = "Try “%s” %s." % [q.choices[first], "first" if first == 0 else "next"]
 		elif model and model.mode in ["build", "pack"]:
 			text = (
 				"We need %d pods with %d in each. Use + or − to make %d."

@@ -27,6 +27,7 @@ var active := -1
 var sparks := 0
 var ship := ""
 var fleet: Dictionary = {}
+var projects: Dictionary = {}
 var draft := ""
 var paint := 0
 var round := 0
@@ -116,6 +117,10 @@ func resume() -> void:
 	draft = _board(data.get("draft"))
 	if data.get("fleet") is Dictionary:
 		fleet = data.fleet
+	if data.get("projects") is Dictionary:
+		for key: String in ["haven", "radio", "courier", "rail"]:
+			if data.projects.get(key) is Dictionary:
+				projects[key] = data.projects[key]
 	if data.get("friends") is Array:
 		for id in data.friends:
 			if id is String and not id in friends:
@@ -219,6 +224,7 @@ func store() -> void:
 				"draft": draft,
 				"paint": paint,
 				"fleet": fleet,
+				"projects": projects,
 				"round": round,
 				"counts": counts,
 				"logbook": logbook
@@ -266,7 +272,12 @@ func set_phase(phase: String) -> void:
 
 
 func seed_for(id: int) -> int:
-	return int(counts.get(str(id), 0)) % atlas.items[id].variants.size()
+	var size: int = atlas.items[id].variants.size()
+	var seen := int(counts.get(str(id), 0))
+	for i in range(logbook.size() - 1, -1, -1):
+		if logbook[i].id == id:
+			return (int(logbook[i].seed) + 1) % size
+	return seen % size
 
 
 func solve(id: int, seed_index: int, help: bool, practice: bool, support: int = 0) -> void:

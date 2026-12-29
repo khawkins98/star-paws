@@ -5,6 +5,7 @@ extends Control
 signal leave(target: String)
 signal play(ids: Array[int])
 signal replay(cue: int)
+signal radio
 const UI := preload("res://ui/kit.gd")
 const Diagram := preload("res://puzzles/model.tscn")
 const Pilot := preload("res://game/pilot.gd")
@@ -150,11 +151,26 @@ func _shelves(which: int) -> void:
 		if group_id == i:
 			UI.focus(btn)
 		pos += 1
+	if subject == 1:
+		UI.button(
+			content,
+			Rect2(1055, 626, 466, 152),
+			"Fix Bit’s radio",
+			radio.emit,
+			"Radio",
+			"mint",
+			36,
+			"Play Word Works in the Clubhouse"
+		)
 	UI.label(
 		content,
 		Rect2(90, 808, 1420, 63),
 		(
-			"Choose a mission to see the answer and start practice."
+			(
+				"Fix Bit’s radio opens Word Works. Clubhouse games save as play."
+				if subject
+				else "Choose a mission to see the answer and start practice."
+			)
 			if adult
 			else "Your place in the story stays safe while you practise."
 		),

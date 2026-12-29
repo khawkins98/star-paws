@@ -146,6 +146,7 @@ func exercise() -> void:
 	game._go("play")
 	_check(game.screen == "reward" and game.pilot.run.earned == 74, "reward display after relaunch")
 	game._go("home")
+	_check(_profile().run.phase == "brief", "going home after the award bookmarks the next mission")
 	pilot = game.pilot
 	pilot.store()
 	# Exercise a cut-off write without touching player data.

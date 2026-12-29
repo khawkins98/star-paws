@@ -5,11 +5,13 @@ uniform vec2 card_size = vec2(430., 260.);
 uniform float radius = 26.;
 uniform float darken = 0.96;
 uniform float edge = 2.5;
+uniform float crop_offset = 0.;
 uniform vec4 rim : source_color = vec4(.53, .78, 1., 1.);
 varying vec2 point;
 
 void vertex() {
 	point = VERTEX;
+	UV.y += crop_offset;
 }
 
 void fragment() {

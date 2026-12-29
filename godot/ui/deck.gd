@@ -31,6 +31,8 @@ func show_page(player: Pilot, which: String, index: int = 0) -> void:
 			_reward()
 		"quick":
 			_quick()
+		"club":
+			_club()
 		"adventure":
 			_choose_place()
 		"free_done":
@@ -103,7 +105,8 @@ func _home() -> void:
 	UI.arrive(primary, 0.12)
 	UI.button(self, Rect2(88, 669, 269, 82), "Adventures", go("map"), "Map", "blue", 34)
 	UI.button(self, Rect2(380, 669, 269, 82), "Build ship", go("hangar"), "Rocket", "blue", 37)
-	UI.button(self, Rect2(215, 781, 308, 70), "Quick play", go("quick"), "Zap", "dark", 33)
+	UI.button(self, Rect2(88, 778, 269, 77), "More games", go("club"), "Gamepad2", "mint", 35)
+	UI.button(self, Rect2(380, 778, 269, 77), "Quick play", go("quick"), "Zap", "dark", 34)
 	UI.button(self, Rect2(1329, 793, 224, 64), "Grown-ups", go("adult"), "GraduationCap", "dark", 28)
 
 
@@ -168,15 +171,31 @@ func _episode() -> void:
 	for z in 3:
 		var info: Dictionary = book.zones[z]
 		var count := clampi(int(point.at) - z * 9, 0, 9)
-		var card := UI.panel(
-			self, Rect2(84 + z * 486, 235, 458, 394), UI.NAVY, top if count > 0 else UI.LINE, 34
+		var here := floori(int(point.at) / 9.0) if point.phase != "complete" else 0
+		if point.phase in ["close", "reward"]:
+			here = floori(maxi(0, int(point.at) - 1) / 9.0)
+		var primary := z == here
+		var action := go("start", page) if primary else go("free", page * 3 + z + 18)
+		var holder := UI.button(
+			self,
+			Rect2(84 + z * 486, 235, 458, 394),
+			"",
+			action,
+			"",
+			"clear",
+			32,
+			("Play " if primary else "Explore ") + info.name
 		)
+		var card := UI.panel(holder, Rect2(0, 0, 458, 394), UI.NAVY, top if count > 0 else UI.LINE, 34)
 		UI.card(card, Rect2(9, 8, 440, 217), info.art[0], top, 28, 0.18)
+		var tag := UI.panel(card, Rect2(268, 154, 166, 55), UI.NAVY, top, 24, 2)
+		UI.icon(tag, Rect2(15, 13, 28, 28), "Play" if primary else "Footprints", top)
+		UI.label(tag, Rect2(48, 0, 110, 55), "Play" if primary else "Explore", 26, Color.WHITE, UI.TITLE)
 		UI.label(card, Rect2(10, 232, 438, 53), info.name, 40, Color.WHITE, UI.TITLE)
 		UI.label(card, Rect2(20, 290, 418, 47), info.topic, 25, top, UI.BOLD)
 		for j in 9:
 			UI.icon(card, Rect2(38 + j * 43, 344, 33, 33), "Star", UI.GOLD if count > j else Color("4a6093"))
-		UI.arrive(card, .1 * z)
+		UI.arrive(holder, .1 * z)
 	var label := "Continue" if point.started else "Start"
 	if point.phase == "complete":
 		label = "Play again"
@@ -191,6 +210,8 @@ func _episode() -> void:
 			UI.BOLD
 		)
 	UI.focus(UI.button(self, Rect2(566, 728, 468, 94), label, go("start", page), "Play", "gold", 48))
+	if page == 2:
+		UI.button(self, Rect2(98, 739, 396, 76), "Fix Bit’s radio", go("project", 1), "Radio", "mint", 34)
 	if point.started:
 		UI.button(
 			self, Rect2(1100, 741, 320, 74), "Story so far", go("memories", page), "BookOpen", "dark", 32
@@ -256,7 +277,7 @@ func _reward() -> void:
 	var prize: String = book.badge if final else location.legs[floori((at - 1) / 3.0) % 3]
 	UI.backdrop(self, location.art[1 if at % 9 == 0 else 0], 0.63)
 	var box := UI.panel(self, Rect2(241, 134, 1118, 700), UI.NAVY, Color(book.tint), 44, 4)
-	var hero := "medal%d" % episode if final and episode < 3 else "cheer"
+	var hero := "medal%d" % episode if final else "cheer"
 	UI.float_icon(UI.art(box, Rect2(427, -105, 264, 264), hero))
 	UI.label(
 		box, Rect2(42, 146, 1034, 60), "BADGE EARNED" if final else "MISSION COMPLETE", 28, UI.MINT, UI.BOLD
@@ -301,6 +322,43 @@ func _reward() -> void:
 	purse()
 
 
+func _club() -> void:
+	UI.backdrop(self, "hangar", .82)
+	back()
+	purse()
+	heading("Clubhouse", "Captain Lucian’s")
+	var options := [
+		["Star Haven", "Build an island home for your crew.", "garden", "House", "89ffbd"],
+		["Word Works", "Mend the messages on Bit’s radio.", "wireless", "Radio", "f9b9ff"],
+		["Star Freight", "Use a magnet to balance the cargo.", "freight", "Magnet", "ffcb69"],
+		["Cloudline Express", "Lay the tracks. Give Flick a ride!", "rail", "Route", "78e9ff"]
+	]
+	for i in options.size():
+		var row: Array = options[i]
+		var tint := Color(row[4])
+		var card := UI.button(
+			self,
+			Rect2(78 + i % 2 * 738, 157 + floori(i / 2.0) * 355, 705, 323),
+			"",
+			go("project", i),
+			"",
+			"clear",
+			32,
+			row[0] + ". " + row[1]
+		)
+		card.tooltip_text = ""
+		var painting := UI.card(card, Rect2(0, 0, 705, 323), row[2], tint, 32, 1.07)
+		if i >= 2:
+			painting.material.set_shader_parameter("crop_offset", -.085)
+		UI.icon(card, Rect2(32, 212, 61, 61), row[3], tint)
+		UI.label(card, Rect2(115, 188, 489, 66), row[0], 51, Color.WHITE, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
+		UI.label(card, Rect2(115, 253, 540, 47), row[1], 28, tint, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT)
+		UI.icon(card, Rect2(622, 211, 53, 53), "CirclePlay", Color.WHITE)
+		UI.arrive(card, .05 * i)
+		if i == page:
+			UI.focus(card)
+
+
 func _quick() -> void:
 	UI.backdrop(self, "hangar", .77)
 	heading("Quick play", "Pick a job for the crew")
@@ -311,14 +369,14 @@ func _quick() -> void:
 		["Go exploring", "Walk an island and find a friend.", "zone0", "adventure", 1],
 		["Maths workshop", "Build, count and make change.", "market", "tools", 0],
 		["Maths missions", "Try three quick repairs.", "wharf", "practice", 0],
-		["English missions", "Solve clues and mend messages.", "caves", "practice", 1],
+		["English missions", "Try three story puzzles.", "caves", "practice", 1],
 		["Choose a skill", "Pick any puzzle to try.", "canopy", "topics", 0]
 	]
 	for i in paths.size():
 		var pick: Array = paths[i]
 		var btn := UI.button(
 			self,
-			Rect2(74 + 490 * (i % 3), 165 + 336 * floori(i / 3.0), 466, 310),
+			Rect2(74 + 490 * (i % 3), 135 + 321 * floori(i / 3.0), 466, 301),
 			"",
 			go(pick[3], pick[4]),
 			"",
@@ -327,12 +385,24 @@ func _quick() -> void:
 			pick[0]
 		)
 		btn.tooltip_text = ""
-		UI.card(btn, Rect2(0, 0, 466, 310), pick[2])
+		UI.card(btn, Rect2(0, 0, 466, 301), pick[2])
 		UI.label(btn, Rect2(15, 182, 436, 60), pick[0], 43, Color.WHITE, UI.TITLE)
 		UI.label(btn, Rect2(15, 246, 436, 45), pick[1], 25, UI.MINT)
 		UI.arrive(btn, i * .04)
 		if i == 0:
 			UI.focus(btn)
+	UI.button(
+		self,
+		Rect2(74, 788, 716, 75),
+		"Word Works   •   Fix Bit’s radio",
+		go("project", 1),
+		"Radio",
+		"mint",
+		34
+	)
+	UI.button(
+		self, Rect2(807, 788, 713, 75), "More games in the Clubhouse", go("club"), "Gamepad2", "blue", 33
+	)
 
 
 func _choose_place() -> void:
