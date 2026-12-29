@@ -273,6 +273,8 @@ func report() -> String:
 					% [label(stops[next]), COLS[stops[next].x], stops[next].y + 1]
 				)
 			if mode == Tickets.SCALE:
+				if path.size() == 2:
+					return "1 step × %d km = %d km" % [unit, total]
 				return "%d steps × %d km = %d km" % [path.size() - 1, unit, total]
 			if mode == Tickets.TURNS:
 				return "Count one quarter turn for each bend."

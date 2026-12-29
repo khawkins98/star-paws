@@ -165,9 +165,22 @@ func _round(index: int) -> void:
 	var eye := false
 	var seen := false
 	var frames := 0
+	var boarded := 0
+	var joining := -1
+	_check(screen.track.riders.marks.size() == game.stops.size(), "planned all pickups")
 	while screen.track.riding and frames < 5000:
 		frames += 1
 		var track := screen.track
+		var crew := track.riders
+		if crew.hop > .52 and joining != crew.seated:
+			joining = crew.seated
+			_check(track.car.visible and crew.stars[joining].visible, "visible boarding")
+			_check(screen.title.text.contains(Route.label(game.stops[joining])), "announce stop")
+			await _snap("hop-%02d-%d" % [index, joining])
+		if crew.seated > boarded:
+			_check(crew.stars[boarded].position.distance_to(track.car.position) < 1.33, "on wagon")
+			boarded = crew.seated
+			await _snap("seated-%02d-%d" % [index, boarded])
 		var p := track.dist / maxf(track.total, .001)
 		if p > .36 and not seen:
 			seen = true
@@ -178,6 +191,7 @@ func _round(index: int) -> void:
 			_tap(Vector2(1390, 75))
 			_check(track.train_view != camera, "switch camera")
 		await process_frame
+	_check(boarded == game.stops.size(), "no missed passengers")
 	await _wait(.81)
 	_check(bool(screen.visible_winner()), "arrival")
 	_check(_resume().sparks == before + 5, "fresh award")

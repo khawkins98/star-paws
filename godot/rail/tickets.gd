@@ -41,7 +41,7 @@ const ROWS := [
 	[
 		"An extra passenger",
 		"Collect the star, then go to the flag.",
-		"A star boards when the track crosses its square.",
+		"Lay track through F2. The star will hop on when the train arrives.",
 		"The star saw a ticket sailing towards the water tower.",
 		"A2 F2 F5 I5",
 		"D3 D4 G2 H2",

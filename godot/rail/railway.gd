@@ -1,6 +1,7 @@
 extends Node3D
 ## Draw the rails and place both carriages on the very same curve.
 signal arrived
+signal boarding(number: int, station: String)
 signal sound(key: String)
 const Batch := preload("res://flight/batch.gd")
 const Route := preload("res://rail/route.gd")
@@ -22,6 +23,7 @@ var plan: Route
 var valley := Valley.new()
 var engine := EngineCar.new()
 var car := EngineCar.new()
+var riders := preload("res://rail/passengers.gd").new()
 var eye := Camera3D.new()
 var ledge := MeshInstance3D.new()
 var line := Curve3D.new()
@@ -64,6 +66,8 @@ func setup(game: Route, still: bool) -> void:
 	add_child(car)
 	engine.build(false, plan.topic == 3)
 	car.build(true, plan.topic == 3, 0x1b50c6)
+	add_child(riders)
+	riders.setup(plan, eye, car, still)
 	lay()
 
 
@@ -121,6 +125,8 @@ func _process(delta: float) -> void:
 		_drive(minf(delta, .12))
 	else:
 		engine.animate(t, dist, 0., 0., quiet)
+		if not quiet:
+			riders.pose(t, 0., false)
 
 
 func drive(close_up: bool) -> void:
@@ -141,14 +147,21 @@ func drive(close_up: bool) -> void:
 
 func _drive(dt: float) -> void:
 	elapsed += dt
-	var left := maxf(0, total - dist)
+	var next := riders.marks[riders.seated] if riders.pending() else total
+	var left := maxf(0, next - dist)
 	var target := minf(MAX_SPEED, sqrt(left * 2. * ACCEL))
 	speed = move_toward(speed, target, dt * ACCEL)
-	dist = minf(total, dist + speed * dt)
-	if total - dist < .005:
-		dist = total
+	dist = minf(next, dist + speed * dt)
+	if next - dist < .005:
+		dist = next
 		speed = 0.
-		if not stopped:
+		if riders.pending():
+			if is_zero_approx(riders.hop):
+				var i := riders.seated
+				boarding.emit(i + 1, Route.label(plan.stops[i]))
+				sound.emit("secret")
+			riders.advance(dt)
+		elif not stopped:
 			stopped = true
 			elapsed = 0.
 	_pose(engine, dist)
@@ -163,6 +176,7 @@ func _drive(dt: float) -> void:
 		car.position += (b - a).normalized() * maxf(0., .9 - a.distance_to(b))
 	if train_view:
 		_follow(dt)
+	riders.pose(t, dist, true)
 	if stopped and elapsed > .58:
 		riding = false
 		overhead()
@@ -177,6 +191,7 @@ func reset() -> void:
 	car.visible = false
 	overhead()
 	_pose(engine, 0.)
+	riders.reset(line, plan.next, LIFT)
 
 
 func lay() -> void:

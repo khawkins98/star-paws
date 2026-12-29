@@ -103,6 +103,16 @@ func _intro(chapter: int) -> void:
 	var final := chapter == 4
 	UI.backdrop(self, "rail", .0)
 	UI.button(self, Rect2(35, 32, 175, 72), "Back", _leave, "ArrowLeft", "dark", 32)
+	if not final:
+		var stub := UI.panel(self, Rect2(908, 32, 652, 72), NIGHT, ACCENTS[chapter], 31)
+		UI.label(
+			stub,
+			Rect2(11, 4, 630, 64),
+			"Ticket %d   •   %s" % [game.level + 1, game.row[0]],
+			34,
+			Color.WHITE,
+			UI.TITLE
+		)
 	var panel := UI.panel(self, Rect2(49, 549, 1502, 312), NIGHT, ACCENTS[chapter], 38)
 	var nameplate: String = (
 		"Happy birthday, Flick!" if final else "Flick and " + Tickets.MAPS[chapter].to_lower()
@@ -257,6 +267,7 @@ func _play() -> void:
 	add_child(track)
 	track.setup(game, quiet)
 	track.arrived.connect(_arrive)
+	track.boarding.connect(_board)
 	track.sound.connect(sound.emit)
 	instruments = UI.view(self)
 	chart = Chart.new()
@@ -357,7 +368,7 @@ func _lower() -> void:
 func _refresh() -> void:
 	var toy := game.level == Tickets.TOY
 	var end: Vector2i = game.path.back()
-	metric.text = "%d sections" % (game.path.size() - 1)
+	metric.text = "1 section" if game.path.size() == 2 else "%d sections" % (game.path.size() - 1)
 	route_info.text = "End of track   •   " + Route.label(end)
 	if game.mode == Tickets.TURNS:
 		metric.text = "%d / %d turns" % [game.total, game.limit]
@@ -365,7 +376,9 @@ func _refresh() -> void:
 		metric.text = "%d / %d km" % [game.total, game.limit]
 		route_info.text = "Each step adds %d km" % game.unit
 	if game.stops.size() > 0 and game.mode != Tickets.SCALE:
-		route_info.text = "%d / %d stars" % [game.next, game.stops.size()]
+		route_info.text = "%d / %d stops" % [game.next, game.stops.size()]
+		if game.stops.size() == 1:
+			route_info.text = "Star waiting" if game.next else "Find 1 star"
 		if game.next < game.stops.size() and game.topic > 0:
 			route_info.text += "     •     Next " + Route.label(game.stops[game.next])
 	if (game.complete() or game.level == Tickets.TOY) and helper:
@@ -487,6 +500,10 @@ func _ride(beside: bool) -> void:
 	ride_bar.size.x = 1.
 	title.text = "Next stop   •   " + game.row[0] if game.complete() else "Test ride   •   " + game.row[0]
 	track.drive(beside)
+
+
+func _board(number: int, station: String) -> void:
+	title.text = "Star %d hops aboard at %s!" % [number, station]
 
 
 func _camera() -> void:
