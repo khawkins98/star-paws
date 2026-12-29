@@ -116,7 +116,7 @@ export const ghost = {
   ],
   61: [
     choose(
-      'Pip needs a torch. The shop’s name starts with “Echo” and ends in “ay”. A shell marks Echo Bay, a nut marks Echo Caves and a leaf marks Star Bay.',
+      'The torch shop’s name starts with “Echo” and ends in “ay”. A shell marks Echo Bay, a nut marks Echo Caves and a leaf marks Star Bay.',
       'Which symbol marks the shop?',
       ['A shell', 'A nut', 'A leaf'],
       'Keep only the names starting with “Echo”. Now read the last two letters of each.',

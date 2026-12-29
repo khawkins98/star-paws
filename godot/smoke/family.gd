@@ -152,6 +152,24 @@ func exercise() -> void:
 	game._summary()
 	_button("Try another")
 	_check(not game.demo and game.seed_index != initial, "switch to a fresh example")
+	var still := InputEventMouseMotion.new()
+	still.position = Vector2(1089, 609)
+	root.push_input(still, true)
+	var keyboard := InputEventKey.new()
+	keyboard.keycode = KEY_LEFT
+	keyboard.pressed = true
+	root.push_input(keyboard, true)
+	keyboard.pressed = false
+	root.push_input(keyboard, true)
+	for answer: Button in game.station.roster:
+		_check(answer.get_theme_stylebox("hover") == answer.get_theme_stylebox("normal"), "neutral handoff")
+	still.relative = Vector2(18, 9)
+	still.position += still.relative
+	root.push_input(still, true)
+	for answer: Button in game.station.roster:
+		_check(
+			answer.get_theme_stylebox("hover") != answer.get_theme_stylebox("normal"), "normal hover returns"
+		)
 	_check(pilot.logbook.is_empty() and pilot.sparks == 0, "no practice recorded yet")
 	pilot.solve(54, game.seed_index, false, true)
 	game._summary()

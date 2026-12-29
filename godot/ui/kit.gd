@@ -217,6 +217,8 @@ static func button(
 static func _tilt(btn: Button, speed: float) -> void:
 	if not btn.is_inside_tree() or reduced or btn.disabled:
 		return
+	if speed > 1. and btn.has_meta(&"waiting_for_pointer"):
+		return
 	if btn.has_meta(&"wiggle"):
 		var old: Tween = btn.get_meta(&"wiggle")
 		old.kill()

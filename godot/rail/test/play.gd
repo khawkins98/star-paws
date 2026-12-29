@@ -79,10 +79,22 @@ func _open() -> void:
 	root.add_child(host)
 	host._go("club")
 	await _wait(.6)
-	_tap(Vector2(1199, 642))
+	# Follow the illustrated train card across changes to the Clubhouse.
+	var card: Button
+	for option: Button in host.pages.find_children("*", "Button", true, false):
+		if option.accessibility_name.begins_with("Cloudline Express."):
+			card = option
+			break
+	if not card:
+		printerr("Rail failed: missing Cloudline card")
+		quit(1)
+		return
+	_tap(card.get_global_rect().get_center())
 	await _wait(.68)
-	_check(host.screen == "project", "open activity through club")
-	screen = host.pages.get_child(0)
+	screen = host.pages.get_child(0) as Cloudline
+	_check(host.screen == "project" and screen != null, "open railway through club")
+	if not screen:
+		quit(1)
 
 
 func _restart() -> void:

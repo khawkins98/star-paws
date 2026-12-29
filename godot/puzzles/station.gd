@@ -304,8 +304,29 @@ func _choices() -> void:
 		caption.resize_font_to_fit = false
 		btn.tooltip_text = ""
 		btn.set_meta(&"pick", i)
+		# The pointer left by Finish or Try another can be right over an
+		# answer. Don't suggest that choice when the new card appears.
+		btn.set_meta(&"waiting_for_pointer", true)
+		_neutral_hover(btn)
 		roster[i] = btn
 	UI.focus(roster[numbers[0]])
+
+
+func _neutral_hover(btn: Button) -> void:
+	if btn.has_meta(&"waiting_for_pointer"):
+		btn.add_theme_stylebox_override(&"hover", btn.get_theme_stylebox(&"normal"))
+
+
+func _input(event: InputEvent) -> void:
+	var moved: bool = event is InputEventMouseMotion and not event.relative.is_zero_approx()
+	var clicked: bool = event is InputEventMouseButton and event.pressed
+	if not moved and not clicked:
+		return
+	for choice: Button in roster:
+		if is_instance_valid(choice) and choice.has_meta(&"waiting_for_pointer"):
+			choice.remove_meta(&"waiting_for_pointer")
+			choice.remove_theme_stylebox_override(&"hover")
+	set_process_input(false)
 
 
 func _builder() -> void:
@@ -401,6 +422,7 @@ func _update_order() -> void:
 		roster[i].theme_type_variation = (
 			&"VioletDeck" if repairing and hints >= 2 and i == gap else &"BlueDeck"
 		)
+		_neutral_hover(roster[i])
 	reconsider.focus_neighbor_left = NodePath()
 	UI.clear(assembled)
 	if guessed.is_empty():
@@ -557,6 +579,7 @@ func _support(text: String, requested: bool = false) -> void:
 			text = "The gold edge marks the pod with an empty circle. Tap it to repair it."
 		else:
 			roster[0].theme_type_variation = &"VioletDeck"
+			_neutral_hover(roster[0])
 			text = "Look at the purple answer. " + str(q.hint)
 	_note(text, true)
 
