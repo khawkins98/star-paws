@@ -1,0 +1,28 @@
+{
+  "name": "star-paws",
+  "version": "1.0.0",
+  "description": "Three story adventures for learning maths and English through play.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && npm run portable",
+    "preview": "vite preview",
+    "portable": "node scripts/portable.mjs",
+    "test:browser": "npm run portable && node tests/browser.mjs && node tests/quests.mjs && node tests/tools.mjs && node tests/shipyard.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/lilita-one": "^6.0.0",
+    "@fontsource/nunito": "^6.0.1",
+    "lucide": "^1.96.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "private": true
+}

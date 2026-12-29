@@ -1,0 +1,346 @@
+.location {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65em;
+  padding: 0.6em 1em;
+  color: white;
+  background: #091749df;
+  border: 2px solid #759ff8;
+  border-radius: 33px;
+  font: 400 clamp(18px, 1.7vw, 28px) var(--display);
+}
+.location i {
+  border-radius: 50%;
+  background: var(--aqua);
+  width: 0.3em;
+  height: 0.3em;
+}
+.workshop:before {
+  background: #010a2f5c;
+  backdrop-filter: blur(2px);
+}
+#repair {
+  width: min(90vw, 850px);
+  animation: in 0.28s both;
+  font-size: clamp(17px, 2.4vh, 24px);
+}
+.console {
+  padding: 0 1.3em 1em;
+}
+.comms {
+  display: grid;
+  grid-template-columns: 16% 1fr 16%;
+  align-items: center;
+  text-align: center;
+  padding: 0.7em 0;
+  gap: 0;
+}
+.comms small {
+  display: block;
+  margin-bottom: 0.3em;
+}
+.comms h2 {
+  font-size: clamp(24px, 4.6vh, 46px);
+}
+.comms .pip {
+  width: 125%;
+  max-width: 7.2em;
+  margin: -53% 0 -18% -13%;
+  position: relative;
+  align-self: end;
+}
+.comms #replay {
+  justify-self: end;
+}
+.screen {
+  background: radial-gradient(at center, #143e84, #06143b 78%);
+  border-radius: 22px;
+  border: 2px solid #3d66bb;
+  box-shadow:
+    inset 0 4px 10px #020e42,
+    0 1px #90b4ff61;
+  padding: 0.85em 0.3em;
+}
+#question {
+  font: 400 1.42em var(--display);
+}
+#question b,
+#readout b {
+  font-weight: 1000;
+  color: var(--yellow);
+}
+#pods {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(7px, 1.6vw, 24px);
+  margin: 1em auto 0.4em;
+}
+.pod {
+  display: grid;
+  justify-items: center;
+  gap: 0.32em;
+  min-width: 44px;
+}
+.cells {
+  display: grid;
+  grid-template-rows: repeat(2, 1fr);
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: 0.22em;
+  padding: 0.54em 0.55em;
+  background: linear-gradient(100deg, #29468e, #13296a);
+  border: 3px solid #7d9de1;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 3px 1px #020e3e55,
+    0 3px #010837;
+  position: relative;
+}
+.cells:before,
+.cells:after {
+  content: '';
+  position: absolute;
+  top: -0.31em;
+  width: 56%;
+  height: 0.3em;
+  border-radius: 5px 5px 0 0;
+  background: #a2bffb;
+  left: 22%;
+}
+.cells:after {
+  top: auto;
+  bottom: -0.31em;
+  transform: rotate(180deg);
+  background: #6389dc;
+}
+.cells i {
+  display: block;
+  height: 1.55em;
+  width: 1.55em;
+  background: linear-gradient(130deg, #fff1ad 4%, #ffe03b 40%, #ff9105);
+  border: 2px solid #ffec79;
+  box-shadow:
+    0 2px #a44209,
+    inset 0 2px #fff5c3;
+  border-radius: 33%;
+}
+.size5 .cells,
+.size10 .cells {
+  grid-template-rows: repeat(5, 1fr);
+}
+.size5 .cells i,
+.size10 .cells i {
+  height: clamp(15px, 2.7vh, 26px);
+  width: clamp(19px, 2.92vh, 30px);
+  border-radius: 6px;
+}
+.pod.empty .cells i {
+  background: #031038;
+  box-shadow: none;
+  border-color: #264188;
+}
+.pod.on .cells {
+  border-color: #5cf8ff;
+  box-shadow:
+    0 0 20px #00daff66,
+    inset 0 0 20px #00daff55;
+  animation: power 0.25s ease-out;
+}
+.pod.on .cells i {
+  background: linear-gradient(120deg, #eeffff, #2bfcff 54%, #00adff);
+  border-color: #9cffff;
+  box-shadow:
+    0 0 0.45em #00eaff,
+    inset 0 2px #fff;
+}
+@keyframes power {
+  50% {
+    scale: 1.08;
+    translate: 0 -4px;
+  }
+}
+.pod strong {
+  font: 400 1.2em var(--display);
+  height: 1.15em;
+  color: var(--aqua);
+}
+#readout {
+  min-height: 1.35em;
+  color: #dbeaff;
+  font-size: 0.98em;
+}
+#actions,
+#hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+#actions {
+  margin: 1em 0 0.5em;
+}
+#actions button {
+  font-size: 1.18em;
+}
+#actions .answer {
+  width: 23%;
+  font-size: 1.75em;
+  padding: 0.2em;
+  min-height: 1.75em;
+}
+.answer:disabled {
+  opacity: 0.42;
+}
+#hint {
+  font-size: 0.87em;
+  color: #ddedff;
+  min-height: 44px;
+  margin: auto;
+  max-width: 38em;
+}
+#hint .help {
+  color: var(--yellow);
+  padding: 0 0.4em;
+}
+#plus:disabled,
+#minus:disabled {
+  opacity: 0.5;
+}
+#charge.ready {
+  outline: 3px solid #61fff1;
+  outline-offset: 6px;
+}
+.powered .screen {
+  border-color: var(--aqua);
+}
+.powered #question {
+  color: var(--aqua);
+}
+@media (max-width: 670px) {
+  #repair {
+    width: 100%;
+    font-size: clamp(16px, 4.4vw, 20px);
+  }
+  .console {
+    padding: 0 0.5em 0.4em;
+    border-radius: 24px;
+  }
+  .comms h2 {
+    font-size: clamp(22px, 6.2vw, 29px);
+  }
+  .comms .pip {
+    width: 145%;
+    margin-left: -17%;
+    margin-bottom: 0;
+  }
+  #question {
+    font-size: 1.27em;
+  }
+  #pods {
+    gap: 1.5vw;
+  }
+  .pod {
+    min-width: 0;
+  }
+  .cells {
+    padding: 0.49em 0.4em;
+    border-width: 2px;
+    border-radius: 10px;
+    min-width: 44px;
+  }
+  .size10 .cells {
+    padding: 0.4em 0.2em;
+    gap: 0.16em;
+  }
+  .size10 .cells i {
+    width: min(4vw, 1.3em);
+  }
+  .cells i {
+    width: 1.45em;
+  }
+  #actions {
+    gap: 0.65em;
+  }
+  #actions button {
+    padding: 0.5em 0.9em;
+    font-size: 1.1em;
+  }
+  #actions .answer {
+    width: 28%;
+    padding: 0.28em;
+  }
+  #minus {
+    padding: 0.4em !important;
+  }
+  #readout {
+    font-size: 0.93em;
+  }
+}
+@media (max-width: 350px) {
+  #actions {
+    gap: 8px;
+  }
+  #actions button {
+    font-size: 16px;
+    padding: 0.5em 0.65em;
+  }
+  .cells,
+  .size10 .cells {
+    min-width: 40px;
+  }
+}
+@media (orientation: landscape) and (max-height: 590px) {
+  .workshop {
+    padding: 7px 60px 12px;
+  }
+  .workshop header {
+    top: 9px;
+    left: 9px;
+    right: 9px;
+  }
+  .workshop .location {
+    display: none;
+  }
+  #repair {
+    width: min(72vw, 700px);
+    font-size: 16px;
+  }
+  .console {
+    padding: 0 10px 0.3em;
+  }
+  .comms {
+    padding: 0.4em 0;
+  }
+  .comms .pip {
+    width: 4em;
+    margin: -0.3em;
+  }
+  .comms h2 {
+    font-size: 22px;
+  }
+  .comms small {
+    display: none;
+  }
+  .screen {
+    padding: 0.38em;
+  }
+  #pods {
+    margin: 0.5em auto 0;
+  }
+  .cells {
+    font-size: 13px;
+  }
+  #actions {
+    margin: 0.6em auto 0.4em;
+  }
+  #actions button {
+    font-size: 17px;
+  }
+  #actions .answer {
+    font-size: 23px;
+  }
+  #hint {
+    min-height: 36px;
+  }
+}

@@ -1,0 +1,220 @@
+.yard #builder {
+  width: min(96vw, 1100px);
+  display: grid;
+  padding: clamp(14px, 2.6vw, 40px);
+  gap: 2vw;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  background: linear-gradient(140deg, #193887ed, #0b1957fa);
+}
+#grid {
+  width: min(100%, 74dvh);
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 1.6%;
+  gap: 3px;
+  background: #041449;
+  border-radius: 6%;
+  box-shadow:
+    inset 0 0 12px #02061c,
+    0 0 0 2px #629bee;
+}
+#grid button {
+  position: relative;
+  border: 1px solid #6aabf241;
+  background: #12285d;
+  border-radius: 18%;
+  aspect-ratio: 1;
+  min-height: 0;
+}
+#grid button:nth-child(7n + 4) {
+  background: #07549b;
+}
+#grid button:enabled:hover {
+  border-color: white;
+  background: #184586;
+  z-index: 1;
+}
+#grid button.match,
+#grid button.example {
+  outline: 3px solid #ffe84a;
+  z-index: 1;
+}
+#grid button.match::after {
+  content: '+';
+  color: var(--yellow);
+  font: 2rem var(--display);
+  position: absolute;
+}
+#grid button:focus-visible {
+  z-index: 2;
+}
+#builder i {
+  position: absolute;
+  inset: 1px;
+  background: linear-gradient(145deg, #fff6, transparent 58%, #01092933), var(--block);
+  box-shadow:
+    inset 0 2px 0 #ffffffa8,
+    inset 0 -4px 0 #08163855;
+  border-radius: 19%;
+  display: grid;
+  place-items: center;
+  --block: var(--coat);
+}
+#builder i.b2 {
+  --block: #d8e6ff;
+}
+#builder i.b3 {
+  --block: #08e6ff;
+}
+#builder i.b4 {
+  --block: #ffbc13;
+}
+#builder i.b4 svg {
+  color: #925000;
+}
+#builder i:empty::after {
+  content: '';
+  width: 55%;
+  aspect-ratio: 1;
+  border-radius: 45%;
+  background: linear-gradient(145deg, #ffffff33, #14265722);
+  box-shadow:
+    0 2px 2px #16235066,
+    inset 0 2px #ffffff77;
+}
+#builder i.jet {
+  background: linear-gradient(90deg, #33508e, #99c2ec, #1a3382);
+  inset: 0 7%;
+}
+#builder i.jet::after {
+  width: 85%;
+  height: 34%;
+  background: #56faff;
+  margin-top: 55%;
+  box-shadow: 0 3px 14px #18dfff;
+}
+#builder i.canopy {
+  background: radial-gradient(ellipse at 30% 20%, white 3%, #4fe5ff 9%, #007dee 25%, #001747 65%);
+  border: 3px solid #a6cdff;
+  inset: -81% 4% 1%;
+  z-index: 1;
+  border-radius: 65% 65% 38% 38%;
+}
+#builder .canopy::after {
+  display: none;
+}
+#builder .tip {
+  text-align: left;
+  min-height: 4.5em;
+  max-width: 23em;
+  line-height: 1.28;
+}
+#builder .tip .bit {
+  width: 23%;
+}
+#builder .build-tools,
+#tools {
+  display: grid;
+  gap: clamp(12px, 1.9vh, 28px);
+}
+.build-tools small {
+  margin-bottom: -0.6em;
+}
+#builder .inks button:not(.round) {
+  position: relative;
+  width: clamp(37px, 5vw, 68px);
+  aspect-ratio: 1;
+  min-height: 0;
+}
+#builder .inks button[aria-pressed='true'] {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+  border-radius: 22%;
+}
+#builder #mirror[aria-pressed='true'] {
+  color: var(--aqua);
+}
+#builder button:not(.round, .inks button, #grid button) {
+  font-size: clamp(17px, 1.7vw, 25px);
+  padding: 0.55em 0.76em;
+}
+#erase:disabled {
+  opacity: 0.55;
+}
+#blocks-left {
+  color: var(--yellow);
+  font: clamp(24px, 2.1vw, 36px) var(--display);
+}
+#classic {
+  font-size: clamp(16px, 1.4vw, 25px);
+  margin-bottom: 1em;
+}
+@media (max-width: 740px), (max-aspect-ratio: 1/1) {
+  .yard #builder {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    width: min(94vw, 560px);
+    padding: 16px 10px 22px;
+  }
+  #grid {
+    width: min(100%, 49dvh);
+    min-width: min(100%, 300px);
+  }
+  #builder .tip .bit {
+    width: 55px;
+  }
+  #builder .tip {
+    min-height: 0;
+    padding: 0 4px;
+    max-width: 25em;
+  }
+  #builder small {
+    display: none;
+  }
+  #builder .build-tools {
+    gap: 11px;
+  }
+  .build-tools h2 {
+    font-size: 26px;
+  }
+}
+@media (max-width: 365px) {
+  #builder button:not(.round, .inks button, #grid button) {
+    padding: 0.5em 0.48em;
+  }
+  #builder .row {
+    gap: 7px;
+  }
+}
+@media (max-height: 580px) and (min-width: 660px) {
+  .yard #builder {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 95vw;
+    padding: 14px;
+  }
+  #builder small {
+    display: none;
+  }
+  #builder .tip .bit {
+    width: 50px;
+  }
+  #builder .tip {
+    min-height: 0;
+  }
+  .yard.centered {
+    padding: 66px 0 12px;
+  }
+  #builder .build-tools,
+  #tools {
+    gap: 10px;
+  }
+}
+#buildActions {
+  margin-top: 0.35em;
+  flex-wrap: wrap;
+}
+#grid button.match::after {
+  line-height: 1;
+}

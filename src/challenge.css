@@ -1,0 +1,456 @@
+[hidden] {
+  display: none !important;
+}
+.hub .route {
+  position: relative;
+  width: min(29vw, 420px);
+}
+.hub .route > div {
+  height: min(25vh, 17vw);
+  background-position: 49% 35%;
+}
+.hub .route section {
+  width: 100%;
+}
+.hub .route small {
+  color: #86fdff;
+  letter-spacing: 0.07em;
+}
+.hub .route p {
+  font-size: 0.87em;
+  color: #e5f5ff;
+  min-height: 2.55em;
+  justify-content: center;
+  max-width: 18em;
+}
+.hub .route .done {
+  font-size: 16px;
+  aspect-ratio: auto;
+  width: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.35em 0.65em;
+  border-radius: 20px;
+}
+.quick section {
+  max-width: 1100px;
+  width: 95%;
+}
+.paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2vw;
+  margin: 1.4em auto;
+}
+.paths .card {
+  padding: 1em 0.82em;
+  gap: 0.25em;
+}
+.path {
+  display: grid;
+  grid-template-columns: 25% auto 1em;
+  text-align: left;
+  justify-content: stretch;
+  gap: 0.7em;
+  padding: 0.4em;
+  font: 400 clamp(18px, 1.9vw, 29px) var(--display);
+  width: 100%;
+  border-radius: 16px;
+}
+.path:hover {
+  background: #4367b8;
+}
+.path .thumb {
+  width: 100%;
+  aspect-ratio: 1.38;
+  object-fit: cover;
+  border: 2px solid #83aaff;
+  border-radius: 12px;
+}
+.path p {
+  font: 800 clamp(14px, 1.25vw, 21px)/1.2 Nunito;
+  color: #9cf4ff;
+  margin-top: 0.24em;
+}
+#challenge {
+  width: min(92vw, 960px);
+  font-size: clamp(18px, 2.4vh, 24px);
+  animation: in 0.24s both;
+}
+#challenge .comms {
+  grid-template-columns: 14% 1fr 14%;
+}
+#challenge .comms .mini {
+  justify-self: end;
+  color: var(--yellow);
+  font-size: 1.9em;
+}
+#challenge .screen {
+  padding: 1em 1.2em;
+  display: grid;
+  justify-items: center;
+  gap: 0.66em;
+}
+#challenge .screen p {
+  max-width: 33em;
+}
+#challenge h3 {
+  font-size: 1.32em;
+  color: var(--yellow);
+  line-height: 1.14;
+}
+#challenge .source {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+#challenge .solution {
+  color: var(--aqua);
+}
+#challenge .solution svg {
+  vertical-align: middle;
+}
+#challenge button {
+  font-size: 1em;
+  line-height: 1.15;
+}
+#challenge button:disabled {
+  opacity: 0.36;
+}
+#choices,
+#commands,
+#assembled {
+  display: flex;
+  gap: 0.68em;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#choices {
+  margin: 1em auto 0.5em;
+}
+#choices.decisions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#choices.decisions button {
+  padding: 0.62em 0.52em;
+  min-height: 2.75em;
+  height: 100%;
+}
+#choices.pieces button {
+  font-family: Nunito;
+  font-weight: 1000;
+  border-radius: 0.68em;
+  padding: 0.42em 0.77em;
+}
+#assembled {
+  min-height: 2.16em;
+  padding: 0.25em 0.78em;
+  border: 2px dashed #6799db;
+  border-radius: 0.6em;
+  gap: 0.35em;
+  min-width: 65%;
+  background: #030b37c4;
+}
+#assembled em {
+  font-size: 0.85em;
+  font-style: normal;
+  color: #a6cafe;
+}
+#assembled span {
+  animation: pop 0.25s both;
+  color: #99ffff;
+}
+#commands {
+  margin-top: 0.7em;
+}
+#commands .help {
+  color: var(--yellow);
+  padding: 0 0.5em;
+  font-size: 0.95em;
+}
+#feedback {
+  margin: 1em auto 0.15em;
+  max-width: 34em;
+  font-size: 0.92em;
+  color: #bffaff;
+}
+#feedback:empty {
+  display: none;
+}
+#undo {
+  width: 46px;
+}
+.clock {
+  width: 6.5em;
+  height: 6.5em;
+  flex: none;
+}
+.fraction,
+.blocks,
+.blocks div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  background: #051441;
+  border: 2px solid #96bcff;
+  border-radius: 10px;
+}
+.fraction i {
+  width: 1.2em;
+  height: 2.5em;
+  background: #244790;
+  border-radius: 4px;
+}
+.fraction .filled,
+.blocks b {
+  background: linear-gradient(120deg, #fff98c, #ffaa0a);
+}
+.blocks {
+  background: none;
+  border: none;
+  padding: 0;
+}
+.blocks div {
+  flex-direction: column;
+}
+.blocks b {
+  width: 0.9em;
+  height: 0.8em;
+  border-radius: 4px;
+}
+details {
+  margin: 0.5em 0;
+  cursor: pointer;
+  font-size: 17px;
+}
+summary {
+  font: 400 1.2em var(--display);
+  color: var(--yellow);
+}
+@media (max-aspect-ratio: 1/1), (max-width: 750px) {
+  .hub .route {
+    width: min(94vw, 610px);
+    grid-template-columns: 37% auto;
+    grid-template-rows: auto;
+    align-items: center;
+  }
+  .hub .route > div {
+    height: 100%;
+    min-height: 16vh;
+    align-self: stretch;
+  }
+  .hub .route section {
+    padding: 0.76em;
+    gap: 0.35em;
+  }
+  .hub .route h2 {
+    font-size: clamp(23px, 3.8vw, 33px);
+  }
+  .hub .route p {
+    min-height: auto;
+  }
+  .hub .route strong {
+    margin: 0;
+  }
+  .paths {
+    grid-template-columns: 1fr;
+    margin: 1em auto;
+    gap: 1.25em;
+    max-width: 530px;
+  }
+  .paths .card {
+    gap: 0;
+    padding: 0.6em;
+  }
+  .path {
+    grid-template-columns: 20% auto 1em;
+    padding: 0.3em;
+  }
+  #challenge {
+    font-size: clamp(17px, 2.9vw, 23px);
+  }
+  #challenge .source {
+    flex-direction: column;
+  }
+}
+@media (max-width: 580px) {
+  .hub .route section {
+    padding: 0.64em 0.25em;
+  }
+  .hub .route p {
+    font-size: 0.84em;
+  }
+  .hub .route small {
+    font-size: 10px;
+  }
+  .hub .route strong {
+    font-size: 16px;
+  }
+  .hub .route .done {
+    font-size: 13px;
+  }
+  #challenge {
+    width: 100%;
+    padding-bottom: 0.9em;
+  }
+  #challenge .screen {
+    padding: 0.75em;
+  }
+  #challenge .comms .mini {
+    font-size: 1.3em;
+  }
+  #challenge h3 {
+    font-size: 1.17em;
+  }
+  #choices {
+    gap: 0.65em 0.5em;
+  }
+  #choices.decisions {
+    grid-template-columns: 1fr;
+  }
+  #choices.decisions button {
+    padding: 0.42em;
+    min-height: 44px;
+  }
+  #choices.pieces button {
+    padding: 0.4em 0.68em;
+  }
+  #choices.pieces {
+    gap: 0.78em 0.55em;
+  }
+  #commands {
+    gap: 0.35em;
+  }
+  #commands button {
+    font-size: 17px;
+  }
+  #assembled {
+    min-width: 95%;
+  }
+  .quick .row button {
+    font-size: 17px;
+    padding: 0.68em 0.77em;
+  }
+  .quick section {
+    width: 100%;
+  }
+}
+@media (max-height: 590px) and (orientation: landscape) {
+  #challenge {
+    font-size: 16px;
+  }
+  #challenge .screen {
+    padding: 0.5em;
+    gap: 0.45em;
+  }
+  #challenge .source {
+    flex-direction: row;
+  }
+  #choices,
+  #commands {
+    margin-top: 0.6em;
+  }
+  #challenge .comms .mini {
+    font-size: 1.3em;
+  }
+  #challenge .clock {
+    width: 5.2em;
+    height: 5.2em;
+  }
+}
+#commands #note {
+  color: var(--aqua);
+}
+#notes {
+  margin: 0.65em auto;
+  color: var(--aqua);
+  font-size: 0.87em;
+}
+#notes canvas {
+  display: block;
+  width: min(100%, 660px);
+  background-color: #071642;
+  background-image: radial-gradient(#4a69ad 1.5px, transparent 1.5px);
+  background-size: 21px 21px;
+  border-radius: 16px;
+  border: 2px solid #6aacff;
+  margin: 0.6em auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+#notes div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+#notes .round {
+  width: 44px;
+}
+.marking {
+  line-height: 1.75;
+}
+.marking span {
+  cursor: pointer;
+  border-bottom: 1px dashed #7dcfff;
+  padding: 0.2em 0;
+}
+.marking span:hover,
+.marked {
+  color: #0a1a54;
+  background: #ffe969;
+  border-radius: 0.2em;
+}
+@media (max-width: 520px) {
+  #commands {
+    gap: 0.65em 0.45em;
+  }
+  #commands .help {
+    font-size: 15px;
+    padding: 0 0.2em;
+  }
+  #commands #send {
+    padding: 0.5em 0.7em;
+  }
+}
+
+#skills {
+  font-size: clamp(17px, 1.52vw, 22px);
+  padding: 0.5em 0.84em;
+}
+.skills {
+  text-align: left;
+}
+.skills h3 {
+  color: var(--aqua);
+  font-size: 1.32em;
+  margin-top: 0.7em;
+}
+.skills button,
+.skills summary {
+  width: 100%;
+  border-bottom: 1px solid #fff3;
+  padding: 0.66em 0;
+  cursor: pointer;
+}
+.skills button {
+  text-align: left;
+  justify-content: space-between;
+  font-size: 0.95em;
+}
+.skills details[open] summary {
+  color: var(--yellow);
+}
+.skills summary span {
+  display: block;
+  margin-left: 1.3em;
+  color: #b5efff;
+  font-size: 0.86em;
+}
