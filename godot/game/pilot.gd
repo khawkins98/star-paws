@@ -32,6 +32,7 @@ var ship := ""
 var fleet: Dictionary = {}
 var projects: Dictionary = {}
 var plays: Dictionary = {}
+var replies: Dictionary = {}
 var outfit: Dictionary = {}
 var gadget := 0
 var draft := ""
@@ -122,6 +123,11 @@ func resume() -> void:
 		outfit = preload("res://locker/wardrobe.gd").new(data.outfit, sparks).save()
 	if data.get("plays") is Dictionary:
 		plays = preload("res://theatre/reel.gd").valid(data.plays)
+	if data.get("replies") is Dictionary:
+		for i in 18:
+			var choice: Variant = data.replies.get(str(i))
+			if (choice is float or choice is int) and (choice == 0 or choice == 1):
+				replies[str(i)] = int(choice)
 	paint = _integer(data, "paint", 4)
 	round = _integer(data, "round", 999999)
 	ship = _board(data.get("ship"))
@@ -241,6 +247,7 @@ func store() -> void:
 				"fleet": fleet,
 				"projects": projects,
 				"plays": plays,
+				"replies": replies,
 				"outfit": outfit,
 				"gadget": gadget,
 				"round": round,

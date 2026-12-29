@@ -164,6 +164,10 @@ func _go(kind: String, arg: int = 0) -> void:
 			_locker()
 		"theatre":
 			_theatre(arg)
+		"cast":
+			_deck("cast", arg)
+		"mail":
+			_sky_mail()
 		"gadget":
 			pilot.gadget = arg
 			pilot.store()
@@ -258,6 +262,7 @@ func _travel(flying: bool) -> void:
 		world.nearby.connect(hud.nearby)
 		world.requested.connect(_station)
 		world.friend_found.connect(_friend)
+		world.letter.connect(_sky_mail.bind(location))
 		world.spark.connect(_pickup)
 		sound.score(_track(ep))
 	world.event.connect(hud.event)
@@ -375,7 +380,7 @@ func _pause_menu() -> void:
 				% preload("res://flight/gadget.gd").NAMES[pilot.gadget]
 			)
 		else:
-			controls = "Move with the left stick. A jumps. Hold A to glide. X finds the station. Y throws a toy to Bit."
+			controls = "Move with the stick. A jumps. Hold to glide. X finds the station. Y plays catch. RB opens sky mail."
 	elif not station:
 		controls = (
 			(
@@ -383,7 +388,7 @@ func _pause_menu() -> void:
 				% preload("res://flight/gadget.gd").NAMES[pilot.gadget]
 			)
 			if screen == "flight"
-			else "Tap a place to walk. Space jumps. Hold to glide. E takes you to the next station."
+			else "Tap to walk. Space jumps. Hold to glide. E finds the station. F plays catch. M opens sky mail."
 		)
 	UI.label(box, Rect2(82, 135, 712, 108), controls, 29, UI.PALE, UI.BODY, HORIZONTAL_ALIGNMENT_CENTER, true)
 	UI.focus(UI.button(box, Rect2(112, 279, 652, 89), "Keep playing", _dismiss, "Play", "gold", 45))
@@ -482,6 +487,8 @@ func _escape() -> void:
 			_settings(0)
 		"settings":
 			_pause_menu()
+		"mail":
+			modal.get_child(-1).back()
 		"pause", "tools", "draw":
 			_dismiss()
 		_:
@@ -494,6 +501,8 @@ func _escape() -> void:
 					journal.back()
 				"adventure":
 					_deck("quick")
+				"cast":
+					_deck("club", 4)
 				"project":
 					_return_from_game()
 				"locker", "theatre":
@@ -993,7 +1002,40 @@ func _archive(which: String, arg: int) -> void:
 			crew.explore.connect(_find_friend)
 			crew.chosen.connect(_select_friend)
 			crew.direct.connect(_theatre)
+			crew.mail.connect(_sky_mail)
 			pages.add_child(crew)
+
+
+func _sky_mail(at: int = -1) -> void:
+	if overlay or station or screen not in ["crew", "walk", "club"]:
+		return
+	if at < 0:
+		at = 0
+		for i in 18:
+			if not pilot.replies.has(str(i)):
+				at = i
+				break
+	_cover("mail")
+	sound.speak(0)
+	sound.fx("ready")
+	var mail := preload("res://sky/post.gd").new()
+	UI.mount(modal, mail, UI.SCREEN)
+	mail.saved = pilot.saved
+	mail.closed.connect(_close_mail)
+	mail.sound.connect(sound.fx)
+	mail.sent.connect(
+		func(where: int, choice: int) -> void:
+			pilot.replies[str(where)] = choice
+			pilot.store()
+			mail.saved = pilot.saved
+	)
+	mail.open(at, pilot.replies, pilot.atlas.books)
+
+
+func _close_mail() -> void:
+	_dismiss()
+	if screen == "club":
+		_deck("club", 5)
 
 
 func _theatre(id: int) -> void:
@@ -1017,7 +1059,9 @@ func _record_show(id: int, data: Dictionary) -> void:
 
 
 func _close_show(destination: String, id: int) -> void:
-	if destination == "crew":
+	if destination == "cast":
+		_deck("cast", id)
+	elif destination == "crew":
 		_archive("crew", 0)
 		pages.get_child(0).select_friend(id)
 	else:

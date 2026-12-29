@@ -18,7 +18,7 @@ var spin := 0.
 var speed := 0.
 
 
-func setup(reduced: bool) -> void:
+func setup(reduced: bool, portraits_only := false) -> void:
 	still = reduced
 	sheet = _camera(Vector2i(COLUMNS, ROWS) * TILE, 6.)
 	sheet.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -27,6 +27,9 @@ func setup(reduced: bool) -> void:
 		mini.position = Vector3((i % COLUMNS) * 2. - 5., 1.82 - floori(i / 6.) * 2., 0)
 		mini.rotation = Vector3(-.066, .112, 0.)
 		mini.scale = Vector3.ONE * 1.061
+	if portraits_only:
+		set_process(false)
+		return
 	stage = _camera(Vector2i(640, 416), 2.02)
 	stage.msaa_3d = Viewport.MSAA_2X
 	_podium()

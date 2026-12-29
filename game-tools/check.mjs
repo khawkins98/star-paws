@@ -12,6 +12,7 @@ const tests = [
   ['flight/test/powers', 'powers'],
   ['world/test/traversal', 'walk'],
   ['crew/test/roster', 'crew'],
+  ['sky/test', 'mail'],
   ['hangar/test/smoke', 'ships'],
   ['locker/test/show', 'locker'],
   ['theatre/test/props', 'props'],

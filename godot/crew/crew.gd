@@ -4,6 +4,7 @@ signal back
 signal chosen(id: String)
 signal explore(place: int)
 signal direct(place: int)
+signal mail
 
 const UI := preload("res://ui/kit.gd")
 const Friend := preload("res://world/companion.gd")
@@ -127,9 +128,13 @@ func _ready() -> void:
 
 func _heading() -> void:
 	home = UI.button(self, Rect2(34, 30, 78, 73), "", back.emit, "House", "dark", 38, "Home")
-	UI.label(self, Rect2(141, 16, 795, 94), "Captain Lucian’s crew", 57, WHITE, UI.TITLE, LEFT)
+	UI.label(self, Rect2(141, 16, 553, 94), "Captain Lucian’s crew", 54, WHITE, UI.TITLE, LEFT)
+	var inbox := UI.button(self, Rect2(717, 31, 247, 70), "Sky mail", mail.emit, "NotebookPen", "mint", 33)
 	buddy = UI.button(self, Rect2(986, 31, 353, 70), "", _show_buddy, "", "dark", 29, "Show my buddy")
 	buddy.tooltip_text = ""
+	buddy.focus_neighbor_left = buddy.get_path_to(inbox)
+	inbox.focus_neighbor_right = inbox.get_path_to(buddy)
+	inbox.focus_neighbor_left = inbox.get_path_to(home)
 	UI.icon(buddy, Rect2(21, 14, 41, 41), "Crown", UI.GOLD)
 	friend_title = UI.label(buddy, Rect2(73, 0, 259, 69), "", 29, WHITE, UI.BOLD, LEFT)
 	var wallet := UI.panel(self, Rect2(1360, 31, 204, 70), UI.NAVY, UI.LINE, 34)

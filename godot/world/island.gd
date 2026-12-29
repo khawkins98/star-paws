@@ -7,6 +7,7 @@ signal finished
 signal hint(text: String)
 signal nearby(enabled: bool)
 signal friend_found(id: String)
+signal letter
 
 const Kit = preload("res://world/kit.gd")
 const Biome = preload("res://world/biome.gd")
@@ -41,6 +42,8 @@ var finale := Finale.new()
 var items := Beacons.new()
 var pilot := Pip.new()
 var travelling: Friend
+var courier := preload("res://sky/mallow.gd").new()
+var post_opened := false
 var hidden_friend: Friend
 var invitation: Node3D
 var friend_spot := Vector3.ZERO
@@ -125,6 +128,8 @@ func _ready() -> void:
 	pilot.bit.global_position = pilot.position + Vector3(1.11, 1.65, -.42)
 	relay.setup(landmarks, items, pilot.bit)
 	finale.setup(landmarks)
+	add_child(courier)
+	courier.build()
 	shade = k.node(self)
 	k.shadow(Z, .796, .489, .59)
 	k.shadow(Vector3(0, 0, .048), .339, .229, .46)
@@ -168,6 +173,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		captured = true
 	elif e.is_action_pressed(Walk.PLAY):
 		inspect(relay.nearest(pilot.position, stage))
+		captured = true
+	elif e.is_action_pressed(Walk.POST):
+		read_mail()
 		captured = true
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		pointing = e.pressed
@@ -280,6 +288,9 @@ func step_towards(screen: Vector2, first := true) -> void:
 			pointing = false
 			inspect(craft)
 			return
+		if courier.near_tap(cam, screen):
+			read_mail()
+			return
 	var ray := cam.project_ray_normal(screen)
 	var from := cam.project_ray_origin(screen)
 	var p := from + ray * (from.y / -minf(-.03, ray.y))
@@ -289,6 +300,16 @@ func step_towards(screen: Vector2, first := true) -> void:
 	if p.z < goal.z - 2.6 and pilot.position.z > goal.z:
 		p = goal
 	_walk_to(clamp_safe(p))
+
+
+func read_mail() -> void:
+	if not active or pending or won:
+		return
+	pointing = false
+	post_opened = true
+	if not reduced:
+		courier.greet()
+	letter.emit()
 
 
 func inspect(index: int) -> void:
@@ -627,6 +648,14 @@ func _physics_process(dt: float) -> void:
 		if not is_near and marker_delay <= 0.:
 			if idle > 7.5:
 				tell("Tap the gold paw and Bit will guide you.")
+			elif idle > 5.2 and not post_opened:
+				tell(
+					(
+						"Sky mail! Press RB to read a letter."
+						if preload("res://ui/kit.gd").controller
+						else "Sky mail! Tap the blue whale or press M."
+					)
+				)
 			elif idle > 3.1 and relay.catches == 0:
 				var i := relay.nearest(pilot.position, stage)
 				if relay.in_view(cam, i):
@@ -678,6 +707,7 @@ func follow(dt: float, instant := false) -> void:
 
 func present(dt: float) -> void:
 	var p := pilot.position
+	courier.cruise(p, anim_time, dt, geo.opposite, reduced, won)
 	var height := body_y - surface_y
 	pilot.wave = (
 		0.

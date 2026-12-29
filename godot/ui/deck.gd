@@ -34,6 +34,8 @@ func show_page(player: Pilot, which: String, index: int = 0) -> void:
 			_quick()
 		"club":
 			_club()
+		"cast":
+			_cast()
 		"adventure":
 			_choose_place()
 		"free_done":
@@ -365,40 +367,92 @@ func _club() -> void:
 	heading("Clubhouse", "Captain Lucian’s")
 	var options := [
 		["Star Haven", "Build an island home for your crew.", "garden", "House", "89ffbd"],
-		["Word Works", "Mend the messages on Bit’s radio.", "wireless", "Radio", "f9b9ff"],
-		["Star Freight", "Use a magnet to balance the cargo.", "freight", "Magnet", "ffcb69"],
-		["Cloudline Express", "Lay the tracks. Give Flick a ride!", "rail", "Route", "78e9ff"]
+		["Word Works", "Build words to fix Bit’s radio.", "wireless", "Radio", "f9b9ff"],
+		["Star Freight", "Balance parcels for sleepy Nori.", "freight", "Magnet", "ffcb69"],
+		["Cloudline Express", "Lay the tracks. Give Flick a ride!", "rail", "Route", "78e9ff"],
+		["Make a play", "Choose words and direct the show.", "biscuit", "BookOpen", "ffdfa4"],
+		["Sky mail", "Help Mallow deliver a parcel.", "mallow", "NotebookPen", "6cf5ed"]
 	]
 	for i in options.size():
 		var row: Array = options[i]
 		var tint := Color(row[4])
+		var pick := go("project", i)
+		var bookmark := ""
+		if i == 4:
+			pick = go("cast", 4)
+			var n := pilot.plays.size()
+			if n:
+				bookmark = "%d friend%s" % [n, "" if n == 1 else "s"]
+		elif i == 5:
+			pick = go("mail")
+			if pilot.replies:
+				bookmark = "%d / 18 stamps" % pilot.replies.size()
+		else:
+			bookmark = pilot.project_label(i)
 		var card := UI.button(
 			self,
-			Rect2(78 + i % 2 * 738, 157 + floori(i / 2.0) * 355, 705, 323),
+			Rect2(62 + i % 3 * 500, 151 + floori(i / 3.0) * 365, 475, 337),
 			"",
-			go("project", i),
+			pick,
 			"",
 			"clear",
 			32,
 			row[0] + ". " + row[1]
 		)
 		card.tooltip_text = ""
-		var painting := UI.card(card, Rect2(0, 0, 705, 323), row[2], tint, 32, 1.07)
-		if i >= 2:
-			painting.material.set_shader_parameter("crop_offset", -.085)
-		var bookmark := pilot.project_label(i)
+		UI.card(card, Rect2(0, 0, 475, 337), row[2], tint, 32, 1.09)
 		if bookmark:
-			var saved := UI.panel(card, Rect2(468, 19, 213, 50), UI.NAVY, tint, 23, 2)
-			UI.icon(saved, Rect2(17, 11, 27, 27), "Bookmark", tint)
-			UI.label(saved, Rect2(52, 0, 145, 50), bookmark, 26, Color.WHITE, UI.BOLD)
-			card.accessibility_name += ". " + bookmark
-		UI.icon(card, Rect2(32, 212, 61, 61), row[3], tint)
-		UI.label(card, Rect2(115, 188, 489, 66), row[0], 51, Color.WHITE, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
-		UI.label(card, Rect2(115, 253, 540, 47), row[1], 28, tint, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT)
-		UI.icon(card, Rect2(622, 211, 53, 53), "CirclePlay", Color.WHITE)
-		UI.arrive(card, .05 * i)
+			var saved := UI.panel(card, Rect2(260, 15, 196, 44), UI.NAVY, tint, 20, 2)
+			UI.icon(saved, Rect2(12, 9, 25, 25), "Bookmark", tint)
+			UI.label(saved, Rect2(41, 0, 144, 44), bookmark, 24, Color.WHITE, UI.BOLD)
+			card.accessibility_name += " " + bookmark
+		UI.icon(card, Rect2(22, 227, 41, 41), row[3], tint)
+		UI.label(card, Rect2(74, 213, 378, 68), row[0], 46, Color.WHITE, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
+		UI.label(card, Rect2(23, 276, 432, 43), row[1], 26, tint, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT)
+		UI.arrive(card, .043 * i)
 		if i == page:
 			UI.focus(card)
+
+
+func _cast() -> void:
+	UI.backdrop(self, "playhouse", .56)
+	back("club", 4)
+	heading("Choose your star", "Make a play")
+	var cast := preload("res://crew/portraits.gd").new()
+	add_child(cast)
+	cast.setup(true, true)
+	var grid := GridContainer.new()
+	grid.position = Vector2(57, 156)
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 15)
+	grid.add_theme_constant_override("v_separation", 18)
+	add_child(grid)
+	for id in 18:
+		var character: String = preload("res://world/companion.gd").IDS[id].capitalize()
+		var title: String = preload("res://theatre/scripts.gd").PLAYS[id][0]
+		var existing := pilot.plays.has(str(id))
+		var card := UI.button(
+			grid,
+			Rect2(0, 0, 235, 219),
+			"",
+			go("theatre", id),
+			"",
+			"blue" if existing else "dark",
+			32,
+			character + ". " + title
+		)
+		card.tooltip_text = ""
+		card.custom_minimum_size = card.size
+		UI.texture(card, Rect2(53, 0, 129, 129), cast.portrait(id), false)
+		if existing:
+			UI.icon(card, Rect2(178, 17, 36, 36), "BookMarked", UI.GOLD)
+		UI.label(card, Rect2(8, 116, 219, 43), character, 35, UI.GOLD if existing else Color.WHITE, UI.TITLE)
+		UI.label(
+			card, Rect2(12, 157, 211, 54), title, 25, UI.MINT, UI.BOLD, HORIZONTAL_ALIGNMENT_CENTER, true
+		)
+		if id == page:
+			UI.focus(card)
+	UI.arrive(grid)
 
 
 func _quick() -> void:
