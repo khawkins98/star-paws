@@ -104,6 +104,13 @@ func run() -> void:
 			_press(letter[2 + a * 2])
 			_check(inbox.answer == a and game.pilot.replies[str(i)] == a, "choose")
 			_check(inbox.replies.size() == i + 1 and inbox.souvenir.inked, "one stamp per letter")
+			_check(inbox.souvenir.reply == a, "stamp keeps the reply")
+			if i == 9:
+				var friends: Node3D = inbox.postie.passengers
+				_check(
+					friends.bird.visible == (a == 1) and friends.hook.visible == (a == 0), "matching stowaway"
+				)
+			_check(inbox.postie.bag.visible == (i != 9), "bag returns to side after high tide")
 			await _view("finish-%02d-%d" % [i, a])
 		if i in [3, 17]:
 			_press("Stamp book")

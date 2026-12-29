@@ -33,6 +33,7 @@ const WHITE := Color.WHITE
 const O := Vector2.ZERO
 var page := 0
 var inked := false
+var reply := -1
 
 
 func attach(parent: Control, centre: Vector2, width: float, index: int, earned: bool, lean: float) -> void:
@@ -195,6 +196,15 @@ func _picture() -> void:
 			)
 			lines([-15, 17, 20, -24], WHITE, 4)
 		9:
+			if reply == 1:
+				tile([23, 0, 38, -8, 29, 14], BLUE)
+				dot(2, 7, 23, WHITE)
+				dot(-15, -11, 18, WHITE)
+				dot(-19, -14, 4, INK)
+				tile([-31, -11, -42, -6, -30, -3], GOLD)
+				dot(10, 6, 13, BLUE)
+				lines([4, 3, 14, 1], CREAM, 3)
+				return
 			for s in [-1, 1]:
 				for i in 3:
 					lines([s * 19, 5 + i * 6, s * 31, 8 + i * 7, s * (36 - i * 4), 5 + i * 11], PINK, 4)
@@ -238,9 +248,16 @@ func _picture() -> void:
 			dot(0, 7, 10, ROSE)
 			lines([0, 2, 6, -4], LEAF, 4)
 		15:
-			lines([10, -21, 10, 5, -14, 21, -22, 21], PINK, 29)
-			lines([-4, -26, 24, -26], WHITE, 10)
-			star(11, 2, 10, CREAM)
+			if reply == 0:
+				dot(0, -1, 29, PINK)
+				draw_rect(Rect2(-29, 0, 58, 18), PINK)
+				lines([-29, 17, 29, 17], CREAM, 12)
+				star(0, -6, 11, CREAM)
+				dot(0, -33, 8, GOLD)
+			else:
+				lines([10, -21, 10, 5, -14, 21, -22, 21], PINK, 29)
+				lines([-4, -26, 24, -26], WHITE, 10)
+				star(11, 2, 10, CREAM)
 		16:
 			lines([-6, 11, -18, 35], GOLD, 10)
 			dot(6, -8, 29, GOLD)

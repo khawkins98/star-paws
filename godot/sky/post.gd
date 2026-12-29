@@ -64,6 +64,7 @@ func _turn(index: int, rewrite := false) -> void:
 	page = posmod(index, MAIL.size())
 	portrait.render_target_update_mode = SubViewport.UPDATE_ONCE if UI.reduced else SubViewport.UPDATE_ALWAYS
 	answer = -1 if rewrite else replies.get(str(page), -1)
+	postie.letter(page, answer)
 	delivery = -1.
 	var result := answer >= 0
 	var location: Dictionary = books[floori(page / 3.)].zones[page % 3]
@@ -85,6 +86,7 @@ func _turn(index: int, rewrite := false) -> void:
 	var trim := UI.view(sheet)
 	trim.draw.connect(_paper.bind(trim))
 	souvenir = Stamp.new()
+	souvenir.reply = replies.get(str(page), -1)
 	souvenir.attach(sheet, Vector2(1300, 85), 106., page, replies.has(str(page)), .157)
 	UI.card(sheet, Rect2(42, 43, 487, 470), location.art[0], Color("dbc99f"), 23, .29)
 	looking = UI.texture(sheet, Rect2(44, 76, 483, 380), portrait.get_texture(), false)
@@ -184,6 +186,7 @@ func _album() -> void:
 		item.tooltip_text = ""
 		UI.label(item, Rect2(10, 9, 38, 38), str(i + 1), 26, UI.MINT, UI.BOLD)
 		var art := Stamp.new()
+		art.reply = replies.get(str(i), -1)
 		art.attach(item, Vector2(118, 83), 130., i, stamped, -.058 if i % 2 else .06)
 		if stamped:
 			UI.icon(item, Rect2(192, 15, 30, 30), "CircleCheck", UI.GOLD)
@@ -245,7 +248,8 @@ func _draw_mail(layer: Control) -> void:
 	if delivery < 0. or delivery >= 1.:
 		return
 	var u := smoothstep(0., 1., delivery)
-	var p := envelope.lerp(Vector2(407, 348), u) + Vector2(92, -144) * sin(u * PI)
+	# Swing the right-hand reply below the letter before it rises to the bag.
+	var p := envelope.bezier_interpolate(Vector2(553, 795), Vector2(314, 691), Vector2(407, 395), u)
 	var s := 1.1 - .79 * u
 	layer.draw_set_transform(p, -.36 * sin(PI * u), Vector2(s, s))
 	layer.draw_rect(Rect2(-62, -37, 124, 74), PAPER)

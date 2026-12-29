@@ -115,7 +115,7 @@ const MAIL := [
 	[
 		"A bird with a plan",
 		"A bird on the bridge wants the wool sticking out of my parcel for her nest. I know where there’s soft moss.",
-		"Bring her a beakful of moss.",
+		"Bring her a clump of moss.",
 		"I bring a whole finful. She pats it into a tiny sofa and sits down to test it.",
 		"Show her the mossy branch.",
 		"She flies straight to it. Now she’s building a nest with a spare room for me!"

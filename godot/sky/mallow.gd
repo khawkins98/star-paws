@@ -25,6 +25,7 @@ var fins: Array[Node3D] = []
 var drop: Node3D
 var bag: Node3D
 var wave := 0.
+var passengers: Node3D
 
 
 func build() -> void:
@@ -133,6 +134,21 @@ func greet() -> void:
 	wave = 2.4
 
 
+func letter(number: int, reply: int) -> void:
+	var tide := number == 9 and reply >= 0
+	if tide and not passengers:
+		passengers = preload("res://sky/stowaways.gd").new()
+		dolphin.add_child(passengers)
+		passengers.build()
+	if passengers:
+		passengers.display(reply if tide else -1)
+	bag.visible = not tide
+	scale = Vector3.ONE * (.84 if tide else 1.)
+	position = Vector3(.14, -.38, 0.) if tide else Z
+	wave = 0.
+	pose(0.)
+
+
 func pose(time: float, delta := 0.) -> void:
 	wave = maxf(0., wave - delta)
 	var cheer := sin(PI * wave / 2.4)
@@ -141,7 +157,9 @@ func pose(time: float, delta := 0.) -> void:
 	dolphin.position.y = .103 * sin(phase) + .21 * cheer
 	tail.rotation.z = .135 + .337 * sin(phase - .73)
 	fluke.rotation.z = .41 * sin(phase - 1.42)
-	drop.visible = cheer > .01
+	drop.visible = cheer > .01 and bag.visible
+	if passengers and not bag.visible:
+		passengers.pose(time)
 	drop.scale = Vector3.ONE * maxf(.001, cheer)
 	for i in 2:
 		var blink := 1. - .91 * smoothstep(.991, 1., sin(time * 1.14))
