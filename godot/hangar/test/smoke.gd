@@ -65,6 +65,17 @@ func _start() -> void:
 		return
 	var model := screen.plan
 	await _capture(0)
+	_check("block ship" in screen._guide.text and "Classic" in screen._save_note.text, "predict first edit")
+	screen.brushes[2].press()
+	screen.cells[7].press()
+	_check(model.ship[7] == "3" and "Classic" in screen._status.text, "first edit explains ship switch")
+	await _capture(14)
+	var first_build := model.ship
+	screen._original.press()
+	_check(model.ship.is_empty() and model.draft == first_build, "Classic keeps first edits")
+	screen._undo.press()
+	_check(model.ship == Blueprint.STARTER, "Undo edits the block ship")
+	screen._original.press()
 	screen.chips[3].press()
 	_check(screen.paint == 0, "locked skin kept")
 	screen.chips[1].press()

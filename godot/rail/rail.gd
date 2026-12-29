@@ -7,6 +7,8 @@ signal speech(cue: int)
 signal reward(amount: int)
 signal back
 
+enum Departure { BUILD, TABLE, TICKETS }
+
 const UI := preload("res://ui/kit.gd")
 const Route := preload("res://rail/route.gd")
 const Tickets := preload("res://rail/tickets.gd")
@@ -144,10 +146,22 @@ func _intro(chapter: int) -> void:
 			"Listen again"
 		)
 	UI.button(
-		panel, Rect2(263, 204, 348, 74), "Train table", _select.bind(Tickets.TOY), "ToyBrick", "blue", 32
+		panel,
+		Rect2(263, 204, 348, 74),
+		"Train table",
+		_continue.bind(chapter, Departure.TABLE),
+		"ToyBrick",
+		"blue",
+		32
 	)
 	UI.button(
-		panel, Rect2(634, 204, 338, 74), "All tickets", _tickets.bind(mini(3, chapter)), "Ticket", "blue", 32
+		panel,
+		Rect2(634, 204, 338, 74),
+		"All tickets",
+		_continue.bind(chapter, Departure.TICKETS),
+		"Ticket",
+		"blue",
+		32
 	)
 	UI.focus(
 		UI.button(
@@ -167,13 +181,19 @@ func _intro(chapter: int) -> void:
 	speech.emit(57 + chapter)
 
 
-func _continue(chapter: int) -> void:
+func _continue(chapter: int, destination: Departure = Departure.BUILD) -> void:
 	if chapter == 4:
 		game.present = true
 	elif not chapter in game.visited:
 		game.visited.append(chapter)
+	if destination == Departure.TABLE:
+		_select(Tickets.TOY)
+		return
 	_store()
-	_play()
+	if destination == Departure.TICKETS:
+		_tickets(mini(3, chapter))
+	else:
+		_play()
 
 
 func _tickets(group: int) -> void:
@@ -581,7 +601,9 @@ func _arrive() -> void:
 	UI.label(
 		panel,
 		Rect2(52, 447, 920, 41),
-		"Saved on this device." if can_save else "Saving is unavailable here.",
+		"Sparks unlock hats in Pip’s locker.   " + (
+			"Saved on this device." if can_save else "Saving is unavailable here."
+		),
 		24,
 		UI.PALE
 	)

@@ -286,10 +286,8 @@ func _refresh() -> void:
 	var current := "Classic" if plan.ship.is_empty() else title
 	_paint_title.text = "Paint  •  " + (Blueprint.NAMES[plan.pattern] if plan.puzzle else current)
 	_save_note.text = (
-		"Changes save automatically." if plan.ship.is_empty() else title + " saves automatically in My fleet."
+		title + " saves automatically in My fleet." if _can_save else "Ships stay for this visit only."
 	)
-	if not _can_save:
-		_save_note.text = "Ships stay for this visit only."
 	_pick(_wing_tab, plan.puzzle)
 	_pick(_original, plan.ship.is_empty())
 	_pick(_custom, not plan.ship.is_empty())
@@ -320,12 +318,20 @@ func _refresh() -> void:
 			_win_note.text = "Equip this ship to fly it. Your other ships stay safe."
 	elif shelf.visible:
 		_guide.text = "Choose a ship to fly and edit. You keep them all."
+	elif plan.ship.is_empty():
+		_guide.text = (
+			"Tap a square to switch to a block ship."
+			if plan.brush
+			else "Tap a block to switch ships and erase that block."
+		)
+		_save_note.text = (
+			"Tap Classic to switch back. "
+			+ ("Your blocks save as %s." % title if _can_save else "Ships stay for this visit only.")
+		)
 	else:
 		_guide.text = (
-			"Choose a block and tap a square to fit it." if plan.brush else "Tap a block to remove it."
+			"Tap the ship or a square to fit a block." if plan.brush else "Tap a block to remove it."
 		)
-		if not plan.ship.is_empty() and plan.brush:
-			_guide.text = "Tap the ship or a square to fit a block."
 	_paint_note.text = (
 		"Collect sparks to unlock colours." if sparks < int(paints.back().cost) else "All colours unlocked!"
 	)
@@ -534,11 +540,14 @@ func _travel(backward: bool) -> void:
 func _place(index: int) -> void:
 	if shelf.visible:
 		return
+	var from_classic := plan.ship.is_empty()
 	if plan.puzzle:
 		_repair_block(index)
 	elif plan.place(index):
 		sound.emit("place" if plan.brush > 0 else "clear")
 		_save()
+		if from_classic:
+			_status.text = "Now flying %s. Tap Classic to switch back." % fleet.title(fleet.active)
 		preview.celebrate(index)
 
 
