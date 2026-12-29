@@ -101,3 +101,120 @@ We verified the type difference. Short words had a larger display face. A whole 
 ### Other changes after this round
 
 We added a notice about Classic and the brick draft in the workshop. We replayed ticket 3, fixed a repeating introduction and showed where the two gifts went. The next two tickets unwrap them. Star Freight gives explicit reassurance about taking your time on the first job. The original spoken line about the sleeping passenger remains. The log shows each mystery toy’s latest successful weighing with the closest lighter and heavier comparisons, plus whether a hint was requested. On older saves it cannot infer past hint use.
+
+## Telling time and making change, build F
+
+The next two participants used Linux build 9e522579c7644bda. They had clean profiles and no navigation help.
+
+### An hour hand near four, tick00–12
+
+The player opened Maths missions because of the clock picture. They wanted to read the time. At 3:45, the short hand looked closest to 4. They tried 4:45, then used More help and the purple choice to finish. They still wondered why the hour was 3. A lantern problem followed. “Durations” meant little. At the tower they counted fives successfully, despite the minute hand covering part of the 5 on a 5:25 dial.
+
+### A teacher makes change, tender00–16
+
+A teacher used Grown-ups, Skills and answers, Money and measures, then Change from one pound. They played out a familiar mistake of giving back the price. A 31p choice faded. With Pip, they built 31p in coins. The receipt showed the 31p price plus 31p back, making 62p. Their discussion prompt was whether that accounted for the whole pound. Counting up to 65p and then 100p gave 69p change. The demo left the log untouched. Try another produced a 36p ticket. The teacher wanted to start with the coins before making a mistake.
+
+We made Try with Pip available before putting in an answer. The journal distinguishes it from asking for a written hint. We also built a pair of linked clocks. The player can advance the hands together and compare the time with the next hour.
+
+## Clocks, puppets and powers, build G
+
+Build 330d5b6950882646 ran on three independent empty profiles. No interventions.
+
+### A second clock reader, round00–19
+
+The player expected Maths missions to include a clock and got cups. Choose a skill worked. They chose 4:45, opened Try with Pip, and advanced nine jumps of five minutes. The lit 3 and the orange fives helped. The label “45 minutes to go” at 3:15 left them wondering where they were going. They then chose 3:45 and got 4:00 independently. The second clock was on the hour, so this was a limited test of the original confusion.
+
+The clock illustration now belongs to Choose a skill. The heading says “Clocks and how long things take”. The first hint starts counting from 12, and the guide names the endpoint of the remaining minutes.
+
+### Directing Crumb, skit00–33
+
+With no companions recruited, the player found Crumb in Lucian’s crew, then Make a play. They liked “Both work!” They were unsure about “edged” and “teetered”, and used “bounced”, “twirled” and “played dead”. They understood that Pip ate a carrot, but saw only Crumb and the biscuit. They drew a loop that lost its lower part. They watched the replay, then returned to the crew. The unchanged Make a play button left them unsure whether the show was still there.
+
+The player can now try a verb and hear it in its sentence before choosing. My play and a gold book identify saved scripts. Drawing reaches further down the stage. Every branch is narrated and the ending has its own props. In Crumb's play, Pip now takes a bite of the carrot beside two sleeping characters.
+
+### Wing bots at Forest Radio, boost00–52
+
+A player looking for powers first built with ice blocks because of the lightning bolt. They chose Wing bots before the Forest Radio flight, used Space repeatedly, and earned 44 sparks with two flying friends. It was hard to tell when the steering assist had taken over. They were expecting a ball at the catch game and weren't sure who caught the letter. Once a tap opened a station instead. They marked the gold track, used the wet jewels hint to choose “shine” and assembled “Tiny tracks lead to a door.” They saw glowing rings but no bell. The mission saved Echo and showed 80 sparks. “New • Coral reef” was unclear.
+
+The reward explicitly names the new hat. The invitation to play catch names the actual toy and Bit. The toy gets priority over the station, including a short allowance for finger travel. The forest bell lights and swings when the trail is reported, stays lit on the next visit, and rests when the door opens. We tested the touch geometry on every route.
+
+## Word detectives and a clock transfer, build H
+
+Build 6aa7272461d432fa added optional passage clues, the voiced plays and the clock changes. Two children started from clean profiles. A fresh teacher received a byte-for-byte copy of the word detective’s resulting save, SHA-256 prefix 1ff886520ffa5fe6. No participant received instructions for finding the activities.
+
+### Finding a new meaning, rhyme00–23
+
+English missions gave the player three tasks. They recognised Echo Caves from E and C, chose “flew” for yesterday and used Show clues to recognise “ear” in “hear”. They earned 9 sparks but hadn't met a new word. They found Meaning and vocabulary in Choose a skill. Two activities were called Vocabulary in context and the word “inference” was unfamiliar. They picked Read the tracks because it sounded like detective work.
+
+The player marked “jewels” in gold. Show clues highlighted “glisten” and “wet” in blue. They couldn't tell whether Pip had picked “jewels” too. They chose Shine. Expecting three more questions from the empty stars, they were surprised when Next led to a reward. Play again gave a fresh passage under the same title. They marked “squint”, chose Hard to see independently and explained why “faint” meant something different from falling over here.
+
+### What the teacher could see, teal00–18
+
+The teacher found all five completions at four stations. “Glisten” had Pip’s clues and “faint” had no clue shown. They viewed a clue on “faint” without changing that record. For E and C, the adult prompt asked them to rule out the other choices, which they couldn't see. No map was visible. They demonstrated “smudged” using “messy streak”, then chose Smeared. They stopped at Demo complete ahead of a handover. They recognised that the record alone couldn't establish who made each choice, whether it was guessed or how the player reasoned.
+
+We put distinct story titles first in the child's list and simplified descriptions. An underline shows a word shared by the reader and Pip. Personal marks stay private to that turn. The adult can now see the two other options alongside a multiple-choice key. The broken call has a map on the player and adult screens.
+
+### Another clock reader, bigben00–30
+
+After looking in More games and finding four activities, the player used Quick play and the clock shelf. They chose 4:45, heard no audio in this trial and read Pip's explanation. They moved the hands five minutes at a time, compared 3:45 with 4:00 and chose 3:45. Next led to the reward unexpectedly. They tried another clock, then a different job. Following 5:25 and 6:30, they got 7:35 first try. They explained why the hour was still 7 even though it looked closer to 8. However every choice started with 7, and Pip's tip about the short hand was still in the prompt. That answer alone gave weak evidence of transfer.
+
+Single turns now show one star and “1 of 1”, and the last practice button says Finish. Every dial question now includes a choice with the same minutes but the next hour and another choice with the same hour but different minutes. Only the opening tower example includes the hour reminder in the question. A regression test checks every dial.
+
+
+## Making a half, build I
+
+**gleam00–31, c7db7c3d1fc4c4ec.** The player used Quick play and the fractions shelf on an empty profile. They found Read the bubble valve first. They tried to switch off a light on the fixed diagram, counted three sections before the fourth, used Try with Pip to get 3/4 and tried 2/6. On the next page of the shelf they found Open the valve halfway. Both “gauge” and “equivalent” were unfamiliar.
+
+At first the player wanted one light. Pip counted Bit’s light as one already, so they turned on one more and lined up the two suns and two moons. Back in the puzzle just one light was on again. They chose 2/4, then 3/6 independently, explaining that every sun had a moon and there were none left over. No intervention. They also saw a blue and yellow valve described as red.
+
+The prompt now identifies the valve by its location. The guide counts Bit’s light explicitly, the younger reader sees “Make two equal shares”, and both sets line up in Compare.
+
+## A parcel, a performance and a map, build J
+
+**9f234f438089d0f4.** All three participants used separate fresh saves, with no navigation help.
+
+### Two flying whales, bigbird00–14
+
+Asked to help a flying animal make a delivery and try changing their mind, the player backed out of the opening rescue and picked More games. They didn't know “Freight” but recognised the cargo and magnet. They tried a 1 kg parcel, realised no second 1 kg parcel was left, found Undo, balanced the 2 kg parcels and sent both to Nori. They saw “One corner of Nori’s blanket is tucked in” and three sparks but no visible change to the blanket. They left satisfied. The task was genuinely achievable this way. It supplied no evidence that players would find Mallow’s letters.
+
+We checked the first receipt and the model. The first five deliveries left Nori unchanged. We also added an illustrated Sky mail route in the Clubhouse with Mallow’s name and parcel on it. Nori's activity mentions balance and her name. A stamp album lets a reader recognise a letter by its picture, see which replies are kept and make a different choice.
+
+### The birthday biscuit, acting00–35d
+
+The player first tried Play, then More games and Word Works. The paw at Home led them to Crumb and Make a play. They watched “edged” and “bounced”, then saw a wobble on the second preview of “teetered”. They described how the biscuit spun in “twirled”. They completed the sleeping ending. Change lines unexpectedly reset every line. They made a second play, drew a sideways eight and saved it. They returned from the crew and showed Pip's birthday and their figure eight, but could no longer show the sleeping version.
+
+We reproduced the single saved script per friend. More games now also leads to the theatre, showing a picture and name for each star and the title of their play.
+
+### A teacher models two checks, class00–23
+
+The teacher expected Fix Bit’s radio in Skills and answers to lead to the broken place name. It opened the word-building game. They read both pages of Evidence and inference, then found Match the broken name under Finding details. In the demo they deliberately chose Echo Woods for E… C…, saw the clue, marked the shared evidence and explained “Woods starts with W. Which name on our map fits both letters?” They pointed out that More help effectively gave the answer away. Demo complete confirmed the save was unchanged. They stopped at Try another with a fresh map on screen. Moving the pointer off East removed a hover highlight they initially took as a hint.
+
+All four versions had the same target place, even when the answer was a direction or map symbol. The new follow-ups use a fuel stop at Ice Falls, a torch shop in Echo Bay and a radio tower on Star Hill. Each surviving fragment fits two places. Only one matches both fragments. The test now solves all four diagrams independently and checks the key against the destination.
+
+## Finding them again, build K
+
+**7d9bdbc094bd9c04.** Three fresh participants started from the title on separate empty profiles. No interventions. The new teacher and director received the same tasks as the previous pair. This time the delivery task named Mallow because the first version applied equally to two whales.
+
+### A letter to a star, letter00–45
+
+The player looked in Adventures, then Moon Market, then Cargo Docks. They didn’t know what a cargo bay was. Back at Home they picked More games, recognised the whale and saw “Help Mallow deliver a parcel”. They expected to fly Mallow. They understood “Both replies work”, tried counting down and then changed to the first pine. They noticed the new response and the retained stamp.
+
+They finished all 18 letters. They got the goat to stand still, heard about the bells, guessed the parcel contained a woolly hat, and understood the reveal of five mittens for the five points of a star. They noticed the drawing of a sock even though they had guessed hats. Their choice to wear the bag as a hat mentioned a gull, but the model still had the bag on its side. A flying envelope briefly obscured their reading.
+
+We saw the same overlap and the fixed bag. The envelope now travels below the words. “Beakful” became “clump”. The hat and sock choices now get corresponding stamps. At high tide the bag comes off Mallow’s side. A [gull rides the bag](screens/game/gull.jpg) or a crab tries it on under the big hook. We checked both replies and the return to ordinary mail in the rendered game.
+
+### An independent teacher, quicklesson00–17
+
+Grown-ups → Find a mission → Forest Radio showed Match the broken name on the first page. The teacher used the answer privately, demonstrated the first letter with a deliberate wrong choice, saw the original marks retained and showed where Pip's marks agreed. They reached Try another with no log entry, recognised the new destination and planned to identify the place before following its arrow. They didn't submit the learner’s answer.
+
+The second teacher also moved the cursor off an apparently highlighted answer at the handoff. We reproduced the effect with the pointer left where Try another had been. The answer row now waits for an intentional pointer movement or click. After the first change, switching to the keyboard still revealed the old hover. We corrected that too. A separate X11 check parked the cursor on South, moved keyboard focus to East, tried it, requested help, then picked South. The three initial fills and sizes stayed equal. The extra clue turned the answer purple as intended, and completing the turn created one log entry.
+
+### Two shows for Dad, theatrekid00–32
+
+The director first tried the big Play button, saw the rescue introduction and returned to More games. They recognised the biscuit and chose Crumb in the first row. They saw “teetered” lean as if the biscuit might fall and “twirled” turn sideways. They made a sleeping ending and a birthday ending using New ending. They saw the saved count go from one to two, recognised the sleeping picture in My plays, and watched that play again. They wondered where Pip was for a moment when his arrival was announced. He appears with the carrot in the following shot.
+
+We also copied the earlier director’s actual J save to a separate test profile. The figure eight survived a new ending, a different trick and a restart. The actor now passes in front of the drawn line during replay. All eight scripts per friend can coexist.
+
+## Limits
+
+These 29 walkthroughs test possible decisions and the visible results of taking them. All participants were simulated. Audio was muted during the walkthroughs, and the profiles and tasks shaped what was tried. The [automated campaign and theatre runs](release-checks.md) are a separate technical check. Neither exercise establishes whether a real child will enjoy the stories, sustain attention or retain a new idea.

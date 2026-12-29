@@ -84,3 +84,9 @@ Pip narrates Flick’s journey, introduces Star Haven, and brings Lucian to meet
 | [61](../godot/assets/audio/pip/61.mp3) | Cloudline Express | A whole train full of birthday buns! One for every friend we’ve made. Happy birthday, Flick! |
 | [62](../godot/assets/audio/pip/62.mp3) | Star Haven | Welcome to Star Haven, Captain Lucian. Our friends have been camping in my ship. Shall we build them a home? |
 | [63](../godot/assets/audio/pip/63.mp3) | Star Freight | That’s Nori, the sky whale! She’s still asleep. Let’s get the cargo balanced before she wakes up. |
+
+## The puppet theatre
+
+Each of the [18 original scripts](../godot/theatre/scripts.gd) has nine [recorded lines](../godot/assets/audio/plays/). The first introduces the scene. The next six perform both options for each of three action words. The last two close the story. File names start with the friend number from 00 to 17, then the line number from 0 to 8. OpenAI Sound generated the performances for this game in separate sessions, so the narrator can sound different between stories. The game plays the matching line during a preview, a choice and the final performance. The 162 clips total approximately 9 minutes 39 seconds.
+
+That brings the Godot library to 219 clips including the original recordings. Some scenes, Sky Mail, movement tips and most question text use captions. On supported native systems with an English voice, Settings can also enable an on-demand device reader for the visible question and its instruction. The game doesn’t use a microphone.
