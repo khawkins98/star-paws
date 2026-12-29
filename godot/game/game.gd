@@ -160,6 +160,9 @@ func _go(kind: String, arg: int = 0) -> void:
 				preload("res://ui/credits.gd").show(pages, _deck.bind("settings"))
 		"locker":
 			_locker()
+		"gadget":
+			pilot.gadget = arg
+			pilot.store()
 		"return":
 			if overlay == "settings":
 				_pause_menu()
@@ -232,7 +235,9 @@ func _travel(flying: bool) -> void:
 		zone.name,
 		pilot.sparks,
 		at % 3,
-		zone.legs[leg] if flying else pilot.atlas.items[run_index].title
+		zone.legs[leg] if flying else pilot.atlas.items[run_index].title,
+		pilot.gadget,
+		test_ship
 	)
 	if flying:
 		world = Flight.instantiate()
@@ -361,7 +366,10 @@ func _pause_menu() -> void:
 	var controls := "Your puzzle will wait for you."
 	if not station:
 		controls = (
-			"Use the mouse or arrows to steer. Space turns on the magnet."
+			(
+				"Use the mouse or arrows to steer. Space activates %s."
+				% preload("res://flight/gadget.gd").NAMES[pilot.gadget]
+			)
 			if screen == "flight"
 			else "Tap a place to walk. Space jumps. Hold to glide. E takes you to the next station."
 		)
@@ -732,7 +740,7 @@ func _project(index: int) -> void:
 	if previous_place in ["adult", "topics"]:
 		previous_shelf = journal.section
 		previous_group = journal.group_id
-		previous_slot = journal.activity.slot
+		previous_slot = journal.activity.selected()
 		previous_cursor = journal.cursor
 	_blank("project")
 	detail = index
@@ -962,6 +970,8 @@ func _select_friend(id: String) -> void:
 
 
 func _world_event(kind: String) -> void:
+	if kind in ["squad", "turbo"]:
+		sound.fx("boost" if kind == "turbo" else "secret")
 	if kind == "bridge" and free_mode:
 		hud.update_stage(mini(world.stage, 2), "")
 

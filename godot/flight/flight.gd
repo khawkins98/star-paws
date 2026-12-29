@@ -13,6 +13,8 @@ const Ship = preload("res://flight/ship.gd")
 const Scenery = preload("res://flight/scenery.gd")
 const Rewards = preload("res://flight/rewards.gd")
 const Effects = preload("res://flight/effects.gd")
+const Gadget := preload("res://flight/gadget.gd")
+var hardware := Gadget.new()
 const Batch = preload("res://flight/batch.gd")
 const MAGNET_TIME := 4.0
 const SPIN_TIME := 0.81
@@ -65,6 +67,7 @@ var _adapt := true
 
 func configure(config: Dictionary) -> void:
 	route = Route.new(config)
+	hardware.choose(clampi(int(config.get("gadget", 0)), 0, 2), route.reduced)
 	ship.in_flight = true
 	ship.configure(config)
 
@@ -78,6 +81,7 @@ func _ready() -> void:
 	scenery.configure(route)
 	add_child(scenery)
 	add_child(ship)
+	add_child(hardware)
 	camera.far = 176
 	camera.near = 0.17
 	add_child(camera)
@@ -157,7 +161,7 @@ func magnet() -> void:
 	if elapsed - _activated < MAGNET_TIME:
 		return
 	_activated = elapsed
-	event.emit("magnet")
+	event.emit(Gadget.FX[hardware.type])
 
 
 func _input(e: InputEvent) -> void:
@@ -292,7 +296,7 @@ func _steer(dt: float) -> void:
 
 
 func _roll() -> float:
-	if route.reduced or elapsed - _activated >= SPIN_TIME:
+	if route.reduced or hardware.type != Gadget.MAGNET or elapsed - _activated >= SPIN_TIME:
 		return 0.0
 	return TAU * smoothstep(0, SPIN_TIME, elapsed - _activated)
 
@@ -312,6 +316,7 @@ func _pose() -> void:
 	camera.position = origin + follow + Vector3(lane.x * 0.26, lane.y * (0.58 if lane.y < 0 else 0.44), 0)
 	camera.rotation = Vector3(-0.112 + tangent.y * 0.85, yaw, roll * 0.068)
 	camera.fov = 60.0 if route.reduced else 60.0 + _zoom * 5.14 + launch * 8.0
+	hardware.advance(ship, elapsed, _charge)
 
 
 func _collect(item: Route.Target) -> void:
@@ -331,7 +336,7 @@ func _collect(item: Route.Target) -> void:
 		event.emit("buddy")
 	else:
 		_last_spark = elapsed
-		spark.emit(1)
+		spark.emit(2 if hardware.type == Gadget.BOTS and elapsed - _activated < MAGNET_TIME else 1)
 	effects.burst(ship.position, item.kind)
 
 
@@ -353,7 +358,12 @@ func _pickups(previous: float) -> void:
 		var reach := 2.71 if is_star else 3.42
 		if route.assist:
 			reach += 0.38
-		var auto_pull := is_star and (elapsed - _activated < MAGNET_TIME or elapsed - _last_spark > 3.65)
+		var active := elapsed - _activated < MAGNET_TIME
+		if is_star and hardware.type == Gadget.BOTS and active:
+			reach += 2.76
+		var auto_pull := (
+			is_star and ((active and hardware.type == Gadget.MAGNET) or elapsed - _last_spark > 3.65)
+		)
 		var can_reach := (auto_pull or gap < reach) and (item.fork < 0 or item.fork != _chosen)
 		if dz < 0.62 and can_reach:
 			_collect(item)
@@ -363,8 +373,12 @@ func _pickups(previous: float) -> void:
 		if is_star:
 			var near := pow(clampf(1.0 - dz / 7.2, 0, 1), 2.0) if gap < reach else 0.0
 			var pull := pow(clampf(1.0 - dz / 29, 0, 1), 1.46)
-			var charge := maxf(_charge, 0.87 if auto_pull else 0.0)
+			var charge := maxf(_charge if hardware.type == Gadget.MAGNET else .0, 0.87 if auto_pull else 0.0)
 			var weight := lerpf(near, pull, charge)
+			if hardware.type == Gadget.BOTS and active and gap < reach and absf(item.lane.x - lane.x) > 1.49:
+				var drone := hardware.models[int(item.lane.x > lane.x)]
+				p = p.lerp(drone.position, pow(clampf(1. - dz / 14., 0., 1.), 1.8))
+				weight = 0.
 			p.x = lerpf(p.x, ship.position.x, weight)
 			p.y = lerpf(p.y, ship.position.y, weight)
 		node.position = p
@@ -409,7 +423,17 @@ func _formation() -> void:
 
 func _draw_effects(dt: float) -> void:
 	effects.draw_frame(
-		dt, ship, camera, elapsed, distance, velocity, _thrust, _charge, elapsed - _activated, _ending
+		dt,
+		ship,
+		camera,
+		elapsed,
+		distance,
+		velocity,
+		_thrust,
+		_charge,
+		elapsed - _activated,
+		_ending,
+		hardware
 	)
 
 
@@ -444,6 +468,8 @@ func _process(delta: float) -> void:
 	elapsed += dt
 	_charge = move_toward(_charge, 1.0 if elapsed - _activated < MAGNET_TIME else 0.0, dt * 4.73)
 	_thrust = maxf(0, _thrust - dt)
+	if hardware.type == Gadget.TURBO:
+		_thrust = maxf(_thrust, 1.22 * _charge)
 	_zoom = lerpf(_zoom, _thrust, 1 - exp(-dt * 12.0))
 	var speed := Route.SPEED * (1.0 + _thrust * (0.19 if route.reduced else 0.52))
 	distance += speed * dt

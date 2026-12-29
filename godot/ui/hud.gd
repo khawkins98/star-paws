@@ -18,16 +18,29 @@ var ttl := 0.0
 var msg := ""
 var flight := false
 var wingmates := 0
+var gadget_label := ""
+const Gadget := preload("res://flight/gadget.gd")
 var free := false
+var testing := false
 
 
 func key(kind: String) -> Callable:
 	return command.emit.bind(kind)
 
 
-func setup(is_flight: bool, is_free: bool, where: String, total: int, step: int, objective: String) -> void:
+func setup(
+	is_flight: bool,
+	is_free: bool,
+	where: String,
+	total: int,
+	step: int,
+	objective: String,
+	gadget: int = 0,
+	trial: bool = false
+) -> void:
 	flight = is_flight
 	free = is_free
+	testing = trial
 	var plaque := UI.panel(self, Rect2(29, 25, 427, 88), Color("081539e0"), Color("668ddb"), 31, 2)
 	UI.icon(plaque, Rect2(20, 21, 45, 45), "Rocket" if flight else "PawPrint", UI.GOLD)
 	UI.label(plaque, Rect2(84, 4, 311, 42), where, 32, Color.WHITE, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
@@ -41,11 +54,16 @@ func setup(is_flight: bool, is_free: bool, where: String, total: int, step: int,
 		var frame := UI.panel(self, Rect2(540, 45, 521, 22), Color("081738cc"), Color("6b96d0"), 11, 2)
 		progress = UI.panel(frame, Rect2(4, 4, 13, 14), UI.MINT, Color.TRANSPARENT, 8, 0)
 		UI.icon(frame, Rect2(500, -14, 50, 50), "Flag", UI.GOLD)
+		gadget_label = Gadget.LABELS[gadget]
 		magnet_button = UI.button(
-			self, Rect2(1268, 773, 293, 85), "Magnet", key("magnet"), "Magnet", "gold", 39
+			self, Rect2(1268, 773, 293, 85), gadget_label, key("magnet"), Gadget.SYMBOLS[gadget], "gold", 39
 		)
+		var text := magnet_button.get_node("Caption") as Label
+		text.position.x = 76.
+		text.size.x = 201.
+		magnet_button.get_child(0).position.x = 25.
 		magnet_button.focus_mode = FOCUS_NONE
-		hint("Steer with the mouse or arrows. Look for blue rings!")
+		hint("Steer with a drag or the arrows. Tap %s or press Space!" % gadget_label)
 		ttl = 8.0
 	else:
 		var jump := UI.button(
@@ -68,7 +86,9 @@ func update_stage(step: int, objective: String) -> void:
 	if not stage_line:
 		return
 	if flight:
-		stage_line.text = "Free flight" if free else objective
+		stage_line.text = (
+			"Test flight   •   Back to hangar" if testing else ("Free flight" if free else objective)
+		)
 	else:
 		stage_line.text = "Station %d of 3" % (step + 1) if free else "%d / 3    %s" % [step + 1, objective]
 
@@ -117,7 +137,12 @@ func gain(total: int) -> void:
 func event(kind: String) -> void:
 	match kind:
 		"fork":
-			notice("Pick a gap. Both routes lead to the island!", 4.0)
+			if testing:
+				notice("Pick a ring. You’ll fly back to Build ship!", 4.)
+			elif free:
+				notice("Pick a ring. Gold brings a friend. Blue gives a boost!", 4.)
+			else:
+				notice("Both rings lead to the island. Gold brings a friend!", 4.0)
 		"buddy":
 			wingmates += 1
 			notice(
@@ -128,10 +153,16 @@ func event(kind: String) -> void:
 				)
 			)
 		"arrival":
-			notice("Nice flying! Coming in to land.")
+			notice("Test complete! Back to Build ship." if testing else "Nice flying! Coming in to land.")
 		"magnet":
 			seconds = 4.0
 			notice("The magnet pulls in nearby sparks.", 3.1)
+		"turbo":
+			seconds = 4.
+			notice("Rainbow rush! Your extra engines are on.")
+		"squad":
+			seconds = 4.
+			notice("Wing bots out! Each spark is worth two.")
 		"spring":
 			notice("Hold Jump to glide through the air.", 3.0)
 
@@ -143,7 +174,7 @@ func _process(delta: float) -> void:
 		amount.scale = amount.scale.move_toward(Vector2.ONE, delta)
 	if seconds > 0:
 		seconds = maxf(0, seconds - delta)
-		magnet_button.get_node("Caption").text = "Magnet" if seconds == 0 else "On  %ds" % ceili(seconds)
+		magnet_button.get_node("Caption").text = gadget_label if seconds == 0 else "On  %ds" % ceili(seconds)
 		magnet_button.theme_type_variation = &"GoldDeck" if seconds == 0 else &"MintDeck"
 	if ttl > 0:
 		ttl -= delta

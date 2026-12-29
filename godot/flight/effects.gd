@@ -4,6 +4,7 @@ extends MultiMeshInstance3D
 ## one pass. Each quad is either a billboard or a strip between two sockets.
 const Batch = preload("res://flight/batch.gd")
 const Ship = preload("res://flight/ship.gd")
+const Gadget = preload("res://flight/gadget.gd")
 const Route = preload("res://flight/route.gd")
 const PARTICLES = preload("res://flight/sparks.gdshader")
 const LIMIT := 512
@@ -171,6 +172,42 @@ func _engines(ship: Ship, velocity: Vector2, thrust: float, charge: float, age: 
 		_sprite(start + Vector3.BACK * 0.141, 0.206, 0xffffff, 1, DOT)
 
 
+func _streaks(gadget: Gadget, time: float, intensity: float) -> void:
+	for m in gadget.models:
+		var at := m.transform * Vector3(0, 0, .4)
+		_sprite(at, .64, 0x4feaff, intensity)
+		if _route.reduced:
+			continue
+		for i in 6:
+			var tint: int = Gadget.PALETTE[i]
+			var p := at + Vector3((i - 2.5) * .064, 0, 0)
+			for j in 8:
+				var phase := (j + 1) / 8.
+				var next := (
+					at
+					+ Vector3(
+						(i - 2.5) * (.064 + .104 * phase),
+						-phase * .74 + .136 * phase * sin(time * 6. - phase * 4.),
+						phase * 3.71
+					)
+				)
+				_line(p, next, .084 + .065 * phase, tint, intensity, 1.)
+				p = next
+
+
+func _signal(gadget: Gadget, time: float, intensity: float) -> void:
+	for m in gadget.models:
+		_sprite(m.position + Vector3.FORWARD * .43, 1.07, 0x36f8ff, intensity)
+		if _route.reduced:
+			continue
+		for i in 10:
+			var p := (
+				m.position
+				+ Vector3(.58 * cos(.2 * PI * i + time * 3.), .53 * sin(.2 * PI * i + time * 3.), 0)
+			)
+			_sprite(p, .079, 0x91ffdb, intensity, GLINT)
+
+
 func draw_frame(
 	dt: float,
 	ship: Ship,
@@ -181,12 +218,20 @@ func draw_frame(
 	thrust: float,
 	charge: float,
 	age: float,
-	ending: float
+	ending: float,
+	hardware: Gadget
 ) -> void:
 	_camera = camera
 	_count = 0
 	_sparkles(dt, time, distance, thrust)
 	if charge > 0:
-		_magnetic(ship, age, charge)
-	_engines(ship, velocity, thrust, charge, age, ending)
+		match hardware.type:
+			Gadget.TURBO:
+				_streaks(hardware, time, charge)
+			Gadget.BOTS:
+				_signal(hardware, time, charge)
+			_:
+				_magnetic(ship, age, charge)
+	var magnetic := hardware.type == Gadget.MAGNET
+	_engines(ship, velocity, thrust, charge if magnetic else 0., age if magnetic else 3., ending)
 	multimesh.visible_instance_count = _count

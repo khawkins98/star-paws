@@ -239,7 +239,12 @@ func _story() -> void:
 		button = "Fly!"
 	elif close:
 		button = "Hooray!"
-	UI.backdrop(self, picture, 0)
+	UI.backdrop(self, picture, .65 if screen == "brief" else .0)
+	if screen == "brief":
+		var launch := preload("res://flight/launch.gd").new()
+		UI.mount(self, launch, UI.SCREEN)
+		launch.display(pilot.config(episode, at))
+		launch.changed.connect(func(gadget: int) -> void: chosen.emit("gadget", gadget))
 	back()
 	var tw := minf(600, UI.TITLE.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x + 63)
 	var tag := UI.panel(self, Rect2(138, 32, tw, 74), Color("081745e6"), UI.LINE, 30, 2)
@@ -262,7 +267,14 @@ func _story() -> void:
 	)
 	if cue and pilot.options.voice and not pilot.options.mute:
 		UI.button(
-			self, Rect2(1480, 32, 78, 74), "", go("replay", cue), "Volume2", "dark", 38, "Hear Pip again"
+			self,
+			Rect2(847 if screen == "brief" else 1480, 32, 78, 74),
+			"",
+			go("replay", cue),
+			"Volume2",
+			"dark",
+			38,
+			"Hear Pip again"
 		)
 	chosen.emit("replay", cue)
 	if close:

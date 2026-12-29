@@ -9,6 +9,7 @@ const cwd = fileURLToPath(new URL('../godot/', import.meta.url))
 const scratch = mkdtempSync(join(tmpdir(), 'star-paws-it-'))
 const tests = [
   ['flight/test/smoke', 'flight'],
+  ['flight/test/powers', 'powers'],
   ['world/test/traversal', 'walk'],
   ['crew/test/roster', 'crew'],
   ['hangar/test/smoke', 'ships'],

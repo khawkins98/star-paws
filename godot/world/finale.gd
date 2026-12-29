@@ -37,6 +37,9 @@ func setup(places: Places) -> void:
 	if episode == 5:
 		size = 1.27
 		offset = .126
+	if reduced:
+		# The close camera leaves a smaller gap above the treetops.
+		offset = .047 if episode == 5 else 0.
 	match episode:
 		0:
 			_paw()
@@ -184,7 +187,8 @@ func tick(landing: float, camera: Camera3D) -> void:
 	if reduced and batch.visible_instance_count != 0:
 		return
 	var screen := camera.get_viewport().get_visible_rect().size
-	var center := camera.project_position(screen * Vector2(.5 + side * offset, .176), 18.)
+	var sky := Vector2(.5 + side * offset, .121 if reduced else .176)
+	var center := camera.project_position(screen * sky, 18.)
 	for i in ends.size():
 		var delay := starts[i]
 		var t := 1. if reduced else smoothstep(delay * .841, delay * .841 + .79, landing)

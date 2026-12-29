@@ -197,8 +197,21 @@ func _route(episode: int, n: int) -> void:
 		_check(game.screen == "story", "opening scene")
 		await _line()
 	_check(game.screen == "brief", "mission text")
+	if return_trip:
+		var selector: Array[Node] = game.pages.find_children("*", "Button", true, false)
+		var gadget := n % 3
+		for btn: Button in selector:
+			if btn.accessibility_name.begins_with(preload("res://flight/gadget.gd").NAMES[gadget] + ". "):
+				btn.pressed.emit()
+				break
+		_check(game.pilot.gadget == gadget, "loadout saved")
+		await _wait(.75)
+		await _snap("launch-%03d" % index)
 	await _line()
 	_check(game.screen == "flight" and game.run_index == index, "loaded correct flight")
+	if return_trip:
+		_check(game.world.hardware.type == n % 3, "gadget on ship")
+		_check(not game.world.ship.badge.is_empty(), "signal patch")
 	await _wait(.6)
 	if n == 0:
 		_key(KEY_ESCAPE)
@@ -276,6 +289,11 @@ func exercise() -> void:
 		pilot.options.assist = false
 		pilot.ship = preload("res://hangar/blueprint.gd").PLANS[7]
 		pilot.paint = 3
+		var outfit := preload("res://locker/wardrobe.gd").new()
+		outfit.hat = 4
+		outfit.tone = 3
+		outfit.stamp(3)
+		pilot.outfit = outfit.save()
 		game._apply()
 		for i in limit:
 			pilot.progress[i].replays = 1
