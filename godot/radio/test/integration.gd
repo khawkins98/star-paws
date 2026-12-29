@@ -52,14 +52,21 @@ func _run() -> void:
 	await process_frame
 	_tap(radio.send_btn)
 	await process_frame
-	_check(host.pilot.sparks == start + 1 and host.pilot.projects.radio.stage == "sent", "credit exactly once")
-	_tap(radio.get_children().filter(func(c: Node) -> bool: return c is Button and c.accessibility_name == "Back")[0])
+	_check(
+		host.pilot.sparks == start + 1 and host.pilot.projects.radio.stage == "sent", "credit exactly once"
+	)
+	_tap(
+		radio.get_children().filter(func(c: Node) -> bool: return c is Button and c.accessibility_name == "Back")[0]
+	)
 	await process_frame
 	_check(host.screen == "club", "Back restores the club")
 	host._project(1)
 	await process_frame
 	radio = host.pages.find_child("WordWorks", true, false)
-	_check(radio.game.stage == "sent" and host.pilot.sparks == start + 1, "completed scene resumes without extra reward")
+	_check(
+		radio.game.stage == "sent" and host.pilot.sparks == start + 1,
+		"completed scene resumes without extra reward"
+	)
 	host.pilot.projects.radio = {"version": 1, "stage": "story", "index": 6}
 	host.pilot.options.mute = true
 	host._project(1)

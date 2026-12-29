@@ -67,8 +67,12 @@ func _load() -> void:
 
 func snapshot() -> Dictionary:
 	return {
-		"version": VERSION, "index": index, "trip": trip, "stage": stage,
-		"pieces": filled.duplicate(), "help": help,
+		"version": VERSION,
+		"index": index,
+		"trip": trip,
+		"stage": stage,
+		"pieces": filled.duplicate(),
+		"help": help,
 	}
 
 

@@ -125,7 +125,9 @@ func _heading(channel: int) -> void:
 	UI.panel(self, Rect2(24, 14, 1552, 84), DARK, Color("3c69bb"), 30, 2)
 	UI.button(self, Rect2(34, 20, 173, 67), "Back", _leave, "ArrowLeft", "blue", 30)
 	UI.icon(self, Rect2(230, 29, 49, 49), "Radio", UI.MINT)
-	UI.label(self, Rect2(292, 16, 265, 76), "Word Works", 44, Color.WHITE, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
+	UI.label(
+		self, Rect2(292, 16, 265, 76), "Word Works", 44, Color.WHITE, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT
+	)
 	var channel_text := "Channel %d   ·   %s" % [channel + 1, Book.STATIONS[channel]]
 	UI.label(self, Rect2(540, 17, 510, 75), channel_text, 32, UI.GOLD, UI.TITLE)
 	if _visiting_sky:
@@ -145,7 +147,15 @@ func _heading(channel: int) -> void:
 	if game.trip > 0 and not _visiting_sky and game.stage != "sky":
 		UI.button(self, Rect2(1497, 23, 67, 60), "", _visit, "Sparkles", "violet", 32, "Launch fireworks")
 	if not can_save:
-		UI.label(self, Rect2(759, 862, 803, 34), "Saving is unavailable. You can still play this session.", 21, UI.GOLD, UI.BOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+		UI.label(
+			self,
+			Rect2(759, 862, 803, 34),
+			"Saving is unavailable. You can still play this session.",
+			21,
+			UI.GOLD,
+			UI.BOLD,
+			HORIZONTAL_ALIGNMENT_RIGHT
+		)
 
 
 func _voice(channel: int, rect: Rect2) -> void:
@@ -170,9 +180,22 @@ func _intro() -> void:
 		if not reduced:
 			UI.float_icon(actor, 7)
 	UI.label(self, Rect2(54, 747, 265, 64), speaker, 36, UI.GOLD, UI.TITLE)
-	UI.label(self, Rect2(328, 494, 1031, 79), Book.HEADLINES[ch], 57, UI.GOLD, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
-	UI.label(self, Rect2(330, 573, 1165, 108), Book.LINES[ch], 37, Color.WHITE, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
-	UI.label(self, Rect2(330, 684, 886, 137), Book.STORY[ch], 29, LIGHT, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true)
+	UI.label(
+		self, Rect2(328, 494, 1031, 79), Book.HEADLINES[ch], 57, UI.GOLD, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT
+	)
+	UI.label(
+		self,
+		Rect2(330, 573, 1165, 108),
+		Book.LINES[ch],
+		37,
+		Color.WHITE,
+		UI.BOLD,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
+	)
+	UI.label(
+		self, Rect2(330, 684, 886, 137), Book.STORY[ch], 29, LIGHT, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true
+	)
 	_voice(ch, Rect2(1432, 503, 90, 67))
 	var start := UI.button(self, Rect2(1236, 711, 279, 93), "Tune in", _advance, "Play", "gold", 39)
 	UI.focus(start)
@@ -204,15 +227,27 @@ func _console() -> void:
 		UI.card(self, Rect2(50, 139, 377, 222), Book.PLACES[game.channel], STEEL, 25, 0.16)
 	tuner = _meter(Rect2(61, 366, 355, 47), true, 0)
 	UI.label(self, Rect2(61, 418, 355, 65), task.title, 40, UI.GOLD, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
-	UI.label(self, Rect2(61, 484, 355, 143), task.goal, 30, Color.WHITE, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
+	UI.label(
+		self, Rect2(61, 484, 355, 143), task.goal, 30, Color.WHITE, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT, true
+	)
 	UI.panel(self, Rect2(51, 641, 375, 194), NIGHT, STEEL, 23)
 	UI.icon(self, Rect2(69, 654, 33, 33), "Lightbulb", UI.MINT)
-	UI.label(self, Rect2(112, 646, 282, 50), "Try this pattern", 28, UI.MINT, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
+	UI.label(
+		self, Rect2(112, 646, 282, 50), "Try this pattern", 28, UI.MINT, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT
+	)
 	UI.label(self, Rect2(71, 694, 335, 130), task.model, 25, LIGHT, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true)
 
 	UI.panel(self, Rect2(464, 121, 1103, 733), DARK, Color("5281d5"), 36)
 	UI.icon(self, Rect2(495, 144, 43, 43), "AudioLines", UI.MINT)
-	UI.label(self, Rect2(551, 133, 498, 64), Book.MODELS[game.channel] if not sent else "Message received!", 37, UI.MINT, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
+	UI.label(
+		self,
+		Rect2(551, 133, 498, 64),
+		Book.MODELS[game.channel] if not sent else "Message received!",
+		37,
+		UI.MINT,
+		UI.TITLE,
+		HORIZONTAL_ALIGNMENT_LEFT
+	)
 	wave = _meter(Rect2(1149, 137, 369, 51), false, 0)
 	UI.panel(self, Rect2(490, 209, 1050, 123), NIGHT, Color("3d75ba"), 23)
 	preview = Tape.new()
@@ -227,7 +262,9 @@ func _console() -> void:
 			instruction = "Start with %s. Pick a spelling tool and an ending." % task.stem
 		UI.label(self, Rect2(494, 469, 1040, 56), instruction, 26, LIGHT, UI.BODY)
 		_build_row(task.pieces.size(), 537, false)
-		advice = UI.label(self, Rect2(492, 652, 1046, 86), "", 28, UI.GOLD, UI.BOLD, HORIZONTAL_ALIGNMENT_CENTER, true)
+		advice = UI.label(
+			self, Rect2(492, 652, 1046, 86), "", 28, UI.GOLD, UI.BOLD, HORIZONTAL_ALIGNMENT_CENTER, true
+		)
 		undo_btn = UI.button(self, Rect2(497, 754, 232, 78), "Undo", _undo, "RotateCcw", "dark", 31)
 		clue_btn = UI.button(self, Rect2(751, 754, 281, 78), "Clue", _assist, "Lightbulb", "violet", 32)
 		send_btn = UI.button(self, Rect2(1053, 754, 479, 78), "Send message", _send, "Radio", "gold", 36)
@@ -241,14 +278,30 @@ func _console() -> void:
 func _received() -> void:
 	UI.panel(self, Rect2(493, 492, 1044, 207), WELL, Color("39dbc9"), 28)
 	UI.icon(self, Rect2(522, 516, 90, 90), "CircleCheck", UI.MINT)
-	UI.label(self, Rect2(638, 506, 865, 171), game.task.result, 36, Color.WHITE, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
+	UI.label(
+		self,
+		Rect2(638, 506, 865, 171),
+		game.task.result,
+		36,
+		Color.WHITE,
+		UI.BOLD,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
+	)
 	var last := (game.index + 1) % Book.PER_CHANNEL == 0
 	var amount := 3 if last else 1
 	UI.art(self, Rect2(522, 604, 62, 62), "spark")
 	UI.label(self, Rect2(585, 610, 42, 53), "+%d" % amount, 29, UI.GOLD, UI.TITLE)
 	var call := "Light the sky" if game.index == Book.TOTAL - 1 else "Next channel" if last else "Next repair"
 	var next := UI.button(self, Rect2(881, 733, 630, 91), call, _advance, "ArrowRight", "gold", 38)
-	UI.label(self, Rect2(497, 731, 360, 93), "Picture complete!" if last else "%d of 6 strips received" % (game.index % 6 + 1), 29, UI.MINT, UI.TITLE)
+	UI.label(
+		self,
+		Rect2(497, 731, 360, 93),
+		"Picture complete!" if last else "%d of 6 strips received" % (game.index % 6 + 1),
+		29,
+		UI.MINT,
+		UI.TITLE
+	)
 	UI.focus(next)
 	if not reduced:
 		UI.sparkle(self, true)
@@ -309,7 +362,9 @@ func _sync() -> void:
 			title = "1   Spelling tool" if i == 0 else "2   Ending"
 		if not empty:
 			title = tile if not MARKS.has(tile) else _describe(tile)
-		var style := "mint" if sent else "blue" if empty and i == game.focus else "dark" if empty else "violet"
+		var style := (
+			"mint" if sent else "blue" if empty and i == game.focus else "dark" if empty else "violet"
+		)
 		_caption(sockets[i], title, style, "Slot %d. %s" % [i + 1, "Empty" if empty else title])
 		if not empty and not sent:
 			sockets[i].accessibility_name += ". Take out this piece."
@@ -477,14 +532,35 @@ func _finale() -> void:
 	UI.panel(self, Rect2(35, 510, 1530, 343), DARK, Color("658cca"), 35)
 	UI.art(self, Rect2(44, 508, 256, 236), "bit")
 	UI.label(self, Rect2(1148, 519, 260, 63), "Pip on air", 26, UI.MINT, UI.BOLD)
-	UI.label(self, Rect2(309, 519, 810, 63), Book.HEADLINES[6], 49, UI.GOLD, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT)
-	UI.label(self, Rect2(310, 580, 1128, 83), Book.LINES[6], 33, Color.WHITE, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
-	UI.label(self, Rect2(309, 670, 1186, 68), Book.STORY[6], 28, LIGHT, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true)
+	UI.label(
+		self, Rect2(309, 519, 810, 63), Book.HEADLINES[6], 49, UI.GOLD, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT
+	)
+	UI.label(
+		self,
+		Rect2(310, 580, 1128, 83),
+		Book.LINES[6],
+		33,
+		Color.WHITE,
+		UI.BOLD,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
+	)
+	UI.label(
+		self, Rect2(309, 670, 1186, 68), Book.STORY[6], 28, LIGHT, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true
+	)
 	_voice(6, Rect2(1448, 548, 80, 72))
 	var names := ["Stars", "Hearts", "Paws", "Swirls"]
 	var icons := ["Star", "Heart", "PawPrint", "Sparkles"]
 	for i in 4:
-		var launch := UI.button(self, Rect2(64 + i * 372, 747, 354, 75), names[i], _launch.bind(i), icons[i], "violet" if i % 2 else "blue", 34)
+		var launch := UI.button(
+			self,
+			Rect2(64 + i * 372, 747, 354, 75),
+			names[i],
+			_launch.bind(i),
+			icons[i],
+			"violet" if i % 2 else "blue",
+			34
+		)
 		launchers.append(launch)
 	UI.focus(launchers[0])
 

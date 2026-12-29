@@ -26,7 +26,9 @@ func _draw() -> void:
 		var ratio := (age - 0.009 * i) / duration
 		if ratio < 0 or ratio > 1:
 			continue
-		var point := start.bezier_interpolate(start + Vector2.UP * 47, finish + Vector2.DOWN * 43, finish, ratio)
+		var point := start.bezier_interpolate(
+			start + Vector2.UP * 47, finish + Vector2.DOWN * 43, finish, ratio
+		)
 		var strength := 1.0 - i / 12.0
 		draw_circle(point, 13 * strength, Color(UI.MINT, 0.25), true, -1, true)
 		draw_circle(point, 5 * strength, UI.GOLD if i <= 2 else UI.MINT, true, -1, true)

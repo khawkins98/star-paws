@@ -96,6 +96,16 @@ func _draw() -> void:
 			draw_circle(middle, radius, ink, true, -1, true)
 			var font_px := roundi(_font_px * 0.72)
 			var base := (size.y + UI.TITLE.get_ascent(font_px) - UI.TITLE.get_descent(font_px)) * 0.5
-			draw_string(UI.TITLE, Vector2(chunk.x, base).round(), chunk.copy, HORIZONTAL_ALIGNMENT_CENTER, chunk.width, font_px, UI.INK)
+			draw_string(
+				UI.TITLE,
+				Vector2(chunk.x, base).round(),
+				chunk.copy,
+				HORIZONTAL_ALIGNMENT_CENTER,
+				chunk.width,
+				font_px,
+				UI.INK
+			)
 		else:
-			draw_string(UI.BOLD, Vector2(chunk.x, y).round(), chunk.copy, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_px, ink)
+			draw_string(
+				UI.BOLD, Vector2(chunk.x, y).round(), chunk.copy, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_px, ink
+			)

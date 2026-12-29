@@ -40,12 +40,18 @@ func _draw() -> void:
 	for i in 12:
 		draw_circle(C, 104 - 7 * i, Color(UI.MINT, 0.02), true, -1, true)
 	match channel:
-		0: _parcel()
-		1: _bell()
-		2: _ears()
-		3: _paw()
-		4: draw_texture_rect(BIT, Rect2(68, -9, 224, 224), false)
-		5: _heart()
+		0:
+			_parcel()
+		1:
+			_bell()
+		2:
+			_ears()
+		3:
+			_paw()
+		4:
+			draw_texture_rect(BIT, Rect2(68, -9, 224, 224), false)
+		5:
+			_heart()
 	for n in BANDS:
 		var reveal := 1.0 if n + 1 < restored else progress if n + 1 == restored else 0.0
 		if reveal == 1:

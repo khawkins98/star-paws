@@ -34,10 +34,19 @@ func launch(kind: int, to: Vector2 = Vector2.ZERO, silent: bool = false) -> void
 	to.y = clampf(to.y, 136, size.y - 145)
 	var points := _shape(kind)
 	var initial: float = RISE + 0.92 if reduced else 0.0
-	displays.append({
-		"age": initial, "to": to, "from": Vector2(to.x + sin(serial * 5.3) * 112, size.y + 20),
-		"kind": kind, "points": points, "quiet": silent,
-	})
+	(
+		displays
+		. append(
+			{
+				"age": initial,
+				"to": to,
+				"from": Vector2(to.x + sin(serial * 5.3) * 112, size.y + 20),
+				"kind": kind,
+				"points": points,
+				"quiet": silent,
+			}
+		)
+	)
 	if displays.size() > 6:
 		displays.pop_front()
 	serial += 1

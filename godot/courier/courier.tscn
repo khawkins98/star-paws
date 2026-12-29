@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://cprm5b7nqjidf"]
+
+[ext_resource type="Script" path="res://courier/courier.gd" id="1_1cpht"]
+
+[node name="Courier" type="Control" unique_id=316655270]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_1cpht")

@@ -66,12 +66,18 @@ func _bank() -> void:
 			_check(task.pieces.size() in [2, 3, 4, 5], id + " rack")
 			_check(task.pieces.slice(0, task.answer.size()) != task.answer, id + " mixed pieces")
 			_check(task.frame.count("|") == task.answer.size(), id + " correct number of slots")
-			_check(task.goal.length() <= 105 and task.model.length() <= 110 and task.clue.length() <= 115, id + " reading load")
+			_check(
+				task.goal.length() <= 105 and task.model.length() <= 110 and task.clue.length() <= 115,
+				id + " reading load"
+			)
 			_check(task.result.length() <= 120 and task.result.length() > 15, id + " feedback")
 			_check(Book.message(task, task.answer) == key, id + " adult key")
 			_check(Answers.KEY[i][0] != Answers.KEY[i][1], id + " replay changes the answer")
 			for part in task.pieces:
-				_check(part and part == part.strip_edges() and task.pieces.count(part) == 1, id + " unique pieces")
+				_check(
+					part and part == part.strip_edges() and task.pieces.count(part) == 1,
+					id + " unique pieces"
+				)
 			_check(_solutions(state, [], key) == 1, id + " exactly one arrangement for the final copy")
 			_check(state.send() == 0, id + " no reward for an empty board")
 			# Deliberately submit a wrong combination. Keep every correct part in place.
@@ -87,7 +93,10 @@ func _bank() -> void:
 			var before := state.filled.duplicate()
 			_check(state.send() == 0 and state.help, id + " gentle recovery")
 			for j in before.size():
-				_check(state.filled[j] == (before[j] if before[j] == task.answer[j] else ""), id + " preserves correct parts")
+				_check(
+					state.filled[j] == (before[j] if before[j] == task.answer[j] else ""),
+					id + " preserves correct parts"
+				)
 			state.undo()
 			_check(state.filled == before, id + " recovery is undoable")
 			for j in task.answer.size():
@@ -222,7 +231,9 @@ func _inputs() -> void:
 	_click("Undo")
 	_check(radio.game.filled == ["re", "lock"], "undo swap")
 	_click("Send message")
-	_check(radio.game.filled == ["", "lock"] and rewards.is_empty(), "failed transmission keeps the right piece")
+	_check(
+		radio.game.filled == ["", "lock"] and rewards.is_empty(), "failed transmission keeps the right piece"
+	)
 	_click("Bit fits one piece")
 	_check(radio.game.filled == ["un", "lock"], "Bit fits exactly one")
 	_tap(radio.preview.global_position + radio.preview.marks[0].get_center())
@@ -278,7 +289,10 @@ func _touch() -> void:
 	Input.parse_input_event(finger)
 	Input.flush_buffered_events()
 	await process_frame
-	_check(radio.game.sentence() == "Bit is making a paper roll.", "touch spelling tool snaps to the valid socket")
+	_check(
+		radio.game.sentence() == "Bit is making a paper roll.",
+		"touch spelling tool snaps to the valid socket"
+	)
 
 
 func _layout(id: String) -> void:
@@ -328,7 +342,9 @@ func _journey() -> void:
 				var saved: Dictionary = JSON.parse_string(JSON.stringify(changes.back()))
 				var loaded := Repairs.new()
 				loaded.restore(saved)
-				_check(loaded.filled == radio.game.filled and loaded.task == task, id + " save after every part")
+				_check(
+					loaded.filled == radio.game.filled and loaded.task == task, id + " save after every part"
+				)
 			_check(radio.game.sentence() == Answers.KEY[index][trip], id + " final copy")
 			_click("Send message")
 			_check(radio.game.stage == "sent", id + " transmitted")
