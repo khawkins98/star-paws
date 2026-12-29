@@ -271,7 +271,13 @@ func set_phase(phase: String) -> void:
 		run.earned = 0
 		run.coins = []
 	if phase == "task":
-		run.seed = seed_for(active * 27 + int(run.at))
+		var id := active * 27 + int(run.at)
+		# Mirror Vale follows the very same flash for two stations. A
+		# separate practice turn must never move the hands of that clock.
+		if id == 152:
+			run.seed = posmod(int(run.seed), atlas.items[id].variants.size())
+		else:
+			run.seed = seed_for(id)
 		# A voice-guided first demonstration belongs in the adventure even if
 		# someone has already tried the same exercise through Quick play.
 		if active == 0 and run.replays == 0 and run.at in [0, 9, 18]:

@@ -159,6 +159,16 @@ func exercise() -> void:
 	)
 	restored.store()
 	_check(_profile().run.at == 3, "rewrite recovered checkpoint")
+	restored.start(5)
+	restored.run.at = 16
+	restored.solve(151, 0, false, true)
+	restored.set_phase("task")
+	_check(restored.run.seed == 1, "another flash after practice")
+	restored.solve(151, 1, false, false)
+	restored.solve(152, 3, false, true)
+	restored = _profile()
+	restored.set_phase("task")
+	_check(restored.run.seed == 1, "one flash across two stations despite practice and restart")
 	var future := Pilot.read_file(profile)
 	future.version = 99
 	file = FileAccess.open(profile, FileAccess.WRITE)
@@ -171,6 +181,9 @@ func exercise() -> void:
 	)
 	game.queue_free()
 	await process_frame
+	# --fixed-fps can finish a simulated second before one audio mix.
+	# Let the asynchronous output driver dispose its stopped playbacks.
+	OS.delay_msec(180)
 	await create_timer(.3).timeout
 	for ext: String in ["", ".new", ".bak"]:
 		if FileAccess.file_exists(profile + ext):
