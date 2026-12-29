@@ -33,7 +33,9 @@ const CASES := [
 	86,
 	89,
 	92,
+	93,
 	94,
+	95,
 	98,
 	101,
 	102,
@@ -44,6 +46,7 @@ const CASES := [
 	107,
 	139,
 	140,
+	141,
 	143,
 	145,
 	149,
@@ -60,6 +63,8 @@ const EDGE_EXAMPLES := {
 	47: 59,
 	51: 3,
 	92: 6,
+	93: 7,
+	95: 2,
 	98: 59,
 	101: 50,
 	102: 5,
@@ -68,6 +73,7 @@ const EDGE_EXAMPLES := {
 	106: 34,
 	139: 6,
 	140: 4,
+	141: 5,
 	145: 5,
 	149: 20,
 	152: 3,
@@ -95,6 +101,8 @@ func _check(condition: bool, rule: String) -> void:
 
 # Work forward using only moves the learner has. Read the key afterwards.
 func _next(board: Instrument) -> String:
+	if board is Guide.Lights:
+		return "assist"
 	if board is Change:
 		for i in range(5, -1, -1):
 			if board.price + board._total() + Change.VALUES[i] <= board.paid:
@@ -123,6 +131,9 @@ func _variants(bank: Dictionary) -> void:
 			board._sync()
 			var opening := board.state.duplicate(true)
 			_check(not board.complete(), "first move already done")
+			if board is Guide.Lights:
+				_lights(board, q.visual)
+				_check(board.state == opening and board.history.is_empty(), "independent rerun")
 			for _move in 20:
 				var active := _next(board)
 				_check(board.spots.has(active) and board.spots[active].visible, "missing action " + active)
@@ -149,8 +160,74 @@ func _variants(bank: Dictionary) -> void:
 			_check(opening == board.state, "reset restores story quantities")
 			board.free()
 			count += 1
-	_check(count >= 1953, "expected every supported variant")
+	_check(count >= 2072, "expected every supported variant")
 	_check(Guide.match_card(50, "A different story with 123.") == null, "unfamiliar template")
+
+
+func _lights(board: Guide.Lights, visual: Dictionary) -> void:
+	_check(board.total == visual.total and board.start_lit == visual.lit, "match station diagram")
+	_check(board.result().is_empty(), "no answer on entry")
+	var last := board.total - 1
+	for i in range(last, -1, -1):
+		var id := "cell%d" % i
+		var cell := board.area(id)
+		_check(cell.size == board.area("cell0").size, "equal parts")
+		_check(cell.size.x >= 90 and cell.size.y >= 120, "large tap area")
+		_check(board._lit(i) == (i < visual.lit), "follow the original light pattern")
+		board._activate(id)
+		if i == last:
+			board._activate(id)
+			_check(not board.note.is_empty() and board.history.size() == 1, "no double counting")
+		_check(board.state.counted.size() == board.total - i, "each panel counted once")
+	_check(board._whole() and not board.complete(), "counting the whole leaves a second move")
+	var counted := board.state.duplicate(true)
+	var half := board.job == Guide.Lights.HALF
+	var shade := board.job == Guide.Lights.SHADE
+	board._activate("cell0" if half or shade else "cell%d" % last)
+	_check(board.state == counted and not board.note.is_empty(), "address a mix-up and keep the count")
+	if half:
+		_check(board._bright() == 1 and board.help.contains("1"), "include the original light")
+		# A completely lit valve can be corrected one section at a time.
+		board._commit("cell0", board.area("cell%d" % last).get_center(), true)
+		_check(board._bright() == board.total and not board.complete(), "half can overshoot")
+		board._activate("assist")
+		_check(board._bright() == board.total - 1, "help shows how to reduce")
+		board._activate("undo")
+		board._activate("undo")
+		_check(board.state == counted, "undo entire sweep")
+	for i in range(last, -1, -1):
+		if half and i <= last / 2:
+			continue
+		if not half and shade == board._lit(i):
+			continue
+		board._activate("cell%d" % i)
+		if board.complete():
+			break
+	_check(board.complete(), "solve in reverse order")
+	if half:
+		_check(board._bright() * 2 == board.total and board._lit(0), "match both sets")
+	var answer := board.result()
+	board._activate("assist")
+	_check(board._split == 1.0 and board.result() == answer, "still check keeps answer")
+	for frame in 21:
+		var columns := [0, 0]
+		var cells: Array[Rect2] = []
+		for i in board.total:
+			var row := int(board._lit(i))
+			var rect := board._window_rect(i, columns[row], frame / 20.)
+			_check(Rect2(42, 110, 884, 199).encloses(rect), "panel remains inside the frame")
+			if half and frame == 20:
+				var pair := board._window_rect(0, columns[row], 1)
+				_check(rect.get_center().x == pair.get_center().x, "each sun aligned with a moon")
+			columns[row] += 1
+			for previous in cells:
+				_check(not rect.intersects(previous), "lights stay countable during comparison")
+			cells.append(rect)
+		_check(columns[1] == board._bright() and columns[0] + columns[1] == board.total, "both rows")
+	board._activate("undo")
+	_check(board._split == 0.0, "still check reversible")
+	for _undo in board.history.size():
+		board._activate("undo")
 
 
 func _joy(index: JoyButton) -> void:
@@ -192,6 +269,12 @@ func _move_pieces(id: int, board: Instrument) -> void:
 		53:
 			_gesture(board, "face", board.area("face").get_center())
 			_check(board.result() == "8:00", "tap clock to cross the hour")
+		93, 95, 141:
+			var last := "cell%d" % (board.total - 1)
+			_gesture(board, last, Vector2(704, -80))
+			_check(board.state == copy, "aborted swipe leaves the count alone")
+			_gesture(board, last, board.area("cell0").get_center())
+			_check(board._whole() and not board.complete(), "one swipe ends at the whole")
 		98:
 			_gesture(board, "tray2", board.area("tray2").get_center())
 			_check(board.state.filled == [0, 2], "fill a different tray")
@@ -240,6 +323,54 @@ func _capture(title: String) -> void:
 func _legibility(item: Label, minimum: int) -> void:
 	_check(item.get_rendered_font_size() >= minimum, "too small " + item.text)
 	_check(item.get_line_count() <= item.get_visible_line_count(), "clipped text " + item.text)
+
+
+func _fraction_controls(board: Guide.Lights) -> void:
+	board.reduced = false
+	var last := board.total - 1
+	board.focus_first()
+	for i in board.total:
+		_check(board.spots["cell%d" % i].has_focus(), "focus reaches the next panel")
+		_joy(JOY_BUTTON_A)
+		await process_frame
+	_check(board._whole() and not board.complete(), "repeated pad count stops at the whole")
+	_check(board._transfer == last and not board._top, "whole goes to the bottom number")
+	await create_timer(.18).timeout
+	await _capture("bottom")
+	_joy(JOY_BUTTON_DPAD_LEFT)
+	_check(board.spots["cell%d" % (last - 1)].has_focus(), "choose the next panel manually")
+	for _undo in board.history.size():
+		board._activate("undo")
+	var end := board.ROW.end + Vector2(17, -76)
+	_gesture(board, "cell0", end)
+	_check(board._whole() and board.history.size() == 1, "allow a little finger travel")
+	var first := 0
+	var stop := board.start_lit - 1
+	if board.job == Guide.Lights.HALF:
+		_gesture(board, "cell1", end)
+		_check(board._bright() == board.total and board.help.contains("off"), "guide through overshoot")
+		await _capture("full")
+		first = last
+		stop = board.total / 2
+	elif board.job == Guide.Lights.SHADE:
+		first = board.start_lit
+		stop = last
+	_gesture(board, "cell%d" % first, board.area("cell%d" % stop).get_center())
+	_check(board.complete() and board._transfer == stop and board._top, "swipe the chosen parts")
+	await create_timer(.2).timeout
+	await _capture("top")
+	# Both directions can be interrupted. Undoing back into an active task
+	# always puts the windows exactly over their original hit areas.
+	_gesture(board, "assist", board.area("assist").get_center())
+	await create_timer(.17).timeout
+	await _capture("sorting")
+	board._activate("undo")
+	board._activate("undo")
+	_check(board._split == 0 and not board.complete(), "undo during animation")
+	for _undo in board.history.size():
+		board._activate("undo")
+	board.reduced = true
+	_keyboard(KEY_RIGHT)
 
 
 func _station(id: int) -> void:
@@ -348,16 +479,32 @@ func _station(id: int) -> void:
 		board._activate("hour")
 		_check(board.state.time == 8 * 60, "bridge to 8 o’clock")
 		board._activate("undo")
+	if board is Guide.Lights:
+		await _fraction_controls(board)
 	for i in 20:
 		board._activate(_next(board))
 		if i == 2 and not board.complete():
 			await _capture("middle")
+		if board is Guide.Lights and i == board.total - 1:
+			await _capture("counted")
 		if i == 5 and board is Guide.ReadClock:
 			await _capture("half")
 		if board.complete():
 			break
 	await _capture("complete")
 	_check(board.result() == station.q.choices[0] and not station.done, "leave the answer to the player")
+	if board is Guide.Lights:
+		await process_frame
+		_check(guide.close.has_focus(), "route back after completing fraction")
+		_check(_reachable(guide.close, board.spots[board.first]), "D-pad can compare")
+		board.reduced = false
+		_gesture(board, board.first, board.area(board.first).get_center())
+		await create_timer(.61).timeout
+		_check(board._split == 1.0 and board.complete(), "fraction comparison settles")
+		await _capture("compare")
+		board.reduced = true
+		board._activate("undo")
+		_check(board._split == 0.0 and board.complete(), "undo comparison")
 	if board is Guide.ReadClock:
 		await process_frame
 		_check(board.moving.time == board.puzzle.time, "clock hands match")
@@ -410,13 +557,15 @@ func exercise() -> void:
 	if not shots:
 		_variants(game.pilot.atlas)
 	for id in CASES:
+		if "--fractions" in OS.get_cmdline_user_args() and id not in Guide.Lights.CARDS:
+			continue
 		if "--clock" in OS.get_cmdline_user_args() and id not in [45, 102, 151]:
 			continue
 		if "--edges" in OS.get_cmdline_user_args():
 			if not id in EDGE_EXAMPLES:
 				continue
 			game.pilot.counts[str(id)] = EDGE_EXAMPLES[id]
-		if shots or id in [32, 45, 50, 51, 53, 98, 102, 103, 107, 145, 151, 158]:
+		if shots or id in [32, 45, 50, 51, 53, 93, 95, 98, 102, 103, 107, 141, 145, 151, 158]:
 			await _station(id)
 	game.queue_free()
 	await process_frame

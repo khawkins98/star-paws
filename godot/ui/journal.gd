@@ -10,6 +10,7 @@ signal clubhouse(index: int)
 const UI := preload("res://ui/kit.gd")
 const Diagram := preload("res://puzzles/model.tscn")
 const Passage := preload("res://puzzles/passage.gd")
+const Receiver := preload("res://puzzles/receiver/receiver.gd")
 const Pilot := preload("res://game/pilot.gd")
 # Keep the curriculum names in the adult guide. A player looking for a
 # mission sees a description of the action beside its story title.
@@ -18,6 +19,7 @@ const CHILD_TITLES := {
 	"Evidence and inference": "Work it out from clues",
 	"Sequencing": "What happens first?",
 	"Combine three durations": "Add three times together",
+	"Recognise equivalent halves": "Make two equal shares",
 	"Check which hour has passed": "Read the hour hand",
 	"Bridge a ten": "Add past the next ten",
 	"Compare products": "Which times table answer is bigger?",
@@ -437,7 +439,12 @@ func _card(id: int, seed_index: int, flags: int = 0) -> void:
 	var box := UI.panel(content, Rect2(82, 149, 1436, 526))
 	var spec: Dictionary = q.get("visual", {})
 	var has_model := not spec.is_empty()
-	var w := 860 if has_model else 1332
+	var w := 860 if has_model else 1000 if id == 61 else 1332
+	if id == 61:
+		var map := Receiver.new()
+		UI.mount(box, map, Rect2(1072, 14, 304, 226))
+		map.tune(id, q, true)
+		map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if q.has("evidence"):
 		var excerpt := Passage.new()
 		UI.mount(box, excerpt, Rect2(49, 25, w, 131))

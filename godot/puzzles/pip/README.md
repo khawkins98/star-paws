@@ -14,6 +14,7 @@ The station opens with the original story and a choice. On supported maths jobs 
 | Return the ticket change | Giving back the ticket price | Add coins to the price until the sum reaches a pound. | Can two different purses give back the same amount? |
 | Fit the last piece | Giving the target instead of the gap | Join known pieces, then jump on from that mark. | Which jumps make the missing piece? |
 | Supply the crew | Adding the factors, counting an extra per group, confusing group size with number of groups | Fill equal trays or deal one to every tray. Keep loose parts separate. | What does one tray stand for? What changes just once? |
+| Read a valve or shade | Counting bright panels when the question asks about dark ones, counting only new lights in the half | Tap each equal part to find the whole. Mark just the requested parts, or turn the lights on and off until half are lit. Choose Compare to line up both sets. | Why do both rows count for the bottom number? How can you tell the two sets are equal? |
 
 ## Design review before building
 
@@ -30,8 +31,10 @@ The priorities are a voluntary, reversible step with a visible effect and a clea
 
 A simulated teacher wanted to start by modelling a payment. The button now appears from the start. Only opening it records a guided attempt. A simulated clock reader could count the minutes but chose 4:45 when the short hand was close to four. The two clocks keep 3:45 and 4:00 in view together. The strip marks five minutes per step and the final quarter hour is visible. The question stays open throughout.
 
+The fraction guide uses the same four, six or eight equal windows as the question. On the half-valve job, Bit has already lit one section. Turning on too many is safe. The live fraction shows how much is lit now and the two counts show which group is bigger. Every swipe, including lighting several sections together, can be undone in one move. On the shade job the dark panels are the parts that matter. Try asking Lucian to predict what would change if the question asked about the lit panels instead.
+
 ## Checking the models
 
-The six models cover 41 of the station jobs, with 1,953 variants in the current bank. Each uses the visible numbers in its own story template or the values of the original dial. The original questions and answer keys remain in the atlas. The regression script follows the available moves and then checks each result against its key.
+The seven models cover 44 of the station jobs, with 2,072 variants in the current bank. Each uses the visible numbers in its own story template or the values of the original clock or fraction diagram. The original questions and answer keys remain in the atlas. The regression script follows the available moves and then checks each result against its key.
 
-Run `node game-tools/check.mjs guidance` from the repository root. To capture the running stations, run `godot --script res://puzzles/test/pip.gd -- /path/to/existing/directory` from the Godot directory on a display. Append `--clock` for the clock comparison or `--edges` for larger quantities and unusual times.
+Run `node game-tools/check.mjs guidance` from the repository root. To capture the running stations, run `godot --script res://puzzles/test/pip.gd -- /path/to/existing/directory` from the Godot directory on a display. Append `--clock` for the clock comparison, `--fractions` for valves and shades, or `--edges` for larger quantities and unusual times.

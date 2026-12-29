@@ -152,7 +152,7 @@ export function lantern(index: number, seed: number): Challenge {
       return {
         title: 'Fit the shade',
         skill: 'Find the unlit fraction',
-        text: `The ${colour} shade has equal panels. Light shines through the bright ones. The dark panels block it so the glow is gentle.`,
+        text: `At the ${colour} gate, the shade has equal panels. Light shines through the bright ones. The dark panels block it so the glow is gentle.`,
         ask: 'What fraction of the panels are dark?',
         choices: [`${total - lit}/${total}`, `${total - lit - 1}/${total}`, `${total - lit}/${total + 1}`],
         visual: fraction(total, lit),

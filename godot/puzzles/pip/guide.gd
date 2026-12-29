@@ -9,8 +9,10 @@ signal read_requested
 const UI := preload("res://ui/kit.gd")
 const Instrument := preload("res://workbench/instrument.gd")
 const ReadClock := preload("res://puzzles/pip/read_clock.gd")
+const Lights := preload("res://puzzles/pip/lights.gd")
 const MODELS := [
 	ReadClock,
+	Lights,
 	preload("res://puzzles/pip/stock.gd"),
 	preload("res://puzzles/pip/journey.gd"),
 	preload("res://puzzles/pip/change.gd"),
@@ -40,6 +42,8 @@ static func build(model: GDScript, card: int, question: Dictionary) -> Instrumen
 	var facts: Array[int] = []
 	if model == ReadClock:
 		facts = [int(question.visual.hour), int(question.visual.minute)]
+	elif model == Lights:
+		facts = [int(question.visual.total), int(question.visual.lit)]
 	else:
 		for m in _digits.search_all(question.text):
 			facts.append(int(m.get_string()))
@@ -101,6 +105,8 @@ func _focus_after_move() -> void:
 		UI.focus(close)
 	elif not get_viewport().gui_get_focus_owner():
 		board.focus_first()
+	elif board is Lights and UI.pad:
+		board.advance_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:

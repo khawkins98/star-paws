@@ -192,7 +192,7 @@ export function sea(index: number, seed: number): Challenge {
       return {
         title: 'Read the bubble valve',
         skill: 'Name a fraction of a whole',
-        text: `The valve has equal parts. Pip reads the ${colour} gauge. “I count all the parts for the bottom number and the lit parts for the top.”`,
+        text: `Pip finds a valve by the ${colour} coral. “I count all the equal parts for the bottom number and the lit parts for the top.”`,
         ask: 'What fraction of the valve is lit?',
         choices: [`${lit}/${total}`, `${total - lit}/${total}`, `${lit}/${total + 1}`],
         visual: fraction(total, lit),
@@ -218,7 +218,7 @@ export function sea(index: number, seed: number): Challenge {
       return {
         title: 'Open the valve halfway',
         skill: 'Recognise equivalent halves',
-        text: `The ${colour} valve needs half its sections lit. It has ${half * 2} equal sections in a row. Bit has lit the first one so far.`,
+        text: `The valve by the ${colour} coral needs half its sections lit. It has ${half * 2} equal sections in a row. Bit has lit the first one so far.`,
         ask: 'What fraction should be lit when he finishes?',
         choices: [`${half}/${half * 2}`, `1/${half * 2}`, `${half + 1}/${half * 2}`],
         visual: fraction(half * 2, 1),

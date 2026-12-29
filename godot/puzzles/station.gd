@@ -11,6 +11,7 @@ signal speech(cue: int)
 const UI := preload("res://ui/kit.gd")
 const Diagram := preload("res://puzzles/model.tscn")
 const Passage := preload("res://puzzles/passage.gd")
+const Receiver := preload("res://puzzles/receiver/receiver.gd")
 const PipGuide := preload("res://puzzles/pip/guide.gd")
 const SHADE := Color("091741")
 const WIDTH := 1428
@@ -35,6 +36,7 @@ var tips: Label
 var signal_line: Label
 var reconsider: Button
 var reading_passage: Passage
+var receiver: Receiver
 var marker_instructions: Label
 var current_star: TextureRect
 var finish_practice := false
@@ -133,6 +135,8 @@ func setup(
 
 func set_listening(cast: bool, device: bool) -> void:
 	auto_speak = cast
+	if receiver:
+		receiver.set_reduced(UI.reduced)
 	if done:
 		return
 	if cast and cue and not again:
@@ -202,10 +206,16 @@ func _story_card(scene: String, place: String) -> void:
 	var h := 193 if order else 283
 	if reading:
 		var frame := UI.panel(main, Rect2(44, 110, 316, h), Color("0c3067"), UI.LINE, 28, 2)
-		var side := 139 if order else 213
-		var face := UI.art(frame, Rect2((316 - side) * .5, 10, side, side), "bit")
-		UI.float_icon(face, 4.0)
-		UI.icon(frame, Rect2(21, 19, 37, 37), "Radio", UI.MINT)
+		if Receiver.supports(id):
+			receiver = Receiver.new()
+			UI.mount(frame, receiver, Rect2(6, 5, 304, h - 57))
+			receiver.sound.connect(sound.emit)
+			receiver.tune(id, q, UI.reduced)
+		else:
+			var side := 139 if order else 213
+			var face := UI.art(frame, Rect2((316 - side) * .5, 10, side, side), "bit")
+			UI.float_icon(face, 4.0)
+			UI.icon(frame, Rect2(21, 19, 37, 37), "Radio", UI.MINT)
 		signal_line = UI.label(frame, Rect2(12, h - 53, 292, 46), place, 26, UI.MINT, UI.BOLD)
 	else:
 		UI.card(main, Rect2(44, 110, 316, h), scene, UI.LINE, 28, .12)
@@ -372,6 +382,8 @@ func _choose(i: int) -> void:
 
 
 func _update_order() -> void:
+	if receiver:
+		receiver.feed(guessed.size())
 	var widths := PackedFloat32Array()
 	var total := 0.0
 	for i in guessed:
