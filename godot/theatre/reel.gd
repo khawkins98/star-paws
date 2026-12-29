@@ -1,18 +1,39 @@
 extends RefCounted
 
-## One finished show per friend. Keep drafts in the theatre until the final
-## choice, so walking away from an edit doesn't erase yesterday's show.
+## A friend can have eight complete scripts, each with a separate final trick.
+## The selected play stays at the front. Drafts never replace a saved version.
 const Scripts := preload("res://theatre/scripts.gd")
 const CAPACITY := 64
+const MAX_PLAYS := 8
 const LOW := Vector2(312, 225)
 const HIGH := Vector2(1288, 565)
 var index := 0
 var picks: Array[int] = []
 var dots := PackedVector2Array()
+var versions: Array[Dictionary] = []
 
 
 func _init(id: int, data: Dictionary = {}) -> void:
 	index = clampi(id, 0, Scripts.PLAYS.size() - 1)
+	# Original saves have only the active script. Read one level of earlier
+	# scripts using the same validation, never following nested histories.
+	_read(data)
+	if picks.size() != 3:
+		return
+	versions.append(_snapshot())
+	var older: Variant = data.get("versions")
+	if older is Array:
+		for i in mini(older.size(), MAX_PLAYS - 1):
+			if older[i] is Dictionary:
+				_read(older[i])
+				if picks.size() == 3 and _find() == -1:
+					versions.append(_snapshot())
+		recall(0)
+
+
+func _read(data: Dictionary) -> void:
+	picks.clear()
+	dots.clear()
 	var raw: Variant = data.get("picks")
 	if not raw is Array or raw.size() != 3:
 		return
@@ -33,7 +54,7 @@ func _init(id: int, data: Dictionary = {}) -> void:
 		dots.append(Vector2(x, y).clamp(LOW, HIGH))
 
 
-func write() -> Dictionary:
+func _snapshot() -> Dictionary:
 	if picks.size() != 3:
 		return {}
 	var trail: Array[int] = []
@@ -41,6 +62,44 @@ func write() -> Dictionary:
 		trail.append(roundi(p.x))
 		trail.append(roundi(p.y))
 	return {"picks": picks.duplicate(), "trail": trail}
+
+
+func _find() -> int:
+	for i in versions.size():
+		if versions[i].picks == picks:
+			return i
+	return -1
+
+
+func recall(slot: int) -> void:
+	_read(versions[slot])
+
+
+func save_play(new_trick := false) -> Dictionary:
+	if picks.size() != 3:
+		return {}
+	var slot := _find()
+	if slot >= 0:
+		# A fresh script inherits the current trick. Returning to a known
+		# script restores its own trick unless the player just redrew it.
+		if not new_trick:
+			recall(slot)
+		versions.remove_at(slot)
+	versions.push_front(_snapshot())
+	return write()
+
+
+func write() -> Dictionary:
+	var current := _snapshot()
+	if current.is_empty():
+		return {}
+	var older: Array[Dictionary] = []
+	for item in versions:
+		if item.picks != picks:
+			older.append(item.duplicate(true))
+	if not older.is_empty():
+		current.versions = older
+	return current
 
 
 static func valid(data: Dictionary) -> Dictionary:

@@ -3,7 +3,7 @@ extends RefCounted
 ## Each play pairs an island friend with an object from home. A beat has a
 ## sentence, then two possible phrases and their corresponding stage directions.
 ## Earlier lines stay in the play too, so each cast can perform
-## eight complete scripts. Only the player's three decisions are saved.
+## eight complete scripts. Each saved version keeps the three decisions and its trick.
 const PLAYS := [
 	[
 		"One Tiny Sneeze",
@@ -44,7 +44,7 @@ const PLAYS := [
 		"The Last Biscuit",
 		"Crumb was saving the last biscuit for Pip.",
 		["Crumb _ over to sniff it.", "edged", "creep", "bounced", "hop"],
-		["The biscuit _ on its edge.", "twirled", "spin", "teetered", "shake"],
+		["The biscuit _ on its edge.", "twirled", "spin", "teetered", "teeter"],
 		["When Pip arrived they _.", "played dead", "sleep", "leapt up", "leap"],
 		["Pip tucked them in and ate a carrot instead.", "Surprise! It was Pip’s birthday."]
 	],

@@ -181,6 +181,48 @@ func _show(i: int, branch: int) -> void:
 	_check(screen.mode == "end", "finished " + title)
 
 
+func _versions(i: int, count: int) -> void:
+	var original := _profile().plays[str(i)] as Dictionary
+	_check(screen.reel.versions.size() == count, "all versions kept")
+	_press("New ending")
+	_check(screen.step == 2 and screen.reel.picks == [1, 1], "keep opening and middle")
+	var other: String = Scripts.PLAYS[i][4][1]
+	_check(root.gui_get_focus_owner().accessibility_name == other, "offer the other ending")
+	_press("Try " + other)
+	_press("Cancel")
+	_check(screen.mode == "end" and screen.reel.picks == [1, 1, 1], "cancel preview")
+	_check(_profile().plays[str(i)] == original, "preview never writes to the shelf")
+	_press("New ending")
+	_press(other)
+	_check(screen.reel.picks == [1, 1, 0] and screen.reel.dots.size() == 4, "new ending and old trick")
+	_press("Draw a trick")
+	_press("Clear")
+	_press("Save & watch")
+	_press("Finish")
+	_key(KEY_UP)
+	_check(root.gui_get_focus_owner().accessibility_name == "My plays", "reach my plays")
+	_key(KEY_ENTER)
+	await process_frame
+	_check(screen.mode == "shelf", "see shelf")
+	_text()
+	if shots and not live:
+		await create_timer(.48).timeout
+		await _snapshot("%02d-shelf" % i)
+	_key(KEY_RIGHT)
+	_key(KEY_ENTER)
+	_check(screen.mode == "movie" and screen.reel.picks == [1, 1, 1], "watch previous script")
+	_check(screen.reel.dots.size() == 4, "restore first trick")
+	_press("Finish")
+	var after := Reel.new(i, _profile().plays[str(i)])
+	_check(after.versions.size() == maxi(count, 3), "unique versions after relaunch")
+	_check(after.picks == [1, 1, 1] and after.dots == screen.reel.dots, "saved selection")
+	after.recall(1)
+	_check(after.picks == [1, 1, 0] and after.dots.is_empty(), "separate trick after relaunch")
+	_press("My plays")
+	game._escape()
+	_check(screen.mode == "end", "back to current version")
+
+
 func run() -> void:
 	start = Time.get_ticks_msec()
 	game = Game.instantiate()
@@ -226,6 +268,8 @@ func run() -> void:
 			var story: String = " ".join(Scripts.script(i, screen.reel.picks))
 			names[story] = true
 		_check(names.size() == branches.size(), "all scripts unique for " + Friend.IDS[i])
+		if not live:
+			await _versions(i, branches.size())
 		_press("Draw a trick")
 		_press("Clear")
 		_press("Cancel")
@@ -278,6 +322,29 @@ func run() -> void:
 		"malformed data"
 	)
 	var long_trick := Reel.new(0)
+	var old_save := {"picks": [1, 0, 1], "trail": [435, 303]}
+	_check(Reel.new(0, old_save).write() == old_save, "legacy show survives import")
+	old_save.versions = [
+		{"picks": [1, 0, 1], "trail": []},
+		{"picks": [1, 4, 0]},
+		{"picks": [0, 1, 0], "trail": [333, 0], "versions": [{"picks": [0, 1, 1]}]},
+		null,
+		"bad"
+	]
+	var imported := Reel.new(0, old_save)
+	_check(
+		imported.versions.size() == 2 and imported.dots[0] == Vector2(435, 303),
+		"keep distinct valid versions"
+	)
+	_check(imported.versions[1].trail == [333, 225], "constrain restored drawing")
+	var cookie := Node3D.new()
+	Blocking.apply(cookie, 1, "teeter", .12, false)
+	_check(cookie.rotation.z < -.5 and cookie.position.x > Blocking.RIGHT.x + .4, "teeter right")
+	Blocking.apply(cookie, 1, "teeter", .35, false)
+	_check(cookie.rotation.z > .5 and cookie.position.x < Blocking.RIGHT.x - .4, "teeter left")
+	Blocking.apply(cookie, 1, "teeter", 1., false)
+	_check(cookie.position.is_equal_approx(Blocking.RIGHT), "balanced on edge")
+	cookie.free()
 	for i in 160:
 		long_trick.add_dot(Vector2(350. + i * 14., 320. + sin(i) * 155.))
 	_check(

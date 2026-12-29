@@ -3,7 +3,7 @@ extends RefCounted
 ## Actions take the puppets out of their opening pose, play a short phrase,
 ## then return them to their marks. Positions are in stage coordinates.
 const LEADS := ["creep", "hop", "dive", "twirl", "slide", "flutter", "strut", "roll", "float"]
-const TOYS := ["grow", "shake", "shine", "shrink", "spin", "lift", "bounce", "fall", "nod"]
+const TOYS := ["grow", "shake", "shine", "shrink", "spin", "lift", "bounce", "fall", "nod", "teeter"]
 const DUETS := ["rocket", "hide", "orbit", "sway", "race", "leap", "bow", "sleep", "freeze", "wave"]
 const EXTRAS := ["curtain", "trail", "step"]
 const LEFT := Vector3(-1.18, -.39, 0)
@@ -21,7 +21,7 @@ static func sound(verb: String) -> String:
 			return "place"
 		"hop", "strut", "leap", "bounce", "fall", "grow":
 			return "spring"
-		"shake", "sway", "wave":
+		"shake", "teeter", "sway", "wave":
 			return "trade"
 		"shrink":
 			return "undo"
@@ -58,6 +58,10 @@ static func apply(who: Node3D, actor: int, verb: String, u: float, still: bool) 
 			size *= 1.22
 		if verb == "shrink":
 			size *= .67
+		if verb == "teeter":
+			tilt = -.71
+			pitch = .73
+			p += Vector3(.43, -.2, .37)
 	elif play:
 		match verb:
 			"creep":
@@ -105,6 +109,15 @@ static func apply(who: Node3D, actor: int, verb: String, u: float, still: bool) 
 				p.x += .067 * sin(cycle * 11.) * arc
 				tilt = .31 * sin(cycle * 7.) * arc
 				p.y += .07 * arc
+			"teeter":
+				# Rock around the rim, nearly topple, then recover. A round
+				# biscuit needs depth and travel to show more than a spin.
+				var rock := sin(cycle * 2.14) * envelope * (1. - .43 * smoothstep(.61, .97, u))
+				tilt = -.72 * rock
+				pitch += .83 * rock
+				p.x += .49 * rock
+				p.y -= .61 * (1. - cos(.83 * rock))
+				p.z += .47 * rock
 			"shine":
 				p.y += .32 * lift
 				yaw += .49 * beat * arc

@@ -17,6 +17,7 @@ var viewport: SubViewport
 var puppets: Array[Node3D] = []
 var shadows: Array[Node3D] = []
 var view: TextureRect
+var path_layer: Control
 var cue := ""
 var ending := 0
 var encore: Encore
@@ -28,9 +29,9 @@ var focus_point := Vector2.ZERO
 var ink: Control
 
 
-func prepare(id: int) -> void:
+func _build_cast(id: int, resolution: Vector2i, still: bool) -> void:
 	viewport = SubViewport.new()
-	viewport.size = Vector2i(1280, 552)
+	viewport.size = resolution
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
 	viewport.msaa_3d = Viewport.MSAA_2X
@@ -42,7 +43,7 @@ func prepare(id: int) -> void:
 	viewport.add_child(lens)
 	lens.make_current()
 	var friend := Friend.new()
-	friend.configure(Friend.IDS[id], UI.reduced)
+	friend.configure(Friend.IDS[id], still)
 	puppets = [friend, Props.new().make(id)]
 	var k := Kit.new()
 	for puppet in puppets:
@@ -56,10 +57,30 @@ func prepare(id: int) -> void:
 	encore = Encore.new()
 	viewport.add_child(encore)
 	encore.prepare(id, friend, puppets[1])
+
+
+## A single tiny render of an ending, shared by every matching shelf card.
+## This uses the same actors and timing as the real stage, with no animation.
+func postcard(id: int, pick: int) -> Texture2D:
+	set_process(false)
+	_build_cast(id, Vector2i(320, 180), true)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	lens.size = 3.64
+	cue = "curtain"
+	encore.set_cue(cue, pick)
+	_place_cast(1.)
+	return viewport.get_texture()
+
+
+func prepare(id: int) -> void:
+	_build_cast(id, Vector2i(1280, 552), UI.reduced)
 	lighting.shader = preload("res://theatre/footlights.gdshader")
 	var light := ColorRect.new()
 	UI.mount(self, light, Rect2(0, 0, 1600, 690))
 	light.material = lighting
+	# Keep the trick behind the puppets in playback so the path never
+	# cuts across a face. Sketch mode has its own layer above the actors.
+	path_layer = UI.view(self)
 	view = UI.texture(self, Rect2(0, 0, 1600, 690), viewport.get_texture(), false)
 	ink = UI.view(self)
 	ink.draw.connect(_glitter)
@@ -87,8 +108,7 @@ func _process(dt: float) -> void:
 	_pose()
 
 
-func _pose() -> void:
-	var finish := 1. if UI.reduced else elapsed
+func _place_cast(finish: float) -> void:
 	encore.pose(finish, cue)
 	for i in 2:
 		var puppet := puppets[i]
@@ -109,6 +129,10 @@ func _pose() -> void:
 		var height := clampf((point.y - FLOOR) * .15, 0., .5)
 		shade.scale = Vector3.ONE * (1. - height) * minf(1., puppet.scale.y)
 		shade.scale.y = 1.
+
+
+func _pose() -> void:
+	_place_cast(1. if UI.reduced else elapsed)
 	if not UI.reduced and elapsed < .8 and cue and selected < 0:
 		var i := 1 if cue in Blocking.TOYS else 0
 		var point := _point(i)
@@ -169,7 +193,7 @@ static func _star(host: Control, at: Vector2, s: float, c: Color) -> void:
 
 
 func _glitter() -> void:
-	if UI.reduced or not cue:
+	if UI.reduced or not cue or cue == "teeter":
 		return
 	var amount := sin(PI * elapsed)
 	if amount <= .002:
