@@ -15,6 +15,7 @@ const Locker := preload("res://locker/locker.tscn")
 const THEMES := [2, 4, 3, 5]
 var journal: Control
 var demo := false
+var after_demo := false
 var new_example := false
 var support := 0
 var pack_step := 0
@@ -857,8 +858,11 @@ func _mix(subject: int) -> void:
 	_practice(ids.slice(0, 3))
 
 
-func _practice(chosen: Array[int], preview: bool = false, change_example: bool = false) -> void:
+func _practice(
+	chosen: Array[int], preview: bool = false, change_example: bool = false, handoff: bool = false
+) -> void:
 	demo = preview
+	after_demo = handoff
 	new_example = change_example
 	_blank("practice")
 	pack.assign(chosen)
@@ -882,7 +886,7 @@ func _summary() -> void:
 			. label(
 				box,
 				Rect2(58, 289, 834, 120),
-				"Lucian’s log, story and sparks are unchanged. He can rehearse what you showed him or try the same skill on a different problem.",
+				"Lucian’s log, story and sparks are unchanged. Hand over to Lucian now. His next turn will go in the log.",
 				31,
 				UI.MINT,
 				UI.BODY,
@@ -899,7 +903,7 @@ func _summary() -> void:
 			box,
 			Rect2(313, 462, 293, 88),
 			"Try the same",
-			_practice.bind(pack.duplicate(), false),
+			_practice.bind(pack.duplicate(), false, false, true),
 			"Repeat",
 			"blue",
 			31
@@ -908,7 +912,7 @@ func _summary() -> void:
 			box,
 			Rect2(628, 462, 290, 88),
 			"Try another",
-			_practice.bind(pack.duplicate(), false, true),
+			_practice.bind(pack.duplicate(), false, true, true),
 			"Play",
 			"gold",
 			32
@@ -918,8 +922,16 @@ func _summary() -> void:
 	UI.label(box, Rect2(40, 309, 870, 62), "+%d sparks" % (pack.size() * 3), 42, UI.GOLD, UI.TITLE)
 	UI.focus(UI.button(box, Rect2(59, 440, 397, 95), "Quick play", _go.bind("quick"), "Zap", "blue", 38))
 	UI.button(
-		box, Rect2(489, 440, 402, 95), "Play again", _practice.bind(pack.duplicate()), "Repeat", "gold", 38
+		box,
+		Rect2(489, 440, 402, 95),
+		"Play again",
+		_practice.bind(pack.duplicate(), false, false, after_demo),
+		"Repeat",
+		"gold",
+		38
 	)
+	if after_demo:
+		UI.button(box, Rect2(26, 22, 282, 65), "Grown-ups", _go.bind("adult"), "GraduationCap", "dark", 31)
 	UI.sparkle(pages, true)
 
 

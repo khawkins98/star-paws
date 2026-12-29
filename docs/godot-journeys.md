@@ -43,3 +43,61 @@ The teacher correctly reconstructed three completed tasks from The Ghost Signal,
 They had to try the English skill index and Quick play before finding Bit’s radio in Clubhouse. The teacher sent “relock” and saw that “lock” stayed in place. They used Fit one to build “unlock”, then made “unwind” and “restart” unaided. The next job was “Fix the hook”. Their suggestion was to ask for a single word meaning “paint it again” before building it, then to ask which piece meant “again”. The reward alone does not distinguish guided and unaided work. No intervention.
 
 We tested recovery on the original seed. Changes for D include direct radio links, tappable location paintings, clearer names for the different radio tasks, a shorter clue for glisten and an explanation of what the glowing cells are. The teaching handoff now offers two choices, a repeat or another version of the same skill. Order repairs keep all the words and mark the first place that needs a swap. Leaving a reward through Home now bookmarks the next mission. An interruption before that choice still preserves the award.
+
+## Clubhouse, build D
+
+These four participants each started from a clean profile on release 121440d7c378b4c1. No interventions.
+
+### Finding the broken radio again, hunt00–33
+
+A new player with the same goal as post00 found the new link on The Ghost Signal and started Word Works. They sent “relock”, a real word but the opposite of the intended instruction. “Lock” stayed. They reconstructed “unwrap” by copying the example. Keeping “wind” was puzzling because they had not chosen it, and they did not know how to pronounce it. Fit one helped. The next repairs included restart, repaint and unplug. The bell took them to Gear Reef after six messages. They expected Back to lead to the adventure but ended up in the Clubhouse. Reopening worked. The save held index 6.
+
+We changed the model words, explained how “wind” sounds and clarified why some pieces stay. We added the saved channel to the Clubhouse card and made Back return to the page that launched the activity. Family regression checks cover entering from the adventure and the English shelf separately.
+
+### Making a railway, makerrail00–38
+
+This builder found Cloudline Express through More games. Tapping the flag laid the first whole line. They recognised presents on a wagon. On ticket 3 they tapped the star and the counter changed before the train moved. A winding 17-section route earned a stamp but they never saw the extra passenger. Jumping straight to Honey halt, ticket 17, made “A second ticket!” sound like the wrong selection. Looking below a column label helped locate D2. A diagonal move did nothing, but a tip helped them place the bend first. They covered 50 km by counting in fives. Their earlier track remained intact.
+
+We marked the selected ticket in the district intro and changed the counter to describe planned stops. On a ride, the train now slows, names the stop and waits for each star to jump aboard. Passengers stay on the wagon around bends. A real-time rendered run of every ticket verified 1,779 checks, including station names, each jump, the seated position, both views, rewards and replay.
+
+### Building a home, town00–25
+
+Dragging a cottage from the tray failed. The player tried clicking the tool, a colour and a square. That worked. They placed a disco and assigned Bit to the house. The Party floor project opened on its own island with four tiles down. They dragged two more rows of four and earned ten sparks. They expected a different dance, but Bit repeated the same moonwalk as at home. They restored their village, complete with Bit’s front door.
+
+We implemented drag directly from the palette with a placement preview and undo. On the dance floor, four moves can be combined and replayed. The lights mark groups of four. Other projects have optional trails. A rendered game test replayed all eight projects and checked visibility from four camera angles.
+
+### A teacher investigates mass, weigh00–33
+
+The teacher first tried Grown-ups and both pages of Money and measures, then found Star Freight through More games. They put 3 kg opposite 2 kg and added 1 kg to the lower total. A “Level!” message was accurate but the reminder about one overloaded pan missed that both were heavy. Hint gave them a removal and a subtraction. They corrected both and delivered, then tried job 21, combining 1 kg, 750 g and 250 g. They found six sparks but no maths entry. They wanted to ask why three boxes balance one before the pans moved. They could not find a parcel of unknown mass.
+
+We added direct links from the places they tried, clearer dock labels and new feedback for two heavy pans. Mystery cargo has twelve wind-up toys and three sets of masses, with a choice to predict which way the pans will tip. The adult journal now separates Clubhouse play from station results. It shows the last accepted delivery and whether its hint was requested. A restored copy of this teacher’s old profile exposed a bug comparing numeric IDs after loading JSON. After correction, it showed two deliveries, with unknown hint use, as expected for this earlier save.
+
+## Creating and investigating, build E
+
+Release f85cd65fe3fc740f added outfits and badges, the mystery parcels, working scenery and the changes above. New players started from independent clean profiles.
+
+### A space fox of my own, wear00–64
+
+The child selected Froggy, changed the suit to purple and drew a smiling green frog with pink cheeks. Mirror copied the other half. They filled a gap by tapping. Their badge followed them into the workshop. The first block replaced the smooth starter with a block ship, a surprise. The test flight promised an island twice and returned to the workshop. The player earned 28 sparks and chose purple paint.
+
+They picked The Ghost Signal for the clues. “Fix Bit’s radio” led to a different story in Cargo Docks, so they backed out and chose Forest Radio. The illustrations showed ordinary Pip but all their designs appeared in flight and on foot. They recognised gold from the paw itself and could not tell whether Bit caught the envelope. They used the clue about wet jewels for “glisten”, marked both words and built the sentence correctly. They noticed the new hat at the reward, understood the save and stopped with 101 sparks. The three logged answers showed one requested hint, at the vocabulary station. No intervention.
+
+We corrected the test flight destination on the HUD, distinguished free flights, and added feedback for each catch with Bit. The new launch view shows the actual equipped ship and lets the player choose an active power. Changing the first block still converts the smooth ship to blocks. The story paintings stay fixed across customisations.
+
+### The mystery parcel, probe00–27
+
+A fresh teacher tried the new route through Grown-ups and found Mass and scales on their first attempt. They modelled “one box on each side must balance”, saw that one side sank, used Undo and delivered equal masses without a hint. In Mystery cargo they tried 1 kg and then 3 kg, used a hint to find the difference and opened the 2 kg parcel containing Pogo. They found the saved equation and hint status for the delivery but no record of the mystery clue. The opening phrase about working before somebody woke up suggested a deadline. There is no timer. No intervention.
+
+### Taking a special passenger, car00–18
+
+The rail fan selected ticket 3 from the ticket book because of its name. They reached the flag in three straight stretches, saw Flick driving and identified the smiling star jumping aboard at F2. They watched it ride with two presents, earned a stamp, then reopened the saved eleven sections. They were unsure what sparks were for or who would get the presents. No intervention. This was an independent recheck of the earlier missing passenger.
+
+### An English handover, mentorE00–14
+
+A different simulated teacher took over a copy of wear’s actual profile, hash prefix bc2891b0ce68b46a. They found all three questions straight away and opened the one marked “Hint requested”. The adult modelled “faint” by marking “squint”, then chose Try another. They used “messy” as evidence for “smudged”. The answer “Smeared” looked larger than its neighbours. They had to go back through Quick play and Home to reach the log again. They understood why there were now four turns but only three stations, but wanted a clearer distinction. The later answer was the adult's. They explicitly declined to treat it as evidence of a child’s progress. No interventions.
+
+We verified the type difference. Short words had a larger display face. A whole row now uses one font at a common size, measured against the longest choices. An automated check compares every answer in the running engine. The adult screen explains that each station counts once and the log is shared. A new View first hint button shows the standard first hint for the exact question, including “Think of wet jewels in torchlight” on that restored profile. It does not record every piece of feedback, the player's marks, incorrect picks or who was sitting there. The handover now says the next turn will go in the log and links straight back to Grown-ups afterwards.
+
+### Other changes after this round
+
+We added a notice about Classic and the brick draft in the workshop. We replayed ticket 3, fixed a repeating introduction and showed where the two gifts went. The next two tickets unwrap them. Star Freight gives explicit reassurance about taking your time on the first job. The original spoken line about the sleeping passenger remains. The log shows each mystery toy’s latest successful weighing with the closest lighter and heavier comparisons, plus whether a hint was requested. On older saves it cannot infer past hint use.

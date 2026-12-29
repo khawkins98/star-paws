@@ -154,6 +154,12 @@ func exercise() -> void:
 	_check(not game.demo and game.seed_index != initial, "switch to a fresh example")
 	_check(pilot.logbook.is_empty() and pilot.sparks == 0, "no practice recorded yet")
 	pilot.solve(54, game.seed_index, false, true)
+	game._summary()
+	_button("Grown-ups")
+	_check(game.screen == "adult" and game.journal.section == "log", "review a turn after a demo")
+	game.journal._card(54, 0)
+	_button("View first hint")
+	_button("View first hint")
 	var length: int = pilot.atlas.items[54].variants.size()
 	for n in length:
 		var next := pilot.seed_for(54)

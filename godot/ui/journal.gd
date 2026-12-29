@@ -274,7 +274,7 @@ func _log(num: int) -> void:
 	_title("log", "Grown-ups  •  Saved on this device", "Lucian’s flight log")
 	var logbook := pilot.logbook
 	var summary := UI.panel(content, Rect2(78, 154, 492, 643), UI.NAVY, UI.LINE)
-	UI.label(summary, Rect2(29, 17, 434, 69), "Your next session", 38, Color.WHITE, UI.TITLE)
+	UI.label(summary, Rect2(29, 17, 434, 69), "Different stations played", 36, Color.WHITE, UI.TITLE)
 	var maths := 0
 	var english := 0
 	for id: String in pilot.counts:
@@ -292,15 +292,18 @@ func _log(num: int) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true
 	)
-	UI.label(
-		summary,
-		Rect2(33, 222, 426, 132),
-		"Story and Quick play count here. Demos are private. See Clubhouse progress for other games.",
-		26,
-		UI.PALE,
-		UI.BODY,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		true
+	(
+		UI
+		. label(
+			summary,
+			Rect2(33, 222, 426, 132),
+			"Each station counts once. Repeats appear on the right. Everyone on this device shares one log. Demos stay out.",
+			26,
+			UI.PALE,
+			UI.BODY,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			true
+		)
 	)
 	var browse := UI.button(
 		summary, Rect2(36, 367, 420, 74), "Skills and answers", _shelves.bind(0), "BookOpen", "gold", 32
@@ -320,7 +323,7 @@ func _log(num: int) -> void:
 	UI.label(
 		content,
 		Rect2(611, 151, 904, 68),
-		"Recent puzzles",
+		"Recent turns, including repeats",
 		38,
 		Color.WHITE,
 		UI.TITLE,
@@ -452,12 +455,34 @@ func _card(id: int, seed_index: int, flags: int = 0) -> void:
 			37
 		)
 	)
-	UI.label(
+	var clue := UI.label(
+		content,
+		Rect2(204, 820, 1192, 64),
+		"First hint    " + str(q.hint),
+		26,
+		UI.GOLD,
+		UI.BODY,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		true
+	)
+	clue.hide()
+	var note := UI.label(
 		content,
 		Rect2(174, 826, 1252, 49),
 		"Demos stay out of Lucian’s log. Afterwards, choose whether to give him a turn.",
 		24,
 		UI.PALE
+	)
+	UI.button(
+		content,
+		Rect2(1186, 725, 320, 74),
+		"View first hint",
+		func() -> void:
+			note.visible = not note.visible
+			clue.visible = not note.visible,
+		"Lightbulb",
+		"dark",
+		30
 	)
 
 
