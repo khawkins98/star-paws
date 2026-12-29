@@ -32,6 +32,10 @@ const TOGGLES := ["mute", "voice", "music", "effects", "assist", "reduced", "win
 var pilot := Pilot.new()
 var screen := ""
 var previous_place := "club"
+var previous_shelf := ""
+var previous_slot := -1
+var previous_group := -1
+var previous_cursor := 0
 var previous_page := 0
 var overlay := ""
 var detail := 0
@@ -700,6 +704,11 @@ func _project(index: int) -> void:
 	var scene: PackedScene = load(path)
 	previous_place = screen if screen in ["episode", "quick", "topics", "adult"] else "club"
 	previous_page = detail if screen == "episode" else index
+	if previous_place in ["adult", "topics"]:
+		previous_shelf = journal.section
+		previous_group = journal.group_id
+		previous_slot = journal.activity.slot
+		previous_cursor = journal.cursor
 	_blank("project")
 	detail = index
 	sound.score(THEMES[index])
@@ -728,11 +737,16 @@ func _project(index: int) -> void:
 
 
 func _return_from_game() -> void:
-	if previous_place in ["adult","topics"]:
+	if previous_place in ["adult", "topics"]:
 		_go(previous_place)
-		journal._shelves(1)
+		if previous_shelf == "games":
+			journal._games(previous_page, previous_slot)
+		elif previous_shelf == "list":
+			journal._list(previous_group, previous_cursor)
+		else:
+			journal._shelves(1 if previous_page == 1 else 0)
 	else:
-		_deck(previous_place,previous_page)
+		_deck(previous_place, previous_page)
 
 
 func _save_project(data: Dictionary, key: String) -> void:
@@ -867,6 +881,7 @@ func _archive(which: String, arg: int) -> void:
 			pages.add_child(journal)
 			journal.play.connect(_practice.bind(which == "adult"))
 			journal.radio.connect(_project.bind(1))
+			journal.clubhouse.connect(_project)
 			journal.replay.connect(sound.speak)
 			journal.leave.connect(_go.bind(arg))
 			journal.open(pilot, which, arg)

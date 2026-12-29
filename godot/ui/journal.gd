@@ -6,6 +6,7 @@ signal leave(target: String)
 signal play(ids: Array[int])
 signal replay(cue: int)
 signal radio
+signal clubhouse(index: int)
 const UI := preload("res://ui/kit.gd")
 const Diagram := preload("res://puzzles/model.tscn")
 const Pilot := preload("res://game/pilot.gd")
@@ -20,6 +21,7 @@ var return_to := ""
 var episode := 0
 var scenes: Array[Dictionary] = []
 var slot := 0
+var activity := preload("res://ui/activity.gd").new()
 
 
 func open(profile: Pilot, which: String, arg: int) -> void:
@@ -50,6 +52,8 @@ func back() -> void:
 	match section:
 		"memories":
 			leave.emit("episode")
+		"games":
+			_log(0)
 		"log":
 			leave.emit("home")
 		"card":
@@ -110,6 +114,16 @@ func _shelves(which: int) -> void:
 		)
 		if i == subject:
 			UI.focus(tab)
+	if subject == 0:
+		UI.button(
+			content,
+			Rect2(1199, 155, 321, 74),
+			"Mass and scales",
+			clubhouse.emit.bind(2),
+			"Magnet",
+			"gold",
+			30
+		)
 	var pos := 0
 	for i in pilot.atlas.topics.size():
 		var topic: Dictionary = pilot.atlas.topics[i]
@@ -160,7 +174,7 @@ func _shelves(which: int) -> void:
 			"Radio",
 			"mint",
 			36,
-			"Play Word Works in the Clubhouse"
+			"Fix Bit’s radio"
 		)
 	UI.label(
 		content,
@@ -169,7 +183,7 @@ func _shelves(which: int) -> void:
 			(
 				"Fix Bit’s radio opens Word Works. Clubhouse games save as play."
 				if subject
-				else "Choose a mission to see the answer and start practice."
+				else "Choose a skill to see model answers. Mass and scales opens the Star Freight game."
 			)
 			if adult
 			else "Your place in the story stays safe while you practise."
@@ -194,6 +208,16 @@ func _list(which: int, num: int) -> void:
 		35
 	)
 	UI.focus(pick)
+	if topic.name == "Money and measures":
+		UI.button(
+			content,
+			Rect2(1176, 146, 352, 77),
+			"Mass and scales",
+			clubhouse.emit.bind(2),
+			"Magnet",
+			"mint",
+			31
+		)
 	for j in 6:
 		var i := num * 6 + j
 		if i >= topic.ids.size():
@@ -239,6 +263,12 @@ func _pick(id: int) -> void:
 	_card(id, pilot.seed_for(id))
 
 
+func _games(which: int = 2, chosen: int = -1) -> void:
+	_title("games", "Grown-ups  •  Saved on this device", "Clubhouse progress")
+	activity.prepare(pilot, which, chosen)
+	activity.draw(content, _games, clubhouse.emit, chosen < 0)
+
+
 func _log(num: int) -> void:
 	cursor = num
 	_title("log", "Grown-ups  •  Saved on this device", "Lucian’s flight log")
@@ -262,27 +292,25 @@ func _log(num: int) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true
 	)
-	(
-		UI
-		. label(
-			summary,
-			Rect2(33, 228, 426, 174),
-			"These count different puzzles, including Quick play. Demos started here leave the log and sparks unchanged.",
-			26,
-			UI.PALE,
-			UI.BODY,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			true
-		)
+	UI.label(
+		summary,
+		Rect2(33, 222, 426, 132),
+		"Story and Quick play count here. Demos are private. See Clubhouse progress for other games.",
+		26,
+		UI.PALE,
+		UI.BODY,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
 	)
 	var browse := UI.button(
-		summary, Rect2(36, 423, 420, 74), "Skills and answers", _shelves.bind(0), "BookOpen", "gold", 32
+		summary, Rect2(36, 367, 420, 74), "Skills and answers", _shelves.bind(0), "BookOpen", "gold", 32
 	)
+	UI.button(summary, Rect2(36, 457, 420, 74), "Clubhouse progress", _games, "Gamepad2", "mint", 32)
 	UI.focus(browse)
 	if logbook.size() > 0:
 		UI.button(
 			summary,
-			Rect2(36, 531, 420, 71),
+			Rect2(36, 548, 420, 71),
 			"Demo a fresh example",
 			_play_one.bind(int(logbook.back().id)),
 			"Repeat",

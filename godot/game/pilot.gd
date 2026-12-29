@@ -309,15 +309,19 @@ func project_label(index: int) -> String:
 		return ""
 	match CLUB[index]:
 		"haven":
-			return "My village" if data.get("current", "home")=="home" else "My project"
+			return "My village" if data.get("current", "home") == "home" else "My project"
 		"radio":
-			var channel := floori(_integer(data, "index",35)/6.0)+1
-			return "Fireworks" if data.get("stage")=="sky" else "Channel %d" % channel
+			var channel := floori(_integer(data, "index", 35) / 6.0) + 1
+			return "Fireworks" if data.get("stage") == "sky" else "Channel %d" % channel
 		"courier":
-			return "Free play" if data.get("sandbox")==true else "Job %d" % (_integer(data,"active",23)+1)
+			if data.get("mystery") == true:
+				return "Mystery cargo"
+			return (
+				"Free play" if data.get("sandbox") == true else "Job %d" % (_integer(data, "active", 23) + 1)
+			)
 		"rail":
-			var row := _integer(data,"level",24)
-			return "Train table" if row==24 else "Ticket %d" % (row+1)
+			var row := _integer(data, "level", 24)
+			return "Train table" if row == 24 else "Ticket %d" % (row + 1)
 	return ""
 
 
