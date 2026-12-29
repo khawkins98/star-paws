@@ -53,7 +53,7 @@ const ROWS := [
 		"A pair of bends",
 		"Use exactly 2 turns from here to the flag.",
 		"Every bend is one quarter turn. Go up, then back across.",
-		"Bit checks his new compass. Two quarter turns! Flick is facing the way he came.",
+		"Bit unwraps a compass. “We made a quarter turn at each bend!”",
 		"A4 C4 C2 I2",
 		"E4 F4 E5 F5 D3",
 		"",
