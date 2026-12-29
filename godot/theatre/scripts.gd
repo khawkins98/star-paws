@@ -168,6 +168,14 @@ static func ending(id: int, picks: Array) -> String:
 	return PLAYS[id][5][picks[2]]
 
 
+static func voice_line(beat: int, picks: Array) -> int:
+	if beat == 0:
+		return 0
+	if beat == 4:
+		return 7 + picks[2]
+	return 1 + (beat - 1) * 2 + picks[beat - 1]
+
+
 static func script(id: int, picks: Array) -> PackedStringArray:
 	var lines := PackedStringArray([PLAYS[id][1]])
 	for step in picks.size():

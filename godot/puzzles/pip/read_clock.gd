@@ -158,6 +158,8 @@ func _paint() -> void:
 func _caption(value: int) -> String:
 	if value == 60:
 		return "The short hand has reached %d." % following
+	if value == 59:
+		return "1 minute until %s" % _stamp(60)
 	if value == 45:
 		return "Quarter to %d  ·  15 min until %s" % [following, _stamp(60)]
 	if value == 30:

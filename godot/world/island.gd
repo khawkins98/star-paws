@@ -236,6 +236,12 @@ func step_towards(screen: Vector2, first := true) -> void:
 	var goal := geo.goals[stage]
 	var view := get_viewport().get_visible_rect().size
 	if first:
+		# A toy crossing the gold paw gets the whole gesture, including
+		# any finger movement as the player follows it through the air.
+		if relay.touches_parcel(cam, screen, view.y):
+			pointing = false
+			inspect(relay.tossing)
+			return
 		var pad := _spring_target(screen, view.y)
 		if pad >= 0:
 			_walk_to(geo.pads[pad])
@@ -271,6 +277,7 @@ func step_towards(screen: Vector2, first := true) -> void:
 	if first:
 		var craft := relay.touched(cam, screen, view.y, stage)
 		if craft >= 0:
+			pointing = false
 			inspect(craft)
 			return
 	var ray := cam.project_ray_normal(screen)
@@ -623,7 +630,7 @@ func _physics_process(dt: float) -> void:
 			elif idle > 3.1 and relay.catches == 0:
 				var i := relay.nearest(pilot.position, stage)
 				if relay.in_view(cam, i):
-					tell(Discovery.invite(landmarks.scenes[i]))
+					tell(Discovery.invite(landmarks.scenes[i], b.episode))
 
 
 func _process(dt: float) -> void:

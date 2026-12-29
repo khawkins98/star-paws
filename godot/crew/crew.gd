@@ -74,6 +74,8 @@ var tags: Array[TextureRect] = []
 var home: Button
 var buddy: Button
 var play: Button
+var shows: Dictionary = {}
+var make_play: Button
 var action: Button
 var caption: Label
 var action_icon: TextureRect
@@ -88,6 +90,7 @@ var friend_title: Label
 
 
 func configure(config: Dictionary) -> void:
+	shows = config.get("plays", {})
 	friends = config.get("friends", [])
 	badges = config.get("badges", [])
 	books = config.get("books", [])
@@ -141,12 +144,14 @@ func _profile() -> void:
 	var signplate := UI.panel(panel, Rect2(23, 20, 295, 49), Color("071536e6"), Color("77b9ef"), 23, 2)
 	UI.icon(signplate, Rect2(14, 9, 30, 30), "MapPin", UI.MINT)
 	where = UI.label(signplate, Rect2(54, 0, 228, 48), "", 25, WHITE, UI.BOLD, LEFT)
-	UI.button(panel, Rect2(322, 13, 203, 62), "Make a play", _direct, "BookOpen", "mint", 26)
+	make_play = UI.button(panel, Rect2(322, 13, 203, 62), "Make a play", _direct, "BookOpen", "mint", 26)
 	UI.texture(panel, Rect2(30, 57, 476, 310), booth.stage.get_texture(), false)
 	# Tapping the floating model also works with touch emulation.
 	play = UI.button(panel, Rect2(53, 76, 430, 284), "", _hello, "", "clear", 34, "Say hello")
 	play.tooltip_text = ""
-	play.focus_neighbor_top = play.get_path_to(home)
+	play.focus_neighbor_top = play.get_path_to(make_play)
+	make_play.focus_neighbor_top = make_play.get_path_to(home)
+	make_play.focus_neighbor_bottom = make_play.get_path_to(play)
 	UI.icon(panel, Rect2(457, 309, 39, 39), "Hand", UI.PALE)
 	name_line = UI.label(panel, Rect2(20, 379, 496, 75), "", 60, WHITE, UI.TITLE)
 	quote = UI.label(panel, Rect2(42, 451, 452, 78), "", 29, UI.PALE, UI.BODY, CENTRE, true)
@@ -186,6 +191,9 @@ func _collection() -> void:
 		var character := UI.texture(card, Rect2(4, -11, W - 8, W - 8), booth.portrait(i), false)
 		UI.label(card, Rect2(6, 98, W - 12, 44), Friend.IDS[i].capitalize(), 26, WHITE, UI.TITLE)
 		var pin := UI.icon(card, Rect2(W - 36, 10, 26, 26), "Heart", PINK)
+		if shows.has(str(i)):
+			UI.icon(card, Rect2(10, 10, 28, 28), "BookOpen", UI.MINT)
+			card.accessibility_name += ". Saved play"
 		portraits.append(character)
 		tags.append(pin)
 		cards.append(card)
@@ -285,6 +293,10 @@ func _preview(i: int) -> void:
 	where.text = location.name
 	postcard.texture = load("res://assets/art/%s.webp" % location.art[0])
 	name_line.text = picked.capitalize()
+	var saved := shows.has(str(i))
+	make_play.get_node("Caption").text = "My play" if saved else "Make a play"
+	make_play.accessibility_name = "My play" if saved else "Make a play"
+	make_play.theme_type_variation = &"GoldDeck" if saved else &"MintDeck"
 	quote.text = LINES[i]
 	play.accessibility_name = "Say hello to " + name_line.text
 	booth.show_friend(i)

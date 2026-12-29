@@ -3,6 +3,8 @@ extends Control
 signal back
 signal saved(id: int, data: Dictionary)
 signal sound(effect: String)
+signal recite(friend_id: int, row: int)
+signal hold_voice(paused: bool)
 
 const UI := preload("res://ui/kit.gd")
 const Scripts := preload("res://theatre/scripts.gd")
@@ -31,6 +33,8 @@ var cursor: Button
 var sketched := false
 var art: Control
 var saved_ok := true
+var line_seconds := 0.
+var last_line_in := -1.
 
 
 func setup(index: int, data: Dictionary) -> void:
@@ -71,11 +75,27 @@ func _reset(screen: String) -> void:
 	running = false
 	touching = false
 	cursor = null
+	last_line_in = -1.
+	recite.emit(id, -1)
+
+
+func _voice(line: int) -> void:
+	line_seconds = 0.
+	if line == 5:
+		recite.emit(id, -1)
+		return
+	var row := Scripts.voice_line(line, reel.picks)
+	var file := "res://assets/audio/plays/%02d-%d.mp3" % [id, row]
+	if ResourceLoader.exists(file):
+		var clip := load(file) as AudioStream
+		line_seconds = clip.get_length()
+	recite.emit(id, row)
 
 
 func _choose() -> void:
 	_reset("lines")
 	step = reel.picks.size()
+	_voice(step)
 	flag.text = "Your choice   %d / 3" % (step + 1)
 	heading.text = Scripts.script(id, reel.picks)[-1]
 	reading.text = Scripts.line(id, step, -1)
@@ -83,7 +103,7 @@ func _choose() -> void:
 	for i in 2:
 		var action := UI.button(
 			buttons,
-			Rect2(254 + i * 490, 150, 470, 82),
+			Rect2(254 + i * 490, 150, 339, 82),
 			book[step + 2][1 + i * 2],
 			_pick.bind(i),
 			"",
@@ -92,12 +112,27 @@ func _choose() -> void:
 		)
 		if i == 0:
 			UI.focus(action)
+		var preview := UI.button(
+			buttons, Rect2(603 + i * 490, 153, 119, 76), "Try", _audition.bind(i), "Play", "dark", 27
+		)
+		preview.accessibility_name = "Try " + book[step + 2][1 + i * 2]
 	if step:
 		UI.button(buttons, Rect2(38, 155, 190, 72), "Undo", _undo, "RotateCcw", "dark", 31)
 		UI.button(buttons, Rect2(1238, 155, 196, 72), "Again", _repeat, "Repeat", "dark", 31)
 	else:
 		UI.label(buttons, Rect2(30, 151, 213, 80), "You direct.", 28, UI.MINT, UI.BOLD)
 		UI.label(buttons, Rect2(1236, 151, 217, 80), "Both work!", 28, UI.MINT, UI.BOLD)
+
+
+func _audition(pick: int) -> void:
+	if mode != "lines":
+		return
+	reading.text = Scripts.line(id, step, pick)
+	heading.text = "Just trying! Pick a blue word to use it in your play."
+	var verb := Scripts.action(id, step, pick)
+	stage.play(verb)
+	sound.emit(Blocking.sound(verb))
+	recite.emit(id, 1 + step * 2 + pick)
 
 
 func _act(which: int) -> void:
@@ -128,10 +163,14 @@ func _undo() -> void:
 func _repeat() -> void:
 	if step > 0:
 		_act(step - 1)
+		_voice(step)
 
 
 func _finale(celebrate: bool) -> void:
 	_reset("end")
+	if celebrate:
+		_voice(3)
+		last_line_in = line_seconds + .32
 	flag.text = "By Captain Lucian"
 	heading.text = Scripts.line(id, 2, reel.picks[2])
 	reading.text = Scripts.ending(id, reel.picks)
@@ -171,6 +210,7 @@ func _next() -> void:
 	flag.text = "By Captain Lucian"
 	heading.text = book[0]
 	timer = 0.
+	_voice(beat)
 	if beat < lines.size():
 		reading.text = lines[beat]
 		if beat == 0:
@@ -210,9 +250,8 @@ func _play_controls() -> void:
 
 func _hold() -> void:
 	running = not running
+	hold_voice.emit(not running)
 	stage.process_mode = Node.PROCESS_MODE_INHERIT if running else Node.PROCESS_MODE_DISABLED
-	if running and timer > 3.5:
-		timer = 0.
 	_play_controls()
 
 
@@ -235,7 +274,11 @@ func _sketch() -> void:
 	pencil = Vector2(580, 420) if previous.is_empty() else previous[-1]
 	flag.text = "Final trick"
 	heading.text = "Draw a path on stage. " + Friend.IDS[id].capitalize() + " will follow it after the show!"
-	reading.text = "Drag on stage. Or move with arrows and press Enter."
+	reading.text = (
+		"Draw with the D-pad. Press A to finish."
+		if UI.controller
+		else "Drag on stage. Or move with arrows and press Enter."
+	)
 	UI.button(buttons, Rect2(44, 150, 303, 82), "Cancel", _cancel, "X", "dark", 32)
 	cursor = UI.button(buttons, Rect2(377, 150, 301, 82), "Move", _done_moving, "Pencil", "mint", 34)
 	UI.button(buttons, Rect2(710, 150, 288, 82), "Clear", _wipe, "Eraser", "blue", 34)
@@ -325,11 +368,15 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
+	if mode == "end" and last_line_in > 0:
+		last_line_in -= dt
+		if last_line_in <= 0:
+			_voice(4)
 	if mode == "movie" and running:
 		timer += dt
 		if beat == 5 and not UI.reduced:
 			stage.move_to(0, reel.position(smoothstep(.15, 3.8, timer)))
-		if timer >= maxf(4.3, 1.4 + reading.text.split(" ").size() * .51):
+		if timer >= maxf(line_seconds + .65, maxf(4.3, 1.4 + reading.text.split(" ").size() * .51)):
 			_next()
 
 

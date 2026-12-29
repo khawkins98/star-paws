@@ -27,6 +27,7 @@ const SWATCH := {
 }
 static var reduced: bool = false
 static var pad: bool = false
+static var controller: bool = false
 static var skin: Theme
 static var paintings: Dictionary[String,Texture2D] = {}
 static var glyphs: Dictionary[String,Texture2D] = {}

@@ -63,7 +63,10 @@ func setup(
 		text.size.x = 201.
 		magnet_button.get_child(0).position.x = 25.
 		magnet_button.focus_mode = FOCUS_NONE
-		hint("Steer with a drag or the arrows. Tap %s or press Space!" % gadget_label)
+		if UI.controller:
+			hint("Steer with the left stick. Press A for %s!" % gadget_label)
+		else:
+			hint("Steer with a drag or the arrows. Tap %s or press Space!" % gadget_label)
 		ttl = 8.0
 	else:
 		var jump := UI.button(

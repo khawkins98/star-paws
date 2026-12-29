@@ -76,7 +76,7 @@ func _pager(total: int, n: int, change: Callable, x: int = 602, y: int = 777) ->
 	if total <= n:
 		return
 	var last := ceili(float(total) / n)
-	UI.button(
+	var previous_page := UI.button(
 		content,
 		Rect2(x, y, 79, 68),
 		"",
@@ -87,7 +87,7 @@ func _pager(total: int, n: int, change: Callable, x: int = 602, y: int = 777) ->
 		"Previous page"
 	)
 	UI.label(content, Rect2(x + 83, y, 216, 68), "%d of %d" % [cursor + 1, last], 28, UI.PALE, UI.BOLD)
-	UI.button(
+	var next_page := UI.button(
 		content,
 		Rect2(x + 301, y, 79, 68),
 		"",
@@ -97,6 +97,8 @@ func _pager(total: int, n: int, change: Callable, x: int = 602, y: int = 777) ->
 		34,
 		"Next page"
 	)
+	previous_page.focus_neighbor_right = previous_page.get_path_to(next_page)
+	next_page.focus_neighbor_left = next_page.get_path_to(previous_page)
 
 
 func _shelves(which: int) -> void:

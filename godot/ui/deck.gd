@@ -75,8 +75,8 @@ func _home() -> void:
 	UI.backdrop(self, "cover", 0)
 	var crew := UI.button(self, Rect2(40, 34, 273, 70), "Lucian’s crew", go("crew"), "PawPrint", "dark", 28)
 	crew.name = "Captain"
-	UI.button(self, Rect2(333, 34, 241, 70), "Pip’s locker", go("locker"), "Crown", "dark", 28)
-	UI.button(
+	var locker := UI.button(self, Rect2(333, 34, 241, 70), "Pip’s locker", go("locker"), "Crown", "dark", 28)
+	var mute := UI.button(
 		self,
 		Rect2(1380, 34, 74, 70),
 		"",
@@ -86,7 +86,9 @@ func _home() -> void:
 		38,
 		"Turn sound on" if pilot.options.mute else "Mute"
 	)
-	UI.button(self, Rect2(1478, 34, 74, 70), "", go("settings"), "Settings", "dark", 38, "Settings")
+	var settings := UI.button(
+		self, Rect2(1478, 34, 74, 70), "", go("settings"), "Settings", "dark", 38, "Settings"
+	)
 	var logo := UI.art(self, Rect2(75, 101, 587, 363), "logo")
 	UI.float_icon(logo, 8)
 	var tag := UI.label(
@@ -109,7 +111,14 @@ func _home() -> void:
 	UI.button(self, Rect2(380, 669, 269, 82), "Build ship", go("hangar"), "Rocket", "blue", 37)
 	UI.button(self, Rect2(88, 778, 269, 77), "More games", go("club"), "Gamepad2", "mint", 35)
 	UI.button(self, Rect2(380, 778, 269, 77), "Quick play", go("quick"), "Zap", "dark", 34)
-	UI.button(self, Rect2(1329, 793, 224, 64), "Grown-ups", go("adult"), "GraduationCap", "dark", 28)
+	var grownups := UI.button(
+		self, Rect2(1329, 793, 224, 64), "Grown-ups", go("adult"), "GraduationCap", "dark", 28
+	)
+	# Bridge the artwork so arrows can reach the small controls in the upper right.
+	locker.focus_neighbor_right = locker.get_path_to(mute)
+	mute.focus_neighbor_left = mute.get_path_to(locker)
+	grownups.focus_neighbor_top = grownups.get_path_to(settings)
+	settings.focus_neighbor_bottom = settings.get_path_to(grownups)
 
 
 func _map() -> void:
@@ -324,7 +333,7 @@ func _reward() -> void:
 	var up := "All three places are shining!"
 	var style := preload("res://locker/wardrobe.gd").unlocked(pilot.sparks - pilot.run.earned, pilot.sparks)
 	if style:
-		UI.button(box, Rect2(708, 369, 367, 67), "New • " + style, go("locker"), "Crown", "mint", 29)
+		UI.button(box, Rect2(708, 369, 367, 67), "New hat • " + style, go("locker"), "Crown", "mint", 29)
 	if not final:
 		up = "Next up   •   " + str(book.zones[floori(at / 9.0)].legs[floori(at / 3.0) % 3])
 	UI.label(box, Rect2(35, 446, 1048, 55), up, 31, Color.WHITE, UI.BODY)

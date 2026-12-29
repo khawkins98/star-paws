@@ -420,7 +420,9 @@ func exercise() -> void:
 			await _station(id)
 	game.queue_free()
 	await process_frame
-	await create_timer(0.25).timeout
+	# A fixed-rate test clock can race ahead of the actual audio mixer.
+	OS.delay_msec(200)
+	await process_frame
 	print(
 		(
 			"Try with Pip. %d jobs covered, %d answer keys, %d in-game runs, %d failures."

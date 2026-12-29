@@ -111,6 +111,10 @@ func tick(dt: float, t: float, camera: Camera3D, hero: Vector3) -> void:
 					node.rotation = axis * f * .52
 			"roll":
 				node.rotation = axis * amount * f
+			"ring":
+				# The bell starts ringing on discovery and rests once the door opens.
+				var swing := 1. - f if amount < 0. else f
+				node.rotation.z = .41 * swing * sin(t * 8.)
 			"fold":
 				node.rotation = axis * amount * (1. - f)
 			"circle":
@@ -384,7 +388,7 @@ func engine(host: Node3D) -> void:
 		k.flush(steam)
 
 
-func radio(host: Node3D) -> void:
+func _aerial(host: Node3D) -> void:
 	base()
 	for x: float in [-1., 1.]:
 		k.rod(Vector3(x * .963, .339, 0), Y * 4.628, .121, S, .078)
@@ -403,6 +407,10 @@ func radio(host: Node3D) -> void:
 		var waves := part(host, Y * 5.33, "signal", Y * .34, 1., i / 3.)
 		k.ring(Z, 1.08, .039, C, Vector3(.11, 0, 0), .91)
 		k.flush(waves)
+
+
+func radio(host: Node3D) -> void:
+	_aerial(host)
 	k.block(Y * 1.394, Vector3(2.396, 1.421, .922), BLUE)
 	k.block(Y * 1.398 + F * .451, Vector3(2.068, 1.138, .118), D)
 	k.paw(Y * 1.397 + F * .524 - X * .481, 2.26, C, .92)
@@ -414,6 +422,37 @@ func radio(host: Node3D) -> void:
 			Z,
 			.94
 		)
+
+
+## Find the lit bell at the end of the trail, then help it speak on the next visit.
+func tower_door(host: Node3D, opens: bool) -> void:
+	_aerial(host)
+	k.block(Y * 1.65, Vector3(3.21, 2.26, 1.36), D)
+	k.block(Y * 2.83, Vector3(3.42, .24, 1.66), BLUE)
+	k.block(Vector3(-.69, .62, .83), Vector3(1.81, .21, 1.03), W)
+	k.block(Vector3(-.69, .36, 1.42), Vector3(1.97, .27, .61), S)
+	k.block(Vector3(-.69, 1.68, .69), Vector3(1.55, 2., .1), IVORY, Z, .65)
+	k.block(Vector3(-.69, 1.68, .748), Vector3(1.34, 1.83, .032), BLUE)
+	k.paw(Vector3(-.69, 1.93, .775), 2.07, C, 1.)
+	var hinge := part(host, Vector3(-1.38, 1.68, .87), "roll", -Y, 1.71 if opens else 0.)
+	k.block(X * .69, Vector3(1.38, 1.86, .16), R)
+	k.paw(Vector3(.69, .29, .1), 1.97, IVORY)
+	k.ball(Vector3(1.12, -.23, .13), .141, H)
+	k.flush(hinge)
+	var bell := part(host, Vector3(.82, 2.42, 1.1), "ring", Z, -1. if opens else 1.)
+	k.ball(Z, .146, BRASS)
+	k.ball(-Y * .446, .4, H)
+	k.pipe(-Y * .642, .49, .505, H, .371)
+	k.pipe(-Y * .884, .122, .571, L)
+	k.ball(-Y * 1.073, .173, R)
+	k.flush(bell)
+	var shine := k.node(bell) if opens else part(bell, Z, "reveal")
+	k.halo(-Y * .58, 1.04, 1.06, L, .88)
+	for x: float in [-1., 1.]:
+		for i in 2:
+			var ray := Vector3(x, .41 - i * .79, 0)
+			k.rod(ray * .56 - Y * .45, ray * .83 - Y * .45, .05, L, .031, 1.)
+	k.flush(shine)
 
 
 func crystal_lock(host: Node3D) -> void:

@@ -5,7 +5,7 @@ extends RefCounted
 const Scripts := preload("res://theatre/scripts.gd")
 const CAPACITY := 64
 const LOW := Vector2(312, 225)
-const HIGH := Vector2(1288, 483)
+const HIGH := Vector2(1288, 565)
 var index := 0
 var picks: Array[int] = []
 var dots := PackedVector2Array()

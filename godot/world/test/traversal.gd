@@ -422,6 +422,32 @@ func input_bindings() -> void:
 	await release()
 
 
+func letter_over_station() -> void:
+	prepare(6, 0)
+	advance(211)
+	expect(world.last_tip.contains("Bit a letter"), "Letter invitation omitted the recipient or toy")
+	world.step_towards(world.cam.unproject_position(world.relay.focus(0)))
+	advance(80)
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	tap.position = world.cam.unproject_position(world.relay.parcel.position)
+	advance(8)  # The finger lands a little behind the moving letter.
+	var badge := world.cam.unproject_position(world.geo.goals[0] + Vector3.UP * 2.2)
+	expect(
+		not world.relay.touches_parcel(world.cam, badge, root.get_visible_rect().size.y),
+		"The letter blocks the exposed gold paw"
+	)
+	world._unhandled_input(tap)
+	expect(world.relay.passes == 2, "The gold station intercepted a pass")
+	expect(not world.autopilot and not world.pointing, "Following a letter started a walk")
+	advance(110)
+	expect(world.relay.catches == 1 and not world.pending, "Playing catch opened a question")
+	world.step_towards(tap.position)
+	expect(world.autopilot and world.flyby, "The same tap should reach the station after the catch")
+	await release()
+
+
 func approach_on_foot() -> void:
 	prepare(4, 0)
 	var place := world.landmarks.prop_rows[0].position
@@ -461,6 +487,7 @@ func navigation() -> void:
 
 func exercise() -> void:
 	await input_bindings()
+	await letter_over_station()
 	await approach_on_foot()
 	await bonus_trip()
 	await sky_routes()

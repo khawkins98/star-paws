@@ -180,17 +180,22 @@ func in_view(cam: Camera3D, i: int) -> bool:
 	return range_z > 2.9 and range_z < 24.
 
 
-func _over(cam: Camera3D, p: Vector3, w: float, tap: Vector2, h: float) -> bool:
-	if cam.is_position_behind(p):
+func touches_parcel(cam: Camera3D, tap: Vector2, h: float) -> bool:
+	if tossing < 0 or cam.is_position_behind(parcel.position):
 		return false
-	var distance := cam.unproject_position(p).distance_to(tap)
-	var span := cam.unproject_position(p).distance_to(cam.unproject_position(p + X * w))
-	return distance < maxf(h * .044, span)
+	var centre := cam.unproject_position(parcel.position)
+	var edge := parcel.position + X * (.651 * parcel.scale.x)
+	var span := centre.distance_to(cam.unproject_position(edge))
+	var closest := centre
+	if not reduced:
+		# Include the last fraction of the arc, where the finger aimed.
+		var recent := _flight(maxf(0., age - .16) / PASS_TIME, bit.global_position)
+		if not cam.is_position_behind(recent):
+			closest = Geometry2D.get_closest_point_to_segment(tap, centre, cam.unproject_position(recent))
+	return tap.distance_to(closest) < maxf(h * .044, span)
 
 
 func touched(cam: Camera3D, screen: Vector2, h: float, stage: int) -> int:
-	if tossing >= 0 and _over(cam, parcel.position, .651, screen, h):
-		return tossing
 	for i in range(stage, -1, -1):
 		if not in_view(cam, i):
 			continue
@@ -253,6 +258,15 @@ func inspect(i: int, stage: int, hero: Vector3) -> String:
 	return Discovery.cue(props.scenes[i], i < stage, props.b.zone)
 
 
+func _flight(u: float, pos: Vector3) -> Vector3:
+	var h := 4. * u * (1. - u)
+	var mid := from.lerp(pos, u)
+	mid.y += minf(4.05 - mid.y, 1.93) * h
+	mid.x += h * (.406 if pos.x > from.x else -.406)
+	mid.z += h * .38
+	return mid
+
+
 func _pass(dt: float) -> bool:
 	age += dt
 	var u := clampf(age / PASS_TIME, 0., 1.)
@@ -269,11 +283,7 @@ func _pass(dt: float) -> bool:
 	var h := 4. * u * (1. - u)
 	var pos := bit.global_position
 	var curve := 1. if pos.x > from.x else -1.
-	var mid := from.lerp(pos, u)
-	mid.y += minf(4.05 - mid.y, 1.93) * h
-	mid.x += h * curve * .406
-	mid.z += h * .38
-	parcel.position = mid
+	parcel.position = _flight(u, pos)
 	parcel.scale = Vector3.ONE * (.662 + .76 * h - .398 * u) * (1.36 if props.b.episode == 4 else 1.)
 	parcel.rotation = (
 		Vector3(-.69, .448 * curve, h * .452)

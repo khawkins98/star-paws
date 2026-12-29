@@ -8,7 +8,7 @@ const SOUNDS := {
 	"jump": [.28, 205, 565, .11, .21],
 	"land": [.14, 155, 68, .4, .21],
 	"glide": [.4, 110, 148, .84, .12],
-	"boost": [.69, 128, 335, .71, .24],
+	"boost": [.69, 128, 335, .38, .185],
 	"magnet": [.54, 198, 875, .26, .16],
 	"spring": [.35, 134, 637, .06, .22],
 	"spark": [.27, 1140, 1760, .025, .17],
@@ -32,6 +32,7 @@ var music: AudioStreamPlayer
 var track := -1
 var opts: Dictionary
 var duck := 0.0
+var effects_bus := -1
 var last_spark := 0
 var reader := preload("res://game/reader.gd").new()
 
@@ -44,6 +45,7 @@ func _ready() -> void:
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
 	voice = _player("Crew")
 	music = _player("Score")
+	effects_bus = AudioServer.get_bus_index("Effects")
 	for i in 9:
 		players.append(_player("Effects"))
 	for key: String in SOUNDS:
@@ -88,6 +90,8 @@ func apply(options: Dictionary) -> void:
 func _process(delta: float) -> void:
 	duck = move_toward(duck, 1.0 if voice.playing else 0.0, delta * (7.0 if voice.playing else 1.65))
 	music.volume_db = -6.5 - duck * 11.5 - (4.0 if get_tree().paused else 0.0)
+	# The first syllable of an action often starts with its sound effect.
+	AudioServer.set_bus_volume_db(effects_bus, -7.0 if voice.playing else -7.0 * duck)
 
 
 func score(next: int) -> void:
@@ -108,12 +112,27 @@ func score(next: int) -> void:
 func speak(cue: int) -> void:
 	reader.stop()
 	voice.stop()
+	voice.stream_paused = false
 	if cue <= 0 or opts.mute or not opts.voice:
 		return
 	var file := "res://assets/audio/pip/%d.mp3" % cue
 	if ResourceLoader.exists(file):
 		voice.stream = load(file)
 		voice.play()
+
+
+func stage_line(id: int, line: int) -> void:
+	speak(0)
+	if opts.mute or not opts.voice or line < 0:
+		return
+	var file := "res://assets/audio/plays/%02d-%d.mp3" % [id, line]
+	if ResourceLoader.exists(file):
+		voice.stream = load(file)
+		voice.play()
+
+
+func hold_line(paused: bool) -> void:
+	voice.stream_paused = paused
 
 
 func reader_ready() -> bool:

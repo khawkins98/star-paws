@@ -368,7 +368,15 @@ func _pause_menu() -> void:
 	var box := UI.panel(modal, Rect2(362, 88, 876, 728), UI.NAVY, UI.LINE, 41)
 	UI.label(box, Rect2(36, 38, 804, 78), "Pit stop", 62, Color.WHITE, UI.TITLE)
 	var controls := "Your puzzle will wait for you."
-	if not station:
+	if UI.controller and not station:
+		if screen == "flight":
+			controls = (
+				"Steer with the left stick or D-pad. Press A to use %s."
+				% preload("res://flight/gadget.gd").NAMES[pilot.gadget]
+			)
+		else:
+			controls = "Move with the left stick. A jumps. Hold A to glide. X finds the station. Y throws a toy to Bit."
+	elif not station:
 		controls = (
 			(
 				"Use the mouse or arrows to steer. Space activates %s."
@@ -450,7 +458,12 @@ func _settings(index: int) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton or event is InputEventKey:
 		UI.pad = true
+		UI.controller = event is InputEventJoypadButton
+	elif event is InputEventJoypadMotion and absf(event.axis_value) > .48:
+		UI.controller = true
+		UI.pad = true
 	elif event is InputEventMouseButton:
+		UI.controller = false
 		UI.pad = false
 
 
@@ -967,6 +980,7 @@ func _archive(which: String, arg: int) -> void:
 					"selected_friend": pilot.companion,
 					"reduced": UI.reduced,
 					"books": pilot.atlas.books,
+					"plays": pilot.plays,
 					"badges": badges,
 					"sparks": pilot.sparks
 				}
@@ -984,6 +998,8 @@ func _theatre(id: int) -> void:
 	var play := Theatre.instantiate()
 	pages.add_child(play)
 	play.sound.connect(sound.fx)
+	play.recite.connect(sound.stage_line)
+	play.hold_voice.connect(sound.hold_line)
 	play.saved.connect(_record_show)
 	play.back.connect(_close_show.bind(destination, id))
 	play.setup(id, pilot.plays.get(str(id), {}))

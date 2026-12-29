@@ -24,8 +24,8 @@ const ROUTES := [
 	["banners", "train", "ticket"],
 	["ticket", "clock", "show"],
 	# Ghost Signal
-	["tracks", "tracks", "radio"],
-	["radio", "dish", "tower"],
+	["tracks", "tracks", "doorbell"],
+	["talking_door", "dish", "tower"],
 	["signals", "radio", "dish"],
 	["crystals", "sign", "passage"],
 	["radio", "bookcase", "scope"],
@@ -109,6 +109,8 @@ func _build(prop: Node3D, scene: String) -> void:
 			dish(prop)
 		"tower", "radio":
 			radio(prop)
+		"doorbell", "talking_door":
+			tower_door(prop, scene == "talking_door")
 		"scope":
 			telescope(prop)
 		"mirror", "beam":

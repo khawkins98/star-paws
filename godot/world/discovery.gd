@@ -10,6 +10,8 @@ const REACTIONS := {
 	"dish": ["That dish can hear a pin drop in space.", "The dish is picking something up!"],
 	"tower": ["Hello? Is anybody out there?", "The tower is sending a call."],
 	"radio": ["I can hear my own echo. Echo!", "The radio crackles into life."],
+	"doorbell": ["Is anyone home?", "Ding! The tower doorbell lights up!"],
+	"talking_door": ["I think the bell wants to talk.", "It spoke! The door swung open!"],
 	"scope": ["You can see my house from here!", "The telescope is looking for a clue."],
 	"mirror": ["That robot in the mirror looks just like me.", "The mirror caught the light!"],
 	"beam": ["One last turn, Captain.", "The light reached the gate!"],
@@ -64,6 +66,7 @@ const REACTIONS := {
 }
 
 const STARS := ["Sunny", "Peach", "Mint"]
+const TOYS := ["comet", "biscuit", "letter", "bubble", "paper plane", "moth"]
 const CATCH := [
 	"I caught your comet!",
 	"I caught the biscuit!",
@@ -87,6 +90,8 @@ const NAMES := {
 	"dish": "dish",
 	"tower": "tower",
 	"radio": "radio",
+	"doorbell": "bell",
+	"talking_door": "bell",
 	"scope": "telescope",
 	"mirror": "mirror",
 	"beam": "mirror",
@@ -141,12 +146,12 @@ const NAMES := {
 }
 
 
-static func invite(scene: String) -> String:
+static func invite(scene: String, episode: int) -> String:
 	var item: String = NAMES[scene]
 	if item not in ["Flick", "Wick"]:
 		item = "the " + item
-	var key := "F" if Input.get_connected_joypads().is_empty() else "Y on your pad"
-	return "Tap " + item + " to play catch!   •   " + key
+	var key := "F" if Input.get_connected_joypads().is_empty() else "Pad Y"
+	return "Tap %s to send Bit a %s!  •  %s" % [item, TOYS[episode], key]
 
 
 static func caught(episode: int, passes: int) -> String:

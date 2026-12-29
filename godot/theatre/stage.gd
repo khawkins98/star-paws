@@ -79,7 +79,7 @@ func _pose() -> void:
 		Blocking.apply(puppet, i, cue, elapsed, UI.reduced)
 		var point := puppet.position
 		if i == selected:
-			puppet.scale *= .79
+			puppet.scale *= lerpf(.76, .44, smoothstep(458., 565., focus_point.y))
 			point.z = 1.5
 			point.x = (focus_point.x - CENTRE.x) / PIXELS
 			point.y = (CENTRE.y - focus_point.y) / PIXELS
@@ -173,7 +173,7 @@ func _glitter() -> void:
 
 func move_to(i: int, local_point: Vector2) -> void:
 	selected = i
-	focus_point = local_point.clamp(Vector2(312, 225), Vector2(1288, 483))
+	focus_point = local_point
 	_pose()
 
 

@@ -369,6 +369,7 @@ func _update_order() -> void:
 		roster[i].theme_type_variation = (
 			&"VioletDeck" if repairing and hints >= 2 and i == gap else &"BlueDeck"
 		)
+	reconsider.focus_neighbor_left = NodePath()
 	UI.clear(assembled)
 	if guessed.is_empty():
 		UI.label(assembled, Rect2(21, 3, 1138, 79), "Build here", 35, UI.PALE, UI.BOLD)
@@ -398,6 +399,8 @@ func _update_order() -> void:
 				fill = UI.GOLD
 				ink = UI.INK
 			btn.accessibility_name = "Move " + val + " to the gold space"
+		if not btn.disabled:
+			reconsider.focus_neighbor_left = reconsider.get_path_to(btn)
 		UI.panel(btn, Rect2(0, 0, w, 61), fill, Color("4281c2"), 17, 2)
 		UI.label(btn, Rect2(5, 2, w - 10, 57), val, 35, ink, UI.BOLD)
 		at += w

@@ -83,7 +83,9 @@ func _run() -> void:
 	_check(radio.sky.shape == 3 and not radio.sky.displays.is_empty(), "animated fireworks are live")
 	host.queue_free()
 	await process_frame
-	await create_timer(0.3).timeout
+	# Let the audio thread release the last launch even at accelerated FPS.
+	OS.delay_msec(200)
+	await process_frame
 	print("Word Works club integration. Failures: ", failures)
 	quit(1 if failures else 0)
 

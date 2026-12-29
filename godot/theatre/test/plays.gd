@@ -173,6 +173,8 @@ func run() -> void:
 	_press("Make a play")
 	screen = game.pages.get_child(0)
 	_check(game.screen == "theatre" and screen.id == 0, "from first crew member")
+	_press("Try tiptoed")
+	_check(screen.stage.cue == "creep" and screen.step == 0 and screen.reel.picks.is_empty(), "rehearsal")
 	_press("tiptoed")
 	_press("Undo")
 	_check(screen.step == 0 and game.pilot.plays.is_empty(), "undo and no premature save")
