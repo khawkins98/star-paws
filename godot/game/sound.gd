@@ -33,6 +33,7 @@ var track := -1
 var opts: Dictionary
 var duck := 0.0
 var last_spark := 0
+var reader:=preload("res://game/reader.gd").new()
 
 
 func _ready() -> void:
@@ -80,6 +81,8 @@ func apply(options: Dictionary) -> void:
 		AudioServer.set_bus_mute(AudioServer.get_bus_index(key), options.mute or not options[type])
 	if not opts.voice or opts.mute:
 		voice.stop()
+	if not opts.read_aloud or opts.mute:
+		reader.stop()
 
 
 func _process(delta: float) -> void:
@@ -103,6 +106,7 @@ func score(next: int) -> void:
 
 
 func speak(cue: int) -> void:
+	reader.stop()
 	voice.stop()
 	if cue <= 0 or opts.mute or not opts.voice:
 		return
@@ -110,6 +114,16 @@ func speak(cue: int) -> void:
 	if ResourceLoader.exists(file):
 		voice.stream = load(file)
 		voice.play()
+
+
+func reader_ready()->bool:
+	return opts.read_aloud and not opts.mute and not reader.english_voice().is_empty()
+
+
+func read_card(card:Dictionary)->void:
+	if reader_ready():
+		voice.stop()
+		reader.read(card)
 
 
 func fx(key: String) -> void:
@@ -149,6 +163,7 @@ static func _make(values: Array) -> AudioStreamWAV:
 
 
 func quiet() -> void:
+	reader.stop()
 	for child in get_children():
 		if child is AudioStreamPlayer:
 			child.stop()

@@ -5,6 +5,7 @@ extends SceneTree
 const Game := preload("res://game/game.tscn")
 const Pilot := preload("res://game/pilot.gd")
 const Review := preload("res://ui/activity.gd")
+const Reader := preload("res://game/reader.gd")
 var checks := 0
 var failed := 0
 var game: Node
@@ -121,6 +122,34 @@ func exercise()->void:
 		var next:=pilot.seed_for(54)
 		_check(next==(n+2)%length,"rotate from last example seen")
 		pilot.solve(54,next,false,true)
+	_check(Reader.plain({"text":"It costs 20p.","ask":"What is 4 × 3 cm?"})=="It costs 20 pence. What is 4  times  3 centimetres?","spoken quantity")
+	_check(Reader.plain({"text":"Pack 1 kg.","ask":"Will 750 g fit?"})=="Pack 1 kilogram. Will 750 grams fit?","mixed units")
+	for row:Dictionary in pilot.atlas.items:
+		for card:Dictionary in row.variants:
+			var text:=Reader.plain(card)
+			_check(not text.is_empty() and not text.contains("×") and not text.contains("<"),"accessible puzzle prompt")
+	game._go("settings")
+	_button("Credits")
+	await process_frame
+	var notices:=root.find_children("*","RichTextLabel",true,false)
+	_check(game.screen=="credits" and notices.size()==1,"read credits")
+	if notices:
+		_check(notices[0].text.contains("Permission is hereby granted") and notices[0].text.contains("Godot Engine contributors"),"offline notices")
+	game._escape()
+	_check(game.screen=="settings","back from credits")
+	game._practice([0] as Array[int])
+	game.station.set_listening(true,true)
+	_check(game.station.read_text.visible,"reader button")
+	game.station.set_listening(false,false)
+	_check(not game.station.read_text.visible,"mute reader")
+	game._escape()
+	game._go("settings")
+	_button("Credits")
+	_check(game.overlay=="credits","credits during play")
+	game._escape()
+	game._escape()
+	game._escape()
+	_check(game.station!=null and game.overlay=="" and game.screen=="practice","back to puzzle")
 	game.queue_free()
 	await process_frame
 	await create_timer(.2).timeout

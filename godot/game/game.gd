@@ -21,7 +21,7 @@ var seed_index := 0
 var tool_view: Control
 var tool: String = ""
 var tool_states: Dictionary = {}
-const TOGGLES := ["mute", "voice", "music", "effects", "assist", "reduced", "window"]
+const TOGGLES := ["mute", "voice", "music", "effects", "assist", "reduced", "window","read_aloud"]
 
 @onready var space: Node3D = $World
 @onready var sound: Node = $Sound
@@ -148,6 +148,15 @@ func _go(kind: String, arg: int = 0) -> void:
 			_toggle(0)
 		"toggle":
 			_toggle(arg)
+		"quit":
+			_finish()
+		"credits":
+			if overlay=="settings":
+				_cover("credits")
+				preload("res://ui/credits.gd").show(modal,_settings.bind(0))
+			else:
+				_blank("credits")
+				preload("res://ui/credits.gd").show(pages,_deck.bind("settings"))
 		"return":
 			if overlay == "settings":
 				_pause_menu()
@@ -315,6 +324,7 @@ func _enable(node: Control, active: bool) -> void:
 
 
 func _cover(kind: String) -> void:
+	sound.reader.stop()
 	if overlay.is_empty():
 		prev = get_viewport().gui_get_focus_owner()
 	overlay = kind
@@ -403,6 +413,8 @@ func _toggle(index: int) -> void:
 		pilot.options[key] = not pilot.options[key]
 		_apply()
 		pilot.store()
+		if station:
+			station.set_listening(pilot.options.voice and not pilot.options.mute, sound.reader_ready())
 	if overlay == "settings":
 		_settings(index)
 	elif screen == "home":
@@ -416,6 +428,7 @@ func _settings(index: int) -> void:
 	var deck := Deck.instantiate()
 	modal.add_child(deck)
 	deck.chosen.connect(_go)
+	deck.in_game=true
 	deck.show_page(pilot, "settings", index)
 
 
@@ -437,12 +450,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _escape() -> void:
 	match overlay:
+		"credits":
+			_settings(0)
 		"settings":
 			_pause_menu()
 		"pause", "tools", "draw":
 			_dismiss()
 		_:
 			match screen:
+				"credits":
+					_deck("settings")
 				"episode":
 					_deck("map")
 				"adult", "topics", "memories":
@@ -517,6 +534,7 @@ func _show_task() -> void:
 		pilot.options.voice and not pilot.options.mute,
 		pack_step if practice else run_index % 3
 	)
+	station.set_listening(pilot.options.voice and not pilot.options.mute, sound.reader_ready())
 
 	if practice and demo:
 		_demo_tag()
@@ -538,6 +556,8 @@ func _assist(kind: String) -> void:
 	if overlay:
 		return
 	match kind:
+		"reader":
+			sound.read_card(station.q)
 		"pause":
 			_pause_menu()
 		"tools":

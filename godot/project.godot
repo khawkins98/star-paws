@@ -11,9 +11,16 @@ config/custom_user_dir_name="StarPaws"
 run/main_scene="res://game/game.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://assets/art/pip.webp"
-boot_splash/show_image=false
+boot_splash/show_image=true
+boot_splash/image="res://assets/art/splash.png"
+boot_splash/stretch_mode=0
 boot_splash/bg_color=Color(0.018, 0.045, 0.16, 1)
 run/max_fps=90
+
+[audio]
+
+general/text_to_speech.windows=true
+general/text_to_speech.macos=true
 
 [display]
 

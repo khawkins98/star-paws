@@ -40,6 +40,8 @@ var charge: Button
 var level: Label
 var status := ""
 var again: Button
+var read_text:Button
+var heading:Label
 var auto_speak := false
 var numbers: Array[int] = []
 var strokes: Array = []
@@ -65,9 +67,8 @@ func setup(
 	UI.button(main, Rect2(32, 23, 73, 67), "", command.emit.bind("pause"), "Pause", "dark", 33, "Pause")
 	for i in 3:
 		UI.icon(main, Rect2(136 + i * 41, 38, 33, 33), "Star", UI.GOLD if i < progress else Color("4767a5"))
-	UI.label(main, Rect2(280, 8, 830, 94), item.title, 51, Color.WHITE, UI.TITLE)
-	if cue and voice:
-		again = UI.button(main, Rect2(1130, 22, 73, 66), "", _play, "Volume2", "dark", 35, "Listen again")
+	heading=UI.label(main, Rect2(280, 8, 830, 94), item.title, 51, Color.WHITE, UI.TITLE)
+	set_listening(voice,false)
 	UI.button(
 		main, Rect2(1225, 22, 73, 66), "", command.emit.bind("draw"), "Pencil", "dark", 35, "Drawing pad"
 	)
@@ -106,6 +107,20 @@ func setup(
 	_note("Tap a piece to start." if order else "", false)
 	_play()
 	UI.arrive(main, 0, 36)
+
+
+func set_listening(cast:bool,device:bool)->void:
+	auto_speak=cast
+	if done: return
+	if cast and cue and not again:
+		again = UI.button(main, Rect2(1130, 22, 73, 66), "", _play, "Volume2", "dark", 35, "Listen again")
+	if again: again.visible=cast
+	if device and not read_text:
+		read_text=UI.button(main,Rect2(0,22,201,66),"Read to me",command.emit.bind("reader"),"BookOpenText","blue",25)
+	if read_text:
+		read_text.visible=device
+		read_text.position.x=908 if cast and cue else 1003
+	heading.size.x=read_text.position.x-300 if device else 830
 
 
 func _play() -> void:
@@ -532,6 +547,8 @@ func _win() -> void:
 		roster[i].mouse_filter = MOUSE_FILTER_IGNORE
 	if again:
 		again.hide()
+	if read_text:
+		read_text.hide()
 	if charge:
 		charge.focus_mode = FOCUS_NONE
 	if reconsider:
