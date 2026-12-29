@@ -9,6 +9,7 @@ const Cloudline := preload("res://rail/rail.gd")
 const Pilot := preload("res://game/pilot.gd")
 var host: Node
 var screen: Cloudline
+var lessons: Array[String] = []
 var notes := ""
 var realtime := false
 var file := "user://rail-%s.json" % OS.get_process_id()
@@ -95,6 +96,8 @@ func _open() -> void:
 	_check(host.screen == "project" and screen != null, "open railway through club")
 	if not screen:
 		quit(1)
+		return
+	screen.narrated.connect(func(key: String) -> void: lessons.append(key))
 
 
 func _restart() -> void:
@@ -137,6 +140,24 @@ func _round(index: int) -> void:
 			_press(KEY_ENTER)
 	await _wait(.85)
 	_check(game.level == index and screen.place == "play", "board " + str(index))
+	var lesson := "rail-start"
+	if index >= 18:
+		lesson = "rail-turn" if index % 2 == 0 else "rail-length"
+	elif index >= 12:
+		lesson = "rail-length"
+	elif index >= 6:
+		lesson = "rail-grid"
+	elif index >= 3:
+		lesson = "rail-turn"
+	_check(lessons.back() == lesson, "spoken ticket " + str(index))
+	_tap(Vector2(1455, 157))
+	_check(lessons.back() == lesson + "-help", "spoken example " + str(index))
+	var voice: AudioStreamPlayer = host.sound.voice
+	_check(
+		voice.playing and voice.stream.resource_path == "res://assets/audio/lessons/%s-help.mp3" % lesson,
+		"ticket example plays for " + str(index)
+	)
+	_check(game.path.size() == 1 and not screen.helper, "example preserves the route and coach")
 	for y in 6:
 		for x in 9:
 			var cell := Vector2i(x, y)
@@ -276,6 +297,10 @@ func main() -> void:
 	host.sound.quiet()
 	host.queue_free()
 	await process_frame
+	# The dummy mixer runs in real time even when the ride is accelerated.
+	# Let it release the last ticket recording before closing the tree.
+	if not realtime:
+		OS.delay_msec(200)
 	await create_timer(.2).timeout
 	for ext: String in ["", ".new", ".bak"]:
 		if FileAccess.file_exists(file + ext):

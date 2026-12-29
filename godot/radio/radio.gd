@@ -6,6 +6,8 @@ signal changed(data: Dictionary)
 signal reward(amount: int)
 signal sound(key: String)
 signal speech(cue: int)
+signal narrated(key: String)
+signal spelling(word: String)
 
 const UI := preload("res://ui/kit.gd")
 const Book := preload("res://radio/messages.gd")
@@ -159,10 +161,12 @@ func _heading(channel: int) -> void:
 
 
 func _voice(channel: int, rect: Rect2) -> void:
-	var cue: int = Book.CUES[channel]
-	if cue and can_hear:
-		UI.button(self, rect, "", speech.emit.bind(cue), "Volume2", "dark", 31, "Listen again")
-		speech.emit(cue)
+	if not can_hear:
+		return
+	var cue: Variant = Book.CUES[channel]
+	var replay := speech.emit.bind(cue) if cue is int else narrated.emit.bind(cue)
+	UI.button(self, rect, "", replay, "Volume2", "dark", 31, "Listen again")
+	replay.call()
 
 
 func _intro() -> void:
@@ -215,6 +219,9 @@ func _console() -> void:
 	_heading(game.channel)
 	var sent := game.stage == "sent"
 	var task := game.task
+	var heading: String = Book.MODELS[game.channel] if not sent else "Message received!"
+	if _can_spell():
+		heading = "Hear each spelling"
 	UI.panel(self, Rect2(33, 121, 411, 733), DARK, Color("5281d5"), 36)
 	if sent:
 		UI.panel(self, Rect2(50, 139, 377, 222), NIGHT, STEEL, 25)
@@ -231,18 +238,32 @@ func _console() -> void:
 		self, Rect2(61, 484, 355, 143), task.goal, 30, Color.WHITE, UI.BOLD, HORIZONTAL_ALIGNMENT_LEFT, true
 	)
 	UI.panel(self, Rect2(51, 641, 375, 194), NIGHT, STEEL, 23)
-	UI.icon(self, Rect2(69, 654, 33, 33), "Lightbulb", UI.MINT)
+	var example: Button
+	if can_hear and not sent:
+		example = UI.button(
+			self, Rect2(61, 647, 60, 53), "", narrated.emit.bind(task.lesson[2]),
+			"Volume2", "blue", 29, "Hear another example"
+		)
+	else:
+		UI.icon(self, Rect2(73, 655, 35, 35), "Lightbulb", UI.MINT)
 	UI.label(
-		self, Rect2(112, 646, 282, 50), "Try this pattern", 28, UI.MINT, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT
+		self, Rect2(131, 647, 281, 50), "Try this pattern", 28, UI.MINT, UI.TITLE, HORIZONTAL_ALIGNMENT_LEFT
 	)
 	UI.label(self, Rect2(71, 694, 335, 130), task.model, 25, LIGHT, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true)
 
 	UI.panel(self, Rect2(464, 121, 1103, 733), DARK, Color("5281d5"), 36)
-	UI.icon(self, Rect2(495, 144, 43, 43), "AudioLines", UI.MINT)
+	if can_hear and not sent:
+		UI.button(
+			self, Rect2(481, 134, 61, 60), "", narrated.emit.bind(task.lesson[0]),
+			"Volume2", "blue", 30, "Hear the task again"
+		)
+		narrated.emit(task.lesson[0])
+	else:
+		UI.icon(self, Rect2(495, 144, 43, 43), "AudioLines", UI.MINT)
 	UI.label(
 		self,
 		Rect2(551, 133, 498, 64),
-		Book.MODELS[game.channel] if not sent else "Message received!",
+		heading,
 		37,
 		UI.MINT,
 		UI.TITLE,
@@ -262,6 +283,9 @@ func _console() -> void:
 			instruction = "Start with %s. Pick a spelling tool and an ending." % task.stem
 		UI.label(self, Rect2(494, 469, 1040, 56), instruction, 26, LIGHT, UI.BODY)
 		_build_row(task.pieces.size(), 537, false)
+		if example:
+			rack[0].focus_neighbor_left = rack[0].get_path_to(example)
+			example.focus_neighbor_right = example.get_path_to(rack[0])
 		advice = UI.label(
 			self, Rect2(492, 652, 1046, 86), "", 28, UI.GOLD, UI.BOLD, HORIZONTAL_ALIGNMENT_CENTER, true
 		)
@@ -307,6 +331,10 @@ func _received() -> void:
 		UI.sparkle(self, true)
 
 
+func _can_spell() -> bool:
+	return can_hear and game.stage == "sent" and game.task.lesson == Book.SOUND
+
+
 func _build_row(count: int, y: float, is_slot: bool) -> void:
 	var gap := 18.0
 	var width := minf(400, (1040 - gap * (count - 1)) / count)
@@ -326,7 +354,13 @@ func _build_row(count: int, y: float, is_slot: bool) -> void:
 			sockets.append(item)
 		else:
 			rack.append(item)
-		if game.stage == "sent":
+		if _can_spell():
+			# Finished tiles become independent replays of the word in
+			# context and the names of its letters, without opening edits.
+			item.button_mask = MOUSE_BUTTON_MASK_LEFT
+			UI.icon(item, Rect2(31, 30, 39, 39), "Volume2", UI.INK)
+			item.pressed.connect(spelling.emit.bind(game.task.answer[i].to_lower()))
+		elif game.stage == "sent":
 			item.focus_mode = Control.FOCUS_NONE
 			item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		else:
@@ -366,7 +400,9 @@ func _sync() -> void:
 			"mint" if sent else "blue" if empty and i == game.focus else "dark" if empty else "violet"
 		)
 		_caption(sockets[i], title, style, "Slot %d. %s" % [i + 1, "Empty" if empty else title])
-		if not empty and not sent:
+		if _can_spell():
+			sockets[i].accessibility_name = "Hear and spell " + tile
+		elif not empty and not sent:
 			sockets[i].accessibility_name += ". Take out this piece."
 	if sent:
 		return
@@ -429,6 +465,8 @@ func _moved(effect: String) -> void:
 
 
 func _assist() -> void:
+	if can_hear and not game.help and game.filled != game.task.answer:
+		narrated.emit(game.task.lesson[1])
 	_moved(game.assist())
 
 
@@ -442,10 +480,13 @@ func _send() -> void:
 	var amount := game.send()
 	_save()
 	if amount:
+		speech.emit(0)
 		reward.emit(amount)
 		sound.emit("win")
 		_screen()
 	else:
+		if can_hear:
+			narrated.emit(game.task.lesson[1])
 		_sync()
 		UI.focus(clue_btn if game.help else rack[0])
 

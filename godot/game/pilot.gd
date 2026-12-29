@@ -18,9 +18,10 @@ const DEFAULTS := {
 	"effects": true,
 	"assist": true,
 	"reduced": false,
-	"read_aloud": false
+	"automatic_reading": false
 }
 const PHASES := ["intro", "brief", "flight", "walk", "task", "close", "reward", "complete"]
+const MIRROR_TURN := 152
 const ADDONS := ["ship", "draft", "paint", "round", "fleet"]
 const CLUB := ["haven", "radio", "courier", "rail"]
 var atlas: Dictionary
@@ -41,7 +42,12 @@ var round := 0
 var friends: Array[String] = []
 var companion := ""
 var counts: Dictionary = {}
-var logbook: Array = []
+# Keep retired revisions in the last 80 turns, but never offer a different
+# question under their help record. A restored revision becomes visible again.
+var _history: Array = []
+var logbook: Array:
+	get:
+		return _history.filter(func(row: Dictionary) -> bool: return row.seed >= 0)
 var path := SAVE
 var saved := true
 var can_write := true
@@ -104,6 +110,25 @@ static func read_file(path: String) -> Dictionary:
 	return data
 
 
+func _bind_question(row: Dictionary, id: int, slot: int) -> void:
+	row.seed = slot
+	row.revision = atlas.items[id].variants[slot].revision
+
+
+func _saved_slot(id: int, row: Dictionary) -> int:
+	var variants: Array = atlas.items[id].variants
+	# Only legacy v1 saves without a revision may rely on the numeric slot.
+	if not row.has("revision"):
+		var slot: Variant = row.get("seed")
+		if (slot is int or slot is float) and slot >= 0 and slot < variants.size() and slot == int(slot):
+			return int(slot)
+	elif row.revision is String:
+		for slot in variants.size():
+			if variants[slot].revision == row.revision:
+				return slot
+	return -1
+
+
 func resume() -> void:
 	var data := read_file(path)
 	if data.is_empty():
@@ -159,18 +184,21 @@ func resume() -> void:
 				item is Dictionary
 				and item.get("id") is float
 				and item.id >= 0
-				and item.id < 162
-				and item.get("seed") is float
+				and item.id < atlas.items.size()
+				and item.id == int(item.id)
 				and item.get("help") is bool
 			):
-				logbook.append(
-					{
-						"id": int(item.id),
-						"seed": posmod(int(item.seed), atlas.items[int(item.id)].variants.size()),
-						"help": item.help,
-						"support": _support_from(item)
-					}
-				)
+				var id := int(item.id)
+				var slot := _saved_slot(id, item)
+				var row := {"id": id, "help": item.help, "support": _support_from(item)}
+				if slot >= 0:
+					_bind_question(row, id, slot)
+				elif item.get("revision") is String and not item.revision.is_empty():
+					row.seed = -1
+					row.revision = item.revision
+				else:
+					continue
+				_history.append(row)
 	for i in progress.size():
 		if not data.progress[i] is Dictionary:
 			continue
@@ -186,13 +214,21 @@ func resume() -> void:
 			page.phase = "complete"
 		if cursor == 0 and page.phase in ["close", "reward", "complete"]:
 			page.phase = "intro"
-		page.seed = _integer(point, "seed", 999999)
 		page.start = _integer(point, "start", sparks)
 		page.earned = _integer(point, "earned", sparks) if point.has("earned") else sparks - page.start
 		page.replays = _integer(point, "replays", 99999)
 		page.started = point.get("started") == true
 		page.help = point.get("help") == true
 		page.support = _support_from(point)
+		var station := i * 27 + cursor
+		if page.phase == "task" or (page.phase == "walk" and station == MIRROR_TURN):
+			var slot := _saved_slot(station, point)
+			if slot < 0:
+				# This attempt no longer exists. Start a fresh one at the same station.
+				page.help = false
+				page.support = 0
+				slot = 0
+			_bind_question(page, station, slot)
 		if point.get("coins") is Array:
 			for id in point.coins:
 				if id is String:
@@ -252,7 +288,7 @@ func store() -> void:
 				"gadget": gadget,
 				"round": round,
 				"counts": counts,
-				"logbook": logbook
+				"logbook": _history
 			}
 		)
 	)
@@ -291,23 +327,24 @@ func set_phase(phase: String) -> void:
 		var id := active * 27 + int(run.at)
 		# Mirror Vale follows the very same flash for two stations. A
 		# separate practice turn must never move the hands of that clock.
-		if id == 152:
-			run.seed = posmod(int(run.seed), atlas.items[id].variants.size())
-		else:
-			run.seed = seed_for(id)
+		var slot := seed_for(id)
+		if id == MIRROR_TURN:
+			slot = posmod(int(run.seed), atlas.items[id].variants.size())
 		# A voice-guided first demonstration belongs in the adventure even if
 		# someone has already tried the same exercise through Quick play.
 		if active == 0 and run.replays == 0 and run.at in [0, 9, 18]:
-			run.seed = 0
+			slot = 0
+		_bind_question(run, id, slot)
 	store()
 
 
 func seed_for(id: int) -> int:
 	var size: int = atlas.items[id].variants.size()
 	var seen := int(counts.get(str(id), 0))
-	for i in range(logbook.size() - 1, -1, -1):
-		if logbook[i].id == id:
-			return (int(logbook[i].seed) + 1) % size
+	for i in range(_history.size() - 1, -1, -1):
+		var entry: Dictionary = _history[i]
+		if entry.id == id and entry.seed >= 0:
+			return (int(entry.seed) + 1) % size
 	return seen % size
 
 
@@ -321,11 +358,17 @@ func solve(id: int, seed_index: int, help: bool, practice: bool, support: int = 
 			run.phase = "close" if int(run.at) % 9 == 0 else "reward"
 		run.help = false
 		run.support = 0
+		run.erase("revision")
+		if id == MIRROR_TURN - 1:
+			# A restart can happen on the walk between the two clock questions.
+			_bind_question(run, MIRROR_TURN, seed_index % atlas.items[MIRROR_TURN].variants.size())
 	sparks += 3
 	counts[str(id)] = int(counts.get(str(id), 0)) + 1
-	logbook.append({"id": id, "seed": seed_index, "help": help, "support": support})
-	if logbook.size() > 80:
-		logbook.pop_front()
+	var row := {"id": id, "help": help, "support": support}
+	_bind_question(row, id, seed_index)
+	_history.append(row)
+	if _history.size() > 80:
+		_history.pop_front()
 	store()
 
 

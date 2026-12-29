@@ -6,6 +6,7 @@ signal back
 signal reward(amount: int)
 signal sound(key: String)
 signal speech(cue: int)
+signal narrated(key: String)
 
 const Plot = preload("res://haven/settlement.gd")
 const District = preload("res://haven/district.gd")
@@ -86,8 +87,10 @@ func _ready() -> void:
 		hud.welcome(settings.get("can_hear", true))
 		if settings.get("can_hear", true):
 			speech.emit(62)
-	elif UI.pad:
-		UI.focus(hud.pickers[hud.choice % 6])
+	else:
+		_describe_project()
+		if UI.pad:
+			UI.focus(hud.pickers[hud.choice % 6])
 
 
 func _stage() -> void:
@@ -219,6 +222,14 @@ func _assistance(example: bool) -> void:
 			hud.say("I’ll do one. Can you find the next square?")
 	else:
 		hud.say(plan.hint, 4.6)
+		if settings.get("can_hear", true):
+			narrated.emit("haven-" + plan.key + "-help")
+
+
+func _describe_project() -> void:
+	var plan := plot.plan()
+	if plan and settings.get("can_hear", true) and not plan.missing(plot.cells).is_empty():
+		narrated.emit("haven-" + plan.key)
 
 
 func _project(which: int) -> void:
@@ -241,6 +252,7 @@ func _project(which: int) -> void:
 	_focus_request()
 	_store()
 	lens.aim(0., false, plot.plan() != null, -1, visitors.pilot.position, true)
+	_describe_project()
 
 
 func _mode() -> void:
@@ -327,6 +339,7 @@ func control(key: String, n := 0) -> void:
 		"invite":
 			_invite(n)
 		"projects":
+			speech.emit(0)
 			visitors.jump(false)
 			hud.projects()
 			return
@@ -406,6 +419,7 @@ func _after_change(render := true) -> void:
 		district.render()
 	var milestone := plot.recognise()
 	if milestone:
+		speech.emit(0)
 		hud.coins += PRIZE
 		meadow.celebrate(plot.earned.size())
 		visitors.celebrating = 1.35
@@ -448,6 +462,10 @@ func _coach() -> void:
 		hud.toast.hide()
 	if not cue.is_empty() and (cue != last_help or not hud.toast.visible):
 		hud.say(cue, 3.8)
+		# A brush can touch many tiles. Speak the colour pattern once,
+		# never once per tile as the player drags.
+		if plan.key in ["walk", "dance"] and settings.get("can_hear", true):
+			narrated.emit("haven-" + plan.key + "-help")
 	last_help = cue
 
 

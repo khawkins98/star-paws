@@ -1,32 +1,65 @@
 # Star Paws question bank · version 1
 
-Use the questions in another game, or choose a small practice set to work through together. This edition contains **3,587 playable variations of 162 story stations**, including 3,219 maths and 368 English variations. Variations can share the same stem, especially where distractors change. The six Clubhouse games, drawings, recordings, runtime widgets and player history are separate. British English and the story characters remain in the text.
+Use the questions and their offline voice recordings in another game, or choose a small practice set to work through together. This edition contains **3,587 playable variations of 162 story stations**, including 3,219 maths and 368 English variations. Variations can share the same stem, especially where distractors change. The Clubhouse games, drawings, runtime widgets and player history are separate. British English and the story characters remain in the text.
 
 ## Try three questions
 
-The portable package contains `bank.json`, `practice.mjs` and this guide. A different engine only needs a JSON reader. The JavaScript helper has no dependencies. In the Star Paws source repository, run `npm run game:data` with Node 24 or later, then open `releases/questions`. From that directory run the following in a terminal.
+Extract the ZIP and keep `bank.json`, `practice.mjs`, this guide and the `audio` folder together. Or run `npm run game:data` in the Star Paws source repository and open `releases/questions`. A different engine can use JSON and MP3 directly. For a first check with Node.js 24.2 or newer, run the following from the extracted directory.
 
 ```sh
 node --input-type=module <<'JS'
-import { readFileSync } from 'node:fs'
-import { draw, present, accepts } from './practice.mjs'
+import { readFileSync, statSync } from 'node:fs'
+import { draw, present, accepts, recordings } from './practice.mjs'
 const bank = JSON.parse(readFileSync('bank.json', 'utf8'))
 const turn = draw(bank, { topic: 'fractions', level: 'practise', kind: 'choice', count: 3 })
 for (const q of turn) {
   const card = present(q)
-  console.log(card.text, card.ask, card.options, card.visual)
-  // When the player selects a label, call accepts(q, selectedLabel).
+  console.log(card.text, card.ask, card.options, card.visual ?? '')
+  for (const {file} of recordings(bank, q)) {
+    console.log(file, statSync(file).size, 'bytes')
+  }
+  // Simulate one tap. A real game supplies the label from the tapped button.
+  const selectedLabel = card.options[0]
+  const solved = accepts(q, selectedLabel)
+  console.log(solved ? q.support.explanation : q.support.hint)
+  console.log(recordings(bank, q, solved ? 'why' : 'hint').map(c => c.file))
+  // After a miss, keep this card and this option order for a retry.
 }
 JS
 ```
 
 To practise spelling, change the topic to `spelling`. Pass `subject` as `maths` or `english` to mix several topics. Omit a filter for all values. Pass `exclude: lastTurn.map(q => q.id)` to avoid those prompts in the same selection. For a repeatable draw pass a seeded function returning a number in [0, 1) as the last argument to both `draw` and `present`. Save the IDs locally if needed. No player name or telemetry is required.
 
+## Playing the recordings
+
+For a complete browser example with play, stop, retry and answer feedback, use [the playback guide](PLAYBACK.md) and [playback.mjs](playback.mjs). Both are in the ZIP.
+
+The host can ask for `recordings(bank, q, role)` using the original question returned by `draw`. This gives an ordered array of objects with a `file` relative to the extracted folder. Shared clips also include `text`. Play one file at a time in order, cancelling the previous queue if the child moves on, requests another recording or turns off sound. The helper works offline. An absent optional role or an older bank without audio returns an empty list.
+
+| When | Role | What it plays |
+| --- | --- | --- |
+| Before an attempt | `read` | Full prompt and instruction. A missing word is “blank”. Keep the diagram and options visible. |
+| Before an attempt | `ask` | Brief task instruction. Listening alone costs no credit. |
+| After a miss or on request | `help`, `hint` | A short coaching strategy or the printed hint. |
+| On request | `example` | A worked example. Some English cards also have a more specific written `support.transfer` example. |
+| In spelling support | `blend`, `contrast` | A sound demonstration, or a specific reminder for see and sea. The contrast can reveal the correct choice. |
+| After a correct response | `why`, `completed` | The printed explanation or an optional completed spelling sentence in `support.completed`. |
+
+For engines without JavaScript, each role in `q.audio` is an ordered array of clip IDs. For each ID in `q.audio.read`, play `bank.narration.clips[id].file` relative to the bank directory. Treat IDs as opaque. An absent role means there is no clip for this step. Keep solution keys and completed readings out of the initial render.
+
+For a word builder, show `support.frame` with its blank before using `support.completed`. A `blend` recording is shared by words with the same sound. Its transcript may end with “pair” when the right word in this sentence is “pear”. Play the sound and let the learner compare written forms. Do not display that transcript as the target spelling. Keep `contrast` for help or review.
+
+Use `bank.narration.words.see` and `bank.narration.words.sea` for spoken spellings in context. Each `starts` array marks the beginning of each letter name in seconds, including the apostrophe in `they’re`. The two words share a spoken sound but have different letter recordings. For a guided fraction model, the `fold-` clips prompt counts and describe joins. Play `fold-half` only after a learner has matched four eighths, two quarters and one half. `bank.narration.steps` maps place-value moves such as `-2-ten` to a clip key.
+
+The question readings use Kokoro-82M by hexgrad. The coaching, sound demonstrations and spoken spellings use OpenAI Sound. No speech engine or network access is needed during play.
+
 ## Using the data
 
-The root holds `schemaVersion`, `locale`, `levels`, `topics` and `stations`. Reject unsupported major versions. A topic has a stable `slug`, a display `name`, a `subject` and a discussion prompt in `discuss`. A station has its own numeric `id`, a topic slug, subject, level, title, skill description, optional suggested maths `tool` and `questions`. Each question has a revision-specific `id`, the original zero-based `variant` index, a `prompt` with text, ask and optional visual, a `response`, and `support` with hint, explanation and optional evidence phrases. The revision changes if the prompt, answer or choices change. It survives reordering variations within a station and editing a hint. Preserve station IDs when updating a game.
+The root holds `schemaVersion`, `contentVersion`, `locale`, `levels`, `topics`, `stations` and `narration`. Reject unsupported schema versions. Cache the JSON and its MP3s together under `contentVersion`. Replacing a recording or changing the support text creates a different version. The original v1 bank had no audio or content version. The helpers also support those questions.
 
-Give the renderer only the object returned by `present(q)`. Keep `response.answer` and support with the host. A local file with answers is appropriate for practice. Anyone with the file can inspect the key. `draw` selects across stations before reusing one, skips repeated prompt objects and may return fewer than requested. Handle an empty result without silently raising the level.
+A topic has a stable `slug`, a display `name`, a `subject` and a discussion prompt in `discuss`. A station has its own numeric `id`, a topic slug, subject, level, title, skill description, optional suggested maths `tool` and `questions`. Use `q.stationId` to find the station by ID. Each question has a revision-specific `id`, the original zero-based `variant` index, a `prompt` with text, ask and optional visual, a `response`, and `support` with hint, explanation and optional evidence phrases. The revision changes if the prompt, answer or choices change. It survives reordering variations within a station and editing a hint. Preserve station IDs when updating a game.
+
+Give the renderer only the object returned by `present(q)`. Keep `response.answer` and support with the host. A local file with answers is appropriate for practice. Anyone with the file can inspect the key. `draw` selects across stations before reusing one. It skips repeated prompts when only the wrong options change. A different set of tiles counts as a new task. This edition yields up to 3,554 distinct tasks in one unfiltered draw. Handle a short or empty result without silently raising the level.
 
 | Kind | Variations | What the player does | Value passed to `accepts` |
 | --- | ---: | --- | --- |
@@ -57,6 +90,6 @@ Watch how the child solves a different example later, and ask which detail helpe
 
 ## Editing the source
 
-In the source repo, edit `question-bank/progression.mjs` to move a station between the three columns of its own topic. Each topic must have at least one station in every column. The compiler checks the mapping against `game-tools/topics.mjs` and uses it for both the Godot level filter and the portable JSON. Edit the generators called in `game-tools/compile.mjs` to change content. Add new examples at the end where possible. Update the independent maths checks, English keys, evidence and teaching examples as relevant. Recheck old save references when a station or variant changes. Generated JSON will be overwritten.
+In the source repo, edit `question-bank/progression.mjs` to move a station between the three columns of its own topic. Each topic must have at least one station in every column. The compiler checks the mapping against `game-tools/topics.mjs` for both outputs. Edit the generators called in `game-tools/content.mjs` to change content. Add examples at the end where possible. Follow `docs/maintenance.md` to update recordings, evidence and tests. Generated JSON will be overwritten.
 
 Run `npm run game:data`, `npm run bank:check`, `npm run game:maths`, `npm run game:english` and `npm run game:check -- --full questions family` after edits. Re-export the game when ready. For the teaching rationale and playtest notes, see `docs/visual-learning.md` and `docs/teaching-english.md` in the source repository.

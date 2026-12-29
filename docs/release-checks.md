@@ -1,5 +1,26 @@
 # Godot release checks
 
+## Offline voices and reuse · 29 December 2026
+
+The [narration preview](../releases/Narration.mp4) follows the flying book and valve puzzles in the running engine. The [voice guide](voice.md#reading-a-puzzle-aloud) covers controls, the two voices, silent material and the simulated playthroughs. [Maintenance](maintenance.md) explains how to change one lesson and rebuild the game and [standalone ZIP](../releases/Star-Paws-Questions.zip).
+
+| What was checked | Result |
+| --- | --- |
+| Content and recordings | The game has readings, hints, explanations and a spoken coaching example for each of the 3,587 variants. The archive has 7,634 distinct recordings totalling about 478 minutes. There are also 224 new Sound performances and 32 existing spelling clips. All 7,890 files decoded in an independent audio scan. None was empty or digitally clipped in that check. |
+| Voice controls | Godot loaded every packed MP3 and rejected bad offsets and checksums. The lesson suite passed 7,292 checks and the spelling playback suite passed 1,234. Coverage includes automatic reading, muted play, animated counts, a pause just before a spoken move, support credit, replay, spelling feedback and changing screens. |
+| Content checks | Independent maths and English checks passed. The English layout test examined 132 transfer stories. The new atlas retained the ordered question IDs from the previous bank. Stable IDs now travel with recent attempts and active station saves. Tests exercise reordered, retired and restored questions and legacy saves. |
+| Game progression | All 3,587 boards reached a win. The 162 answer guides passed. The first campaign completed 2,453 checks and the return trip completed 2,916 across the same 162 stations. A retry followed by opening the drawing pad on the celebration screen no longer affects the next question. |
+| Standalone bank | Version `4d15fd40e7ec965a` has 7,792 MP3s. The bank includes question and model recordings. The game also has activity-specific audio. All 16 bank tests passed. A reviewer working solely from the ZIP drew all 51 topic and level combinations, checked all five response kinds and tested playback cancellation. The final extracted browser page played the correct explanation and completed recording for all 31 spelling cards at a 375-pixel viewport width. |
+| Maintenance rehearsal | A clean extraction of the source reproduced the game data, all 16 audio packs, their index and the ZIP byte for byte. A separate reviewer changed one story at station 54. The workflow identified one missing recording. A stale pack and an incomplete rebuild both failed without replacing the last working content. Restoring the original text reproduced the outputs. |
+| Godot toolkit | All 202 GDScript files passed the compilation check. A clean checkout passed the 120-frame headless smoke test. The export checker reported a 298.94 MB web build including a 267.47 MB game pack and 30.53 MB of WebAssembly. A remote host should enable WebAssembly compression. The whole game pack loads before the first screen. |
+| Linux x64 and web | The Linux game under X11 and the Chromium WebGL 2 export reached the spelling builder, played the packed question and reached the missing-letter step. On Linux, the filled sentence played, the settings remained accessible and the game quit cleanly. Chromium tested stopping, sounding out and spelling. Its only network host was the local preview server. |
+| Windows x64 | The unsigned exported executable ran headlessly on Windows with a temporary profile for 110 frames and exited successfully. |
+| Narration preview | Reviewed the recorded sights and sounds of the lesson, including the S E E and S E A spellings and the guided comparison of four eighths, two quarters and one half. The final clip runs about 100 seconds at 24 frames per second. |
+
+The first full run caught an intermittent shutdown warning in the mission finder test. Its final input opened a narrated demo just before the engine quit. Giving the audio mixer time to release the stream cleared the warning in three repeated verbose runs. The runner still fails on engine errors or leaked resources.
+
+These are technical checks and AI simulations. No child took a learning assessment. Listening checks used selected readings and recorded output. Automated tests cannot establish pronunciation or comprehension. Windows graphics, hardware speakers, physical controllers and touchscreens were outside this pass.
+
 ## Visual learning update · 29 December 2026
 
 The local builds and checksums include the [learning activities](visual-learning.md), updated story questions and practice levels. The [toolkit assessment](skills-review.md) explains what the checks cover. All playtests used separate profiles.

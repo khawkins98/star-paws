@@ -627,30 +627,19 @@ func _settings() -> void:
 		shortcut = "Control + Command + F"
 	if OS.has_feature("web"):
 		shortcut = "Use the full browser window."
+	var reading := "Read each question when it opens."
+	if pilot.options.mute or not pilot.options.voice:
+		reading = "Turn on sound and Crew voices to hear it."
 	var rows := [
 		["mute", "All sound", "Volume2", "Use one switch for everything."],
-		["voice", "Crew voices", "AudioLines", "Play recorded story lines and tips."],
+		["voice", "Crew voices", "AudioLines", "Hear stories, questions and tips."],
 		["music", "Music", "Music2", "Hear the soundtrack while you play."],
 		["effects", "Sound effects", "Sparkles", "Hear movement and button sounds."],
 		["assist", "Route help", "Navigation", "Steer gently towards sparks and paths."],
 		["reduced", "Less motion", "Wind", "Reduce swoops, spins and moving menus."],
 		["window", "Full screen", "Maximize", shortcut],
+		["automatic_reading", "Automatic reading", "BookOpenText", reading],
 	]
-	var reader = preload("res://game/reader.gd")
-	if reader.available():
-		rows.append(
-			[
-				"read_aloud",
-				"Read to me",
-				"BookOpenText",
-				(
-					"Use the device voice for puzzle text."
-					if reader.english_voice()
-					else "Needs an English device voice."
-				)
-			]
-		)
-	var interval := 85 if rows.size() == 8 else 97
 	for i in rows.size():
 		var row: Array = rows[i]
 		var key: String = row[0]
@@ -661,7 +650,7 @@ func _settings() -> void:
 			enabled = get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
 		var btn := UI.button(
 			self,
-			Rect2(248, 141 + i * interval, 1104, 82),
+			Rect2(248, 141 + i * 85, 1104, 82),
 			"",
 			go("toggle", i),
 			"",

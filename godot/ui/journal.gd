@@ -561,12 +561,12 @@ func _card(id: int, seed_index: int, flags: int = 0) -> void:
 			chart.position.y = 32
 		else:
 			chart.scale = Vector2(.35, .35)
-		chart.show_model(spec, id, q.text)
+		chart.show_model(q.get("fraction", spec), id, q.text)
 		chart.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 		chart.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	var key: String = str(q.choices[0])
 	if q.get("order"):
-		key = (" " if item.reading and id not in [119, 142] else "   →   ").join(q.choices)
+		key = (" " if item.kind == "sentence" else "   →   ").join(q.choices)
 	elif spec.get("mode") == "fix":
 		key = "Pod " + key
 	elif spec.get("mode") in ["pack", "build"]:

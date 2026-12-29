@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Star Paws · Spelling practice</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font:
+          1.2rem/1.5 system-ui,
+          sans-serif;
+        color: #f5f9ff;
+        background: #101937;
+        margin: 0;
+      }
+      main {
+        max-width: 39rem;
+        margin: 6vh auto;
+        padding: 1.5rem;
+      }
+      h1 {
+        font-size: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: #7ff5de;
+      }
+      h2 {
+        font-size: 1.4rem;
+        margin-bottom: 0.6rem;
+      }
+      #ask {
+        color: #ffdb76;
+        font-weight: bold;
+      }
+      button {
+        font: inherit;
+        font-weight: 650;
+        color: white;
+        border-radius: 1rem;
+        padding: 0.6rem 1rem;
+        background: #1d305c;
+        border: 2px solid #89bcff;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: white;
+      }
+      button:focus-visible {
+        outline: 4px solid #ffe079;
+        outline-offset: 3px;
+      }
+      #choices,
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        margin: 1.25rem 0;
+      }
+      #choices button {
+        flex: 1;
+        background: #2456af;
+        min-height: 4rem;
+      }
+      #next {
+        background: #8af1da;
+        border-color: #8af1da;
+        color: #10223b;
+      }
+      #sound {
+        font-size: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Star Paws · Spelling</h1>
+      <h2 id="prompt" tabindex="-1">Loading the question…</h2>
+      <p id="ask"></p>
+      <nav aria-label="Recordings">
+        <button id="listen" disabled>Read to me</button>
+        <button id="stop" disabled>Stop</button>
+      </nav>
+      <div id="choices"></div>
+      <p id="feedback" aria-live="polite"></p>
+      <button id="next" hidden>Another question</button>
+      <p id="sound" role="status"></p>
+    </main>
+    <script type="module">
+      import { draw, present, accepts } from './practice.mjs'
+      import { createReader } from './playback.mjs'
+
+      const byId = (id) => document.getElementById(id)
+      const listen = byId('listen')
+      const stop = byId('stop')
+      const next = byId('next')
+      const choices = byId('choices')
+      const filter = { topic: 'spelling', kind: 'choice', count: 1 }
+      const seen = []
+
+      async function start() {
+        const bank = await (await fetch('./bank.json')).json()
+        const reader = createReader(bank)
+        stop.onclick = () => {
+          reader.stop()
+          stop.disabled = true
+          listen.focus()
+        }
+        window.addEventListener('pagehide', reader.stop)
+
+        async function speak(q, role) {
+          byId('sound').textContent = ''
+          stop.disabled = false
+          const result = await reader.play(q, role)
+          if (result === 'stopped') return
+          stop.disabled = true
+          if (result === 'blocked') byId('sound').textContent = 'Allow sound, then tap again.'
+          if (result === 'error' || result === 'unavailable') {
+            byId('sound').textContent = 'You can keep playing without sound.'
+          }
+        }
+
+        function turn() {
+          reader.stop()
+          stop.disabled = true
+          const [q] = draw(bank, { ...filter, exclude: seen })
+          if (!q) {
+            byId('prompt').textContent = 'You’ve tried every spelling. Nice work!'
+            byId('ask').textContent = byId('feedback').textContent = ''
+            listen.disabled = true
+            seen.length = 0
+            next.textContent = 'Play again'
+            next.focus()
+            return
+          }
+          next.hidden = true
+          next.textContent = 'Another question'
+          byId('feedback').textContent = byId('sound').textContent = ''
+          const card = present(q)
+          byId('prompt').textContent = card.text
+          byId('ask').textContent = card.ask
+          byId('prompt').focus()
+          listen.disabled = false
+          listen.textContent = 'Read to me'
+          listen.onclick = () => speak(q, 'read')
+
+          for (const option of card.options) {
+            const button = document.createElement('button')
+            button.textContent = option
+            button.onclick = () => {
+              if (!accepts(q, option)) {
+                byId('feedback').textContent = q.support.hint
+                speak(q, 'hint')
+                return
+              }
+              seen.push(q.id)
+              choices.replaceChildren()
+              byId('feedback').textContent = q.support.explanation
+              if (q.support.completed && q.audio?.completed) {
+                byId('prompt').textContent = q.support.completed
+                byId('ask').textContent = 'You found the missing word!'
+                listen.textContent = 'Read it back'
+                listen.onclick = () => speak(q, 'completed')
+              }
+              next.hidden = false
+              listen.focus()
+              speak(q, 'why')
+            }
+            choices.append(button)
+          }
+        }
+
+        next.onclick = turn
+        turn()
+      }
+
+      start().catch(() => {
+        byId('prompt').textContent =
+          'Couldn’t load the questions. Open this example from the local server in PLAYBACK.md.'
+      })
+    </script>
+  </body>
+</html>

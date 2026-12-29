@@ -27,6 +27,18 @@ func folding() -> bool:
 	return state.has("fold")
 
 
+# Use the child's current strip. Never announce the next answer during a count.
+func fold_cue(event: String) -> String:
+	var f: Dictionary = state.fold
+	if event == "click" and not note.is_empty():
+		return "fold-retry"
+	if f.shown:
+		if f.chain == ["4/8", "2/4", "1/2"]:
+			return "fold-half"
+		return "fold-split" if f.by == 1 else "fold-join"
+	return "fold-all" if f.ask_all else "fold-filled"
+
+
 func start_fold(n: int, d: int, subject: String, back: String, tint := GOLD) -> void:
 	state.fold = {
 		"n": n, "d": d, "subject": subject, "back": back, "tint": tint,

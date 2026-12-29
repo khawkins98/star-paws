@@ -17,7 +17,7 @@ const LINES := [
 	"Metal paws and pointy ears. It’s Bit! Quick, Captain, help me put the surprise on air!",
 	"Every crew you helped wants to thank you, Bit. Captain Lucian, the fireworks are all yours!",
 ]
-const CUES := [51, 52, 53, 54, 0, 55, 56]
+const CUES := [51, 52, 53, 54, "radio-intro", 55, 56]
 const HEADLINES := [
 	"Who’s it for?",
 	"A bell under the sea",
@@ -863,6 +863,28 @@ const FESTIVAL := [
 
 const BANK := [DOCKS, REEF, RIVER, CAVES, PIER, FESTIVAL]
 
+# Both transmissions for a job teach the same move. The festival revisits
+# earlier repairs, so choose by job rather than assuming one per channel.
+const START := ["radio-first", "radio-first-help", "radio-first-example"]
+const ENDING := ["radio-last", "radio-last-help", "radio-last-example"]
+const DROP := ["radio-tool", "radio-tool-help", "radio-drop"]
+const DOUBLE := ["radio-tool", "radio-tool-help", "radio-double"]
+const LETTER := ["radio-tool", "radio-tool-help", "radio-letter"]
+const SOUND := ["radio-sound", "homophones-help", "homophones-example"]
+const COPY := ["radio-copy", "radio-copy-help", "radio-copy-example"]
+const MESSAGE := ["message-ask", "message-help", "message-example"]
+const LESSONS := [
+	[START, START, START, START, START, START],
+	[ENDING, ENDING, ENDING, ENDING, ENDING, ENDING],
+	[DROP, DROP, DOUBLE, DOUBLE, LETTER, LETTER],
+	[SOUND, SOUND, SOUND, SOUND, SOUND, SOUND],
+	[COPY, COPY, COPY, COPY, COPY, COPY],
+	[
+		START, DROP, ["command-ask", "command-help", "command-example"],
+		MESSAGE, SOUND, MESSAGE
+	],
+]
+
 
 static func job(index: int, run: int) -> Dictionary:
 	var channel := floori(index / float(PER_CHANNEL))
@@ -890,6 +912,7 @@ static func job(index: int, run: int) -> Dictionary:
 		"clue": row[6],
 		"result": row[7],
 		"stem": stem,
+		"lesson": LESSONS[channel][index % PER_CHANNEL],
 	}
 
 

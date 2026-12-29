@@ -4,6 +4,7 @@ extends Control
 signal changed(data: Dictionary)
 signal sound(key: String)
 signal speech(cue: int)
+signal narrated(key: String)
 signal reward(amount: int)
 signal back
 
@@ -331,7 +332,18 @@ func _header() -> void:
 func _side() -> void:
 	var panel := UI.panel(instruments, Rect2(1142, 121, 431, 637), NIGHT, ACCENTS[game.topic], 32, 4)
 	var over := "FREE BUILD" if game.level == Tickets.TOY else "TICKET  %d  /  24" % (game.level + 1)
-	UI.label(panel, Rect2(21, 24, 389, 34), over, 25, ACCENTS[game.topic], UI.BOLD)
+	if can_hear and game.level != Tickets.TOY:
+		UI.label(panel, Rect2(13, 19, 192, 34), over, 25, ACCENTS[game.topic], UI.BOLD)
+		var lesson := _lesson()
+		if not game.complete():
+			narrated.emit(lesson)
+		# Keep sample coordinates and distances separate from the live route.
+		UI.button(
+			panel, Rect2(214, 11, 198, 51), "Example" if lesson != "rail-start" else "Tip",
+			_example, "Volume2", "blue", 24
+		)
+	else:
+		UI.label(panel, Rect2(21, 24, 389, 34), over, 25, ACCENTS[game.topic], UI.BOLD)
 	UI.label(panel, Rect2(17, 63, 397, 55), game.row[0], 43, Color.WHITE, UI.TITLE)
 	task = UI.label(
 		panel,
@@ -352,6 +364,19 @@ func _side() -> void:
 	hint = UI.button(panel, Rect2(30, 533, 371, 72), "Show me", _help, "Lightbulb", "blue", 32)
 	coach = UI.button(panel, Rect2(30, 533, 371, 72), "Add piece", _assist, "WandSparkles", "mint", 32)
 	roll = UI.button(panel, Rect2(30, 533, 371, 72), "Roll back", _assist, "RotateCcw", "mint", 32)
+
+
+func _lesson() -> String:
+	if game.mode == Tickets.TURNS:
+		return "rail-turn"
+	if game.mode == Tickets.SCALE:
+		return "rail-length"
+	return "rail-start" if game.topic == 0 else "rail-grid"
+
+
+func _example() -> void:
+	narrated.emit(_lesson() + "-help")
+	UI.focus(chart)
 
 
 func _lower() -> void:
@@ -513,6 +538,7 @@ func _reset() -> void:
 func _ride(beside: bool) -> void:
 	if track.riding or game.path.size() < 2:
 		return
+	speech.emit(0)
 	chart.stop_drag()
 	instruments.hide()
 	riding.show()

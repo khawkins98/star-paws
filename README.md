@@ -10,16 +10,16 @@ A comet sneezes and scatters three baby stars. Lucian can build the rescue ship,
 | --- | --- |
 | Windows x64 | Copy [StarPaws.exe](releases/windows/StarPaws.exe) into a Windows folder and open it. This is a self-contained, unsigned local build. |
 | Linux x64 | Run [StarPaws.x86_64](releases/linux/StarPaws.x86_64) from the desktop or a terminal. |
-| Desktop browser | Open the [local WebGL 2 preview](http://127.0.0.1:5189/index.html). To restart it after the server stops, use `npm run game:preview` in this directory. The web build needs a local web server. |
+| Desktop browser | Open the [local WebGL 2 preview](http://127.0.0.1:5189/index.html). To restart it after the server stops, use `npm run game:preview` in this directory. Allow time for the first load. The web build includes the offline voices and is about 299 MB uncompressed. |
 | Godot editor | Import [godot/project.godot](godot/project.godot) in Godot 4.8 and press F5. |
 
-The [gameplay preview](releases/Star-Paws-Preview.mp4) shows the voices, flying, two practice activities and a little performance. Local exports and the video live outside Git. A new clone includes the source and assets. See [running and exporting](#running-and-exporting).
+The [gameplay preview](releases/Star-Paws-Preview.mp4) shows the voices, flying, two practice activities and a little performance. The [narration preview](releases/Narration.mp4) follows a spelling puzzle and a fraction model with the recorded voices. Local exports and the videos live outside Git. A new clone includes the source and assets. See [running and exporting](#running-and-exporting).
 
 ### A good first visit
 
-For the newest learning activities, go to **Quick play → Build with Pip**. Try **Sound-alikes** and press **Spell** beside each word. After matching the meaning and the letters, use **Write both** for a fresh sentence. **Simplify fractions** starts with eighths. The [short demonstration](releases/Visual-Learning.mp4) shows both activities. The [teaching guide](docs/visual-learning.md) includes screenshots, examples to try, research links and limits of the simulated playtests.
+Go to **Quick play → Build with Pip → Sound-alikes**. Choose **Sound it out** to hear how the sounds join. Press **Spell** by each picture to compare the letter names. Match the meaning, build the word and listen to the finished sentence. Try **Write both** for a fresh sentence. **Simplify fractions** starts with eighths. The [short demonstration](releases/Visual-Learning.mp4) shows both activities. The [teaching guide](docs/visual-learning.md) includes screenshots, examples to try, research links and limits of the simulated playtests.
 
-To pick a challenge, use **Quick play → Choose a skill**, select a topic and cycle the purple **Level** button. **Start**, **Practise** and **Stretch** are suggestions within that topic. The same filter is available in **Grown-ups → Skills and answers**. Use the [portable question bank](question-bank/README.md) to change the groupings or use the questions in another game.
+To pick a challenge, use **Quick play → Choose a skill**, select a topic and cycle the purple **Level** button. **Start**, **Practise** and **Stretch** are suggestions within that topic. The same filter is available in **Grown-ups → Skills and answers**. Use the [portable question bank](question-bank/README.md) to change the groupings or use the questions in another game. The ZIP includes a [working browser example](question-bank/PLAYBACK.md) for a spelling turn with offline speech.
 
 1. **More games → Make a play → Crumb** takes Lucian straight to a biscuit with a mind of its own. Let him audition both words with **Try**. Choose an ending, draw a trick, then show someone the result. **New ending** keeps the first two lines. **My plays** remembers up to eight scripts per puppet and a different trick for each.
 2. **Build ship** makes his own craft flyable. **Pip’s locker** adds outfits, hats and a [badge he can draw himself](docs/screens/game/crew.jpg). He can save three badges.
@@ -64,7 +64,9 @@ Each episode visits three locations. Each location has three trips of three stat
 | Choose or go back | Select a button | Arrows and Enter, Escape to go back | D-pad and A, B to go back |
 | Pause | Pause icon | Escape | Start |
 
-**Settings** includes route help, less motion and separate controls for music, voices and effects. **Take me to the station** in the pause menu lets Lucian get straight to a job. **Guide me** is available on foot. The game uses [six pieces of original music](docs/music.md) and [251 recorded cues](docs/voice.md). Scenes including the Moon Market story, movement tips and Mallow’s letters have written dialogue. Most questions are written. **Read to me** uses an installed English device voice for the question and instruction on supported native systems.
+**Settings** includes route help, less motion and separate controls for music, voices and effects. **Take me to the station** in the pause menu lets Lucian get straight to a job. **Guide me** is available on foot. The game uses [six pieces of original music](docs/music.md) and [recorded narration](docs/voice.md).
+
+With **Crew voices** on, select **Read to me** to hear the full question. Press the same button to stop. Listening leaves independent credit intact. To hear each question as it opens, turn on **Settings → Automatic reading**. This option is off by default. The three timed counting tutorials keep their own narration.
 
 ## For a grown-up
 
@@ -100,7 +102,7 @@ npm run game:preview
 
 Pass a target such as `npm run game:export -- windows` to build one version. For a shorter test, try `npm run game:check -- mail plays voices family finder`. The checks use a temporary profile. The [Godot design brief](docs/godot-brief.md), [play sessions](docs/godot-journeys.md), [teaching notes](docs/voyage-guide.md), [art ledger](src/data/artScenes.ts) and [licence notices](godot/assets/THIRD_PARTY_NOTICES.txt) are included. Development used [EL4CTEO’s Godot skills](https://github.com/EL4CTEO/godot-skills/tree/94f4bc909ae102d491c8e20521fccd480fdff365) for Godot-specific guidance and engine checks. Playing the game requires no agent tools.
 
-The [release checks](docs/release-checks.md) cover the exported game, save data, gameplay checks and the limits of the tests. See [the Godot skills assessment](docs/skills-review.md) for the tooling choices, evidence and remaining gaps. Running `npm run game:data` also builds `releases/questions/bank.json` with its [usage guide](question-bank/README.md) and JavaScript helpers.
+See [maintaining Star Paws](docs/maintenance.md) to change a lesson, [updating recordings](game-tools/narration/README.md) to refresh a reading, and [the portable bank](question-bank/README.md) to build another game. With Python 3.9 or newer available as `python3`, `npm run bank:pack` builds [the question and audio ZIP](releases/Star-Paws-Questions.zip). The [release checks](docs/release-checks.md) and [Godot skills assessment](docs/skills-review.md) record the limits of testing.
 
 ## Original portable browser edition
 

@@ -13,11 +13,12 @@ const Lights := preload("res://puzzles/pip/lights.gd")
 const Spelling := preload("res://puzzles/pip/spelling.gd")
 const Ordering := preload("res://puzzles/pip/ordering.gd")
 const Sets := preload("res://puzzles/pip/sets.gd")
+const Stock := preload("res://puzzles/pip/stock.gd")
 const MODELS := [
 	ReadClock,
 	Lights,
 	preload("res://puzzles/pip/paths.gd"),
-	preload("res://puzzles/pip/stock.gd"),
+	Stock,
 	preload("res://puzzles/pip/journey.gd"),
 	preload("res://puzzles/pip/change.gd"),
 	preload("res://puzzles/pip/gap.gd"),
@@ -33,7 +34,8 @@ var prompt: Label
 var ask: Label
 var question_text := ""
 var question_task := ""
-var reader_available := false
+var replay_available := false
+var narrate: Callable
 
 
 # Each supported station is one authored template. Read its quantities directly
@@ -46,6 +48,8 @@ static func match_card(card: int, text: String) -> GDScript:
 
 
 static func for_station(card: int, question: Dictionary) -> GDScript:
+	if question.get("fraction", {}).has("collectionSize") and card in Sets.SHARE_NAMES:
+		return Sets
 	if card in Spelling.CARDS:
 		return Spelling
 	if card in Ordering.CARDS and question.get("order"):
@@ -66,6 +70,8 @@ static func build(model: GDScript, card: int, question: Dictionary, order: Array
 		facts = [int(question.visual.hour), int(question.visual.minute)]
 	elif model == Lights:
 		facts = [int(question.visual.total), int(question.visual.lit)]
+	elif question.get("fraction", {}).has("collectionSize"):
+		facts = [int(question.fraction.collectionSize), int(question.fraction.total)]
 	else:
 		for m in _digits.search_all(question.text):
 			facts.append(int(m.get_string()))
@@ -81,9 +87,9 @@ func setup(model: GDScript, card: int, question: Dictionary, order: Array[int] =
 	var panel := UI.panel(self, Rect2(48, 37, 1504, 810), Color("0a1c50fc"), Color("82cfef"), 40, 4)
 	UI.art(panel, Rect2(15, -12, 144, 144), "support")
 	UI.label(panel, Rect2(162, 16, 271, 88), "Try with Pip", 43, UI.MINT, UI.TITLE)
-	UI.label(panel, Rect2(440, 16, 596, 88), model.HEADING, 44, Color.WHITE, UI.TITLE)
+	UI.label(panel, Rect2(440, 16, 465, 88), model.HEADING, 44, Color.WHITE, UI.TITLE)
 	listen = UI.button(
-		panel, Rect2(1056, 24, 73, 72), "", read_requested.emit, "Volume2", "dark", 35, "Read to me"
+		panel, Rect2(920, 24, 209, 72), "Listen again", read_requested.emit, "AudioLines", "dark", 25
 	)
 	listen.hide()
 	close = UI.button(panel, Rect2(1152, 24, 317, 72), "Back to puzzle", back.emit, "ArrowLeft", "gold", 32)
@@ -111,6 +117,14 @@ func enter() -> void:
 	else:
 		board.focus_first()
 	UI.arrive(self, 0, 10)
+	_say_step()
+
+
+func _say_step() -> void:
+	if not is_visible_in_tree() or close.get_focus_mode_with_override() == FOCUS_NONE:
+		return
+	if board is Stock and narrate.is_valid():
+		narrate.call(board.step_recording())
 
 
 func set_exit(caption: String) -> void:
@@ -125,13 +139,13 @@ func _refresh_prompt() -> void:
 		if board.writing():
 			prompt.text = "A message arrives from the boat. Two words sound the same."
 			ask.text = "Which spelling goes in each space?"
-		elif board.review and board.complete():
-			prompt.text = question_text.replace("___", board.answer)
+		elif board.complete():
+			prompt.text = board.message.replace("___", board.answer)
 			ask.text = "Read the message aloud. Which part helped you?"
 		else:
 			prompt.text = question_text
 			ask.text = question_task
-		listen.visible = reader_available and not board.writing() and not board.review
+		listen.visible = replay_available and not board.writing()
 	# Save the brightest next action for when there is a model to take back.
 	var ready_to_leave: bool = board.complete() and not (board is Lights and board.folding())
 	var ink := Color(UI.SWATCH["gold"][3]) if ready_to_leave else Color.WHITE
@@ -142,6 +156,11 @@ func _refresh_prompt() -> void:
 
 func _feedback(kind: String) -> void:
 	sound.emit(kind)
+	# first is determined by the new layout, after the move has committed.
+	if board is Stock:
+		_say_step.call_deferred()
+	if board is Lights and board.folding() and narrate.is_valid():
+		narrate.call(board.fold_cue(kind))
 	_refresh_prompt()
 	# After a completed build or an hour jump, the previous action may no
 	# longer be useful. Keep the route out of the model clear on a D-pad.

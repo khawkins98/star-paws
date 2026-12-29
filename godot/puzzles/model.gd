@@ -16,7 +16,7 @@ var mode := ""
 var each := 1
 var count := 0
 var lit := 0
-var fraction_job := 0
+var fraction_job := ""
 var amount := 0
 var counter_colour := Color("58deff")
 const SUN := preload("res://assets/icons/Sun.svg")
@@ -49,9 +49,9 @@ static func first_hint(q: Dictionary) -> String:
 
 
 func show_model(spec: Dictionary, card := -1, text := "") -> void:
-	fraction_job = card
-	if card in [42, 43, 94, 159]:
-		amount = RegEx.create_from_string("[0-9]+").search(text).get_string().to_int()
+	fraction_job = spec.get("task", "")
+	if fraction_job == "share":
+		amount = int(spec.collectionSize)
 		if card in [94, 159]:
 			counter_colour = preload("res://puzzles/pip/sets.gd").counter_for(text)
 	kind = spec.kind
@@ -114,6 +114,10 @@ func set_level(n: int) -> void:
 
 func _process(delta: float) -> void:
 	if demo < 0 or finished:
+		return
+	# Live puzzles keep processing while the world is paused. Freeze the
+	# count and its placement sounds under a worked example or menu.
+	if not is_visible_in_tree() or controls[0].get_focus_mode_with_override() == FOCUS_NONE:
 		return
 	demo -= delta
 	if demo <= 0:
@@ -233,9 +237,9 @@ func _fraction() -> void:
 	var label := "Count the lit parts"
 	if amount:
 		label = ("One half" if count == 2 else "One quarter") + " of " + str(amount)
-	elif fraction_job == 95:
+	elif fraction_job == "make-half":
 		label = "Now" if not finished else "Half lit"
-	elif fraction_job == 141:
+	elif fraction_job == "count-dark":
 		label = "Count the dark panels"
 	_type(Vector2(size.x * .5, 28), label, 33, ICE)
 	if amount and not help and not finished:
@@ -263,10 +267,10 @@ func _fraction() -> void:
 	var detail := "%d equal parts" % count
 	if amount:
 		detail = "%d equal shares" % count if not finished else "%d in each share" % (amount / count)
-	elif fraction_job == 95 and not finished:
+	elif fraction_job == "make-half" and not finished:
 		detail = "Goal   •   as many suns as moons"
 	elif finished:
-		var top := count - lit if fraction_job == 141 else lit
+		var top := count - lit if fraction_job == "count-dark" else lit
 		detail = "%d out of %d" % [top, count]
 		if 2 * top == count:
 			detail += "   =   one half"

@@ -17,11 +17,6 @@ boot_splash/stretch_mode=0
 boot_splash/bg_color=Color(0.018, 0.045, 0.16, 1)
 run/max_fps=90
 
-[audio]
-
-general/text_to_speech.windows=true
-general/text_to_speech.macos=true
-
 [display]
 
 window/size/viewport_width=1600

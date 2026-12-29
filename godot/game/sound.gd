@@ -25,6 +25,7 @@ const SOUNDS := {
 	"ready": [.2, 470, 650, .05, .135]
 }
 var streams: Dictionary = {}
+var recordings := preload("res://game/recordings.gd").new()
 var players: Array[AudioStreamPlayer] = []
 var channel := 0
 var voice: AudioStreamPlayer
@@ -34,7 +35,6 @@ var opts: Dictionary
 var duck := 0.0
 var effects_bus := -1
 var last_spark := 0
-var reader := preload("res://game/reader.gd").new()
 
 
 func _ready() -> void:
@@ -83,8 +83,6 @@ func apply(options: Dictionary) -> void:
 		AudioServer.set_bus_mute(AudioServer.get_bus_index(key), options.mute or not options[type])
 	if not opts.voice or opts.mute:
 		voice.stop()
-	if not opts.read_aloud or opts.mute:
-		reader.stop()
 
 
 func _process(delta: float) -> void:
@@ -110,7 +108,6 @@ func score(next: int) -> void:
 
 
 func speak(cue: int) -> void:
-	reader.stop()
 	voice.stop()
 	voice.stream_paused = false
 	if cue <= 0 or opts.mute or not opts.voice:
@@ -121,11 +118,31 @@ func speak(cue: int) -> void:
 		voice.play()
 
 
+func narrate(key: String) -> AudioStreamPlayer:
+	if key.begins_with("read-"):
+		speak(0)
+		if opts.mute or not opts.voice:
+			return null
+		var line := recordings.reading(key)
+		if not line:
+			return null
+		voice.stream = line
+		voice.play()
+		return voice
+	return _recording("lessons", key)
+
+
 func spell(word: String) -> AudioStreamPlayer:
+	return _recording("words", word.replace("’", ""))
+
+
+# Use one interruptible Crew player for all recorded speech. A quick replay,
+# a different clue or a scene change must cancel the previous line immediately.
+func _recording(folder: String, key: String) -> AudioStreamPlayer:
 	speak(0)
-	if opts.mute or not opts.voice:
+	if opts.mute or not opts.voice or key.is_empty():
 		return null
-	var path := "res://assets/audio/words/%s.mp3" % word.replace("’", "")
+	var path := "res://assets/audio/%s/%s.mp3" % [folder, key]
 	if not ResourceLoader.exists(path):
 		return null
 	voice.stream = load(path)
@@ -145,16 +162,6 @@ func stage_line(id: int, line: int) -> void:
 
 func hold_line(paused: bool) -> void:
 	voice.stream_paused = paused
-
-
-func reader_ready() -> bool:
-	return opts.read_aloud and not opts.mute and not reader.english_voice().is_empty()
-
-
-func read_card(card: Dictionary) -> void:
-	if reader_ready():
-		voice.stop()
-		reader.read(card)
 
 
 func fx(key: String) -> void:
@@ -194,7 +201,6 @@ static func _make(values: Array) -> AudioStreamWAV:
 
 
 func quiet() -> void:
-	reader.stop()
 	for child in get_children():
 		if child is AudioStreamPlayer:
 			child.stop()

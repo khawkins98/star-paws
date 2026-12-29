@@ -1,0 +1,248 @@
+// The first line can play before a choice. Model the strategy on a fresh
+// scene so the player still gets to solve the question on the screen.
+export const english = [
+  {
+    ids: [54, 72, 108, 116, 153, 157],
+    key: 'detail',
+    ask: 'Which detail in the story answers our question?',
+    help: 'Find the thing we’re asking about. Read the words around it.',
+    example: 'Red boots, green gloves. I need the glove colour. Green goes with gloves!',
+  },
+  {
+    ids: [55, 64, 109, 129],
+    key: 'meaning',
+    ask: 'What does the word mean in this story?',
+    help: 'Picture the scene. Try each meaning. Which one fits?',
+    example: 'Bit dashed to the ship. He got there in seconds, so dashed means ran fast.',
+  },
+  {
+    ids: [56, 122],
+    key: 'report',
+    ask: 'Put the pieces together to tell us what happened.',
+    help: 'Name who or what did something. Then add the action.',
+    example: 'A squirrel stole my sandwich! I start with the squirrel, then say what it did.',
+  },
+  {
+    ids: [57],
+    key: 'questionmark',
+    ask: 'Which line ends the way a question should?',
+    help: 'Look at the very last mark. Find a curve above a dot.',
+    example: '“Is that my sandwich?” I’m asking something, so I finish with a question mark.',
+  },
+  {
+    ids: [58, 78, 111, 148],
+    key: 'homophones',
+    ask: 'Which spelling fits the meaning of this message?',
+    help: 'Two words can sound alike. Picture what the speaker means.',
+    example: 'A buzzing bee is B, E, E. In “be brave”, be is B, E.',
+  },
+  {
+    ids: [59, 71, 74, 125, 128],
+    key: 'question',
+    ask: 'Put the words in order to ask the question.',
+    help: 'Save the piece with the question mark for the end.',
+    example: 'I need a place, so I start with “where”. Where is my ship?',
+  },
+  {
+    ids: [60, 114],
+    key: 'agreement',
+    ask: 'Which verb fits the sentence about what’s happening now?',
+    help: 'Who or what is the sentence about? One or more than one?',
+    example: 'One rocket zooms. Two rockets zoom. With three rockets, I’d still say zoom.',
+  },
+  {
+    ids: [61, 63, 79, 117, 126, 135, 160],
+    key: 'both',
+    ask: 'Which choice matches every part of the clue?',
+    help: 'Let’s check one part at a time. Does anything clash?',
+    example: 'I need something round and red. A red ball fits. A red box misses the shape.',
+  },
+  {
+    ids: [62, 80, 134, 155],
+    key: 'message',
+    ask: 'Put the pieces together to send a clear message.',
+    help: 'Say the message aloud. Which words belong together around the action?',
+    example: 'I need a hand. “Please carry my bag.” I keep “my bag” together after “carry”.',
+  },
+  {
+    ids: [65, 110, 113, 137, 161],
+    key: 'command',
+    ask: 'Build a clear command from the pieces.',
+    help: 'Start with the action word. Then add the details.',
+    example: '“Park the rocket outside.” I give the action first, then say what and where.',
+  },
+  {
+    ids: [66],
+    key: 'contraction',
+    ask: 'Which short form means the same as both words?',
+    help: 'Join the words. An apostrophe marks where letters went missing.',
+    example: '“We are” becomes “we’re”. The letter A drops out. An apostrophe takes its place.',
+  },
+  {
+    ids: [67, 121],
+    key: 'past',
+    ask: 'Which verb tells us it already happened?',
+    help: 'Try starting with yesterday. Some verbs change the whole word.',
+    example: 'Today I swim. Yesterday I swam. I change the middle sound to show the past.',
+  },
+  {
+    ids: [68, 76, 131],
+    key: 'behaviour',
+    ask: 'What can we tell from the way they act?',
+    help: 'Look closely at what they do. Can you act it out?',
+    transfer: 'I’m shivering. My teeth are chattering. Those clues suggest I might be cold.',
+    shared: {
+      example: 'meaning-example',
+    },
+  },
+  {
+    ids: [69, 132],
+    key: 'testidea',
+    transfer: 'Bit thinks the box is empty. A sneeze from inside would change his mind!',
+    shared: {
+      ask: 'detail-ask',
+      help: 'both-help',
+      example: 'both-example',
+    },
+  },
+  {
+    ids: [70],
+    key: 'label',
+    transfer: 'I hear two beats in “sunset”. Sun, set. I check each little word in turn.',
+    shared: {
+      ask: 'homophones-ask',
+      help: 'radio-tool-help',
+      example: 'blend-quiet',
+    },
+  },
+  {
+    ids: [73, 112],
+    key: 'prefix',
+    transfer: 'An unhappy fox feels sad. To unzip a coat, I undo the zip.',
+    shared: {
+      ask: 'meaning-ask',
+      help: 'meaning-help',
+      example: 'radio-first-example',
+    },
+  },
+  {
+    ids: [75],
+    key: 'plural',
+    transfer: 'One pony, two ponies. After the N, I swap Y for I, E, S.',
+    shared: {
+      ask: 'radio-last',
+      help: 'radio-last-help',
+      example: 'blend-babies',
+    },
+  },
+  {
+    ids: [77],
+    key: 'calling',
+    transfer: '“Wick, wake up!” Wick is the name I’m calling, so the comma goes after it.',
+    shared: {
+      ask: 'both-ask',
+      help: 'both-help',
+      example: 'radio-copy-example',
+    },
+  },
+  {
+    ids: [115],
+    key: 'pronoun',
+    transfer: 'Bit picked a plum. He ate it. He ate the plum, so “it” means the plum.',
+    shared: {
+      ask: 'meaning-ask',
+      help: 'detail-help',
+      example: 'detail-example',
+    },
+  },
+  {
+    ids: [118],
+    key: 'cause',
+    transfer: 'I slipped because the deck was icy. The deck was icy, so I slipped.',
+    shared: {
+      ask: 'both-ask',
+      help: 'both-help',
+      example: 'both-example',
+    },
+  },
+  {
+    ids: [119, 142],
+    key: 'jobs',
+    transfer: 'I need a cup before I can pour. Grab a cup, pour, then drink.',
+    shared: {
+      ask: 'report-ask',
+      help: 'both-help',
+      example: 'command-example',
+    },
+  },
+  {
+    ids: [120],
+    key: 'owner',
+    transfer: 'One cat owns the bell. For “the cat’s bell”, write cat, apostrophe, S.',
+    shared: {
+      ask: 'homophones-ask',
+      help: 'both-help',
+      example: 'both-example',
+    },
+  },
+  {
+    ids: [123],
+    key: 'witnesses',
+    transfer: 'I saw a dozen eggs. Bit saw twelve eggs. We agree on the number!',
+    shared: {
+      ask: 'detail-ask',
+      help: 'both-help',
+      example: 'detail-example',
+    },
+  },
+  {
+    ids: [124],
+    key: 'guess',
+    transfer: 'I see paw prints. Could be a cat. Until I know more, that’s a guess.',
+    shared: {
+      ask: 'detail-help',
+      help: 'both-help',
+      example: 'both-example',
+    },
+  },
+  {
+    ids: [127],
+    key: 'speech',
+    transfer: 'Bit shouts, “Duck!” The exclamation mark goes inside the speech marks with the word.',
+    shared: {
+      ask: 'both-ask',
+      help: 'both-help',
+      example: 'radio-copy-example',
+    },
+  },
+  {
+    ids: [130, 133],
+    key: 'moths',
+    transfer: 'A bright flash makes me shut my eyes. A softer light might help me see.',
+    shared: {
+      ask: 'detail-ask',
+      help: 'detail-help',
+      example: 'meaning-example',
+    },
+  },
+  {
+    ids: [138],
+    key: 'action',
+    transfer: 'I need tiny bits of carrot. “Chop” tells the machine to cut it into pieces.',
+    shared: {
+      ask: 'both-ask',
+      help: 'meaning-help',
+      example: 'command-example',
+    },
+  },
+  {
+    ids: [144, 150],
+    key: 'events',
+    transfer: 'I waved after Bit smiled. I mentioned the wave first, but the smile came first.',
+    shared: {
+      ask: 'detail-ask',
+      help: 'both-help',
+      example: 'detail-example',
+    },
+  },
+]

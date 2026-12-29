@@ -19,7 +19,10 @@ export function draw(
   if (!Number.isSafeInteger(count) || count < 0) throw new RangeError('Invalid count')
   const seen = new Set(exclude)
   const used = new Set()
-  const key = (q) => JSON.stringify(q.prompt)
+  // The movable tiles form part of the task. Two trains may have the same
+  // instruction but entirely different departure times to compare.
+  const key = ({ prompt, response }) =>
+    JSON.stringify([prompt, Array.isArray(response.answer) ? [...response.answer].sort() : null])
   const queues = []
   for (const station of bank.stations) {
     if (
@@ -68,4 +71,16 @@ export function accepts({ response: { kind, answer } }, value) {
     return Array.isArray(value) && value.length === answer.length && answer.every((s, i) => s === value[i])
   }
   return value === answer
+}
+
+// Keep support outside present(). Ask for a role only when the child requests
+// it. Readings are complete sentences in playback order, never answer options.
+export function recordings(bank, question, role = 'read') {
+  const keys = question.audio?.[role]
+  if (!Array.isArray(keys) || !bank.narration) return []
+  return keys.map((id) => {
+    const clip = bank.narration.clips[id]
+    if (!clip?.file) throw new RangeError('Missing audio ' + id)
+    return { ...clip }
+  })
 }

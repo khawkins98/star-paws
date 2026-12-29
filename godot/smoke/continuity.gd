@@ -77,12 +77,21 @@ func exercise() -> void:
 	)
 	board.roster[0].pressed.emit()
 	_check(game.pilot.sparks == 68 and _profile().run.at == 1, "success saved before next")
+	var solved: Dictionary = game.pilot.logbook[0].duplicate()
+	for action: String in ["draw", "tools"]:
+		game._assist(action)
+		_check(game.overlay != "", "post-solve tools remain available")
+		game._dismiss()
+	var saved := _profile()
+	_check(saved.logbook[0] == solved and solved.support == Pilot.RETRY, "preserve assisted result")
+	_check(saved.run.support == 0 and not saved.run.help, "no support leaked into next bookmark")
 	game._go("home")
 	await _new()
 	game._go("play")
 	_check(game.world.stage == 1 and not paused, "mid-animation exit keeps unlock")
 	game.world.open()
 	board = game.station
+	_check(game.support == 0 and not board.helped, "fresh attempt after using tools in a review")
 	board._support(board.q.hint, true)
 	game._assist("tools")
 	var mat: Control = game.tool_view.current

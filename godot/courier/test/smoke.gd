@@ -10,6 +10,7 @@ var failures := 0
 var sparks := 0
 var exits := 0
 var cues: Array[int] = []
+var lessons: Array[String] = []
 var saved: Dictionary = {}
 var prefix := ""
 
@@ -28,6 +29,7 @@ func _new(config: Dictionary) -> void:
 	game.reward.connect(func(amount: int) -> void: sparks += amount)
 	game.changed.connect(func(data: Dictionary) -> void: saved = data)
 	game.speech.connect(func(cue: int) -> void: cues.append(cue))
+	game.narrated.connect(func(key: String) -> void: lessons.append(key))
 	game.back.connect(func() -> void: exits += 1)
 	root.add_child(game)
 
@@ -54,11 +56,13 @@ func _start() -> void:
 	await _capture("Intro")
 	game._intro_done()
 	_check(cues == [63, 0], "opening stops")
+	_check(lessons == ["cargo-ask"], "the first order speaks after the opening")
 	await _capture("Lift")
 	_check(game.stage.angle > 0 and game.stage.pan(1).y > game.stage.pan(2).y, "heavy pan drops")
 	game._jobs()
 	for chapter in 4:
 		game._review(chapter)
+		_check(lessons.back() == Courier.EXAMPLES[chapter], "worked example %d" % chapter)
 		_check(game.menu.visible and game.book.opened == [0], "examples preserve course progress")
 	game._return()
 	var original := game.loadout
@@ -93,6 +97,7 @@ func _start() -> void:
 	_check(game.loadout == "LR.." and game.stage.totals.y == 1, "drop on right")
 	game._hint.press()
 	_check(game.stage.help.x >= 0 and "1 kg" in game._line.text, "hint explains the new board")
+	_check(lessons.back() == "cargo-help", "spoken balance hint")
 	_check(saved.assisted == [0] and saved.hints.is_empty(), "pending hint")
 	game._send_load()
 	_check(sparks == 0 and not game.book.receipt, "unbalanced load never dispatches")
@@ -225,7 +230,10 @@ func _start() -> void:
 	_souvenirs(0)
 	game._leave()
 	_check(exits == 1, "back")
+	for key in lessons:
+		_check(ResourceLoader.exists("res://assets/audio/lessons/%s.mp3" % key), "recording for " + key)
 	cues.clear()
+	lessons.clear()
 	_new({"can_hear": false, "data": {"active": 20.0, "opened": []}})
 	_check(cues.is_empty(), "muted opening")
 	await _capture("QuietIntro")
@@ -233,7 +241,10 @@ func _start() -> void:
 	_check(game.menu.visible and not game._hud.visible, "unit lesson survives a missing bookmark")
 	game._taught(3)
 	_check(game._hud.visible and game.order.mixed, "continue after unit lesson")
+	_check(lessons.is_empty(), "muted lessons stay silent")
 	await _mysteries()
+	for key in lessons:
+		_check(ResourceLoader.exists("res://assets/audio/lessons/%s.mp3" % key), "recording for " + key)
 	print(
 		"Star Freight • 24 jobs • 3 free sets • 36 weighings • ", sparks, " sparks • ", failures, " failures"
 	)
@@ -278,9 +289,11 @@ func _mysteries() -> void:
 	_new({"data": {"opened": [0], "active": 0}})
 	game._mystery.press()
 	_check(game.menu.visible and not game._hud.visible, "mystery lesson")
+	_check(lessons.back() == "cargo-box-example", "worked mystery")
 	await _capture("MysteryLesson")
 	_focused_button()
 	_check(game.order.toy == 0 and game.order.label(0) == "?" and game._hint.visible, "unknown mass")
+	_check(lessons.back() == "cargo-box", "mystery task")
 	await _capture("Mystery")
 	game._press(game.stage.centres[0])
 	game._release(game.stage.centres[0])
@@ -298,6 +311,7 @@ func _mysteries() -> void:
 		"left pan is lower" in game._info.text and "heavier than 1 kg" in game._line.text,
 		"revision after prediction"
 	)
+	_check(lessons.back() == "cargo-box-help", "spoken support after an unexpected result")
 	await _capture("Evidence")
 	game._lift(2)
 	game._forecast.buttons[2].press()

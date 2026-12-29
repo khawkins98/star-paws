@@ -1,0 +1,272 @@
+[
+  {
+    "island": "Skygrove",
+    "title": "My first delivery",
+    "text": "My first parcel is for a star called Dot. It’s a long way up. My fins have gone all wobbly.",
+    "replies": [
+      {
+        "choice": "Just swim to the first pine.",
+        "result": "I made it! From here the next tree looks quite close. I’ll try that one too."
+      },
+      {
+        "choice": "I’ll count you in. Three, two, one!",
+        "result": "Whoosh! I’m above the trees! I think I left my wobbles in a bush."
+      }
+    ]
+  },
+  {
+    "island": "Ember Canyon",
+    "title": "The goat test",
+    "text": "I hear a jingle in the canyon. Is it coming from my parcel? There’s a goat here wearing a bell.",
+    "replies": [
+      {
+        "choice": "Ask the goat to stand still.",
+        "result": "The goat stands like a statue. I wiggle. Jingle! It’s my parcel."
+      },
+      {
+        "choice": "You keep still. Let the goat play.",
+        "result": "I stop. The goat’s bell goes CLONK. I move. There’s the jingle. It’s my parcel!"
+      }
+    ]
+  },
+  {
+    "island": "Frostfall",
+    "title": "A missing letter",
+    "text": "Snow has covered part of the name on my parcel. I can see D_t. I remember it rhymes with ‘hot’.",
+    "replies": [
+      {
+        "choice": "Pop an ‘o’ in the gap.",
+        "result": "Dot! Hot, pot, dot. Now I’m making up rhymes with every flick of my tail."
+      },
+      {
+        "choice": "Give the label a little puff.",
+        "result": "I blew the snow off. There’s the ‘o’ in Dot! Now I’ve got snow up my nose."
+      }
+    ]
+  },
+  {
+    "island": "Cargo Docks",
+    "title": "Twelve stars, please",
+    "text": "My parcel needs 12 stars to get through the docks. I can use stamps with 3 stars or stamps with 4 stars.",
+    "replies": [
+      {
+        "choice": "Use three stamps with 4 stars each.",
+        "result": "Four, eight, twelve. Three big thumps and we’re through! I do love a good thump."
+      },
+      {
+        "choice": "Use four stamps with 3 stars each.",
+        "result": "Three, six, nine, twelve. Four neat stamps. The dock clerk stamps my fin for luck."
+      }
+    ]
+  },
+  {
+    "island": "Comet Café",
+    "title": "Is that spaghetti?",
+    "text": "I’ve spotted a curly red thread poking out of Dot’s parcel. It looks just like the chef’s spaghetti.",
+    "replies": [
+      {
+        "choice": "Ask the chef to take a look.",
+        "result": "The chef puts on her glasses. “Wool!” she says. “That would need a LOT of sauce.”"
+      },
+      {
+        "choice": "Feel it with the tip of your fin.",
+        "result": "It’s soft, fluffy wool. Phew. I’d hate to deliver cold spaghetti to a star."
+      }
+    ]
+  },
+  {
+    "island": "Festival Express",
+    "title": "One whale ticket",
+    "text": "My train ticket says ‘window seat’. When I sit down, my tail flaps in the driver’s face.",
+    "replies": [
+      {
+        "choice": "Ask if you can swim alongside.",
+        "result": "I swim level with the window. The driver and I have a whistle contest. It’s a draw!"
+      },
+      {
+        "choice": "Try sitting backwards.",
+        "result": "My nose fits by the window. My tail fans the passengers. One has ordered a deckchair."
+      }
+    ]
+  },
+  {
+    "island": "Forest Radio",
+    "title": "Is that you, Dot?",
+    "text": "A tiny voice on the radio asks, “Is somebody bringing my parcel?” I’m so shy I can only squeak.",
+    "replies": [
+      {
+        "choice": "Try two squeaks. I’ll listen.",
+        "result": "Two little squeaks come back! Dot and I have invented a language."
+      },
+      {
+        "choice": "I’ll tell her your name.",
+        "result": "“Dot, it’s Mallow!” you call. She whispers my name. I whisper hers."
+      }
+    ]
+  },
+  {
+    "island": "Echo Caves",
+    "title": "How many bells?",
+    "text": "I tilt my parcel. Ting! TING! TING! The cave echoes so much I can’t count the bells inside.",
+    "replies": [
+      {
+        "choice": "Listen outside the cave.",
+        "result": "I tip the box slowly. Five little bells, each a bit higher than the last."
+      },
+      {
+        "choice": "Listen with your cheek on the box.",
+        "result": "I can feel the bells knock against the lid. Five taps in a row. It tickles!"
+      }
+    ]
+  },
+  {
+    "island": "Frostfall Station",
+    "title": "A rhyme for the road",
+    "text": "I’m writing a poem for Dot while I wait at the station. “The bells in your parcel go ting in the snow…”",
+    "replies": [
+      {
+        "choice": "“I’ve come all this way to say hello!”",
+        "result": "I draw a waving fin beside ‘hello’. My first poem fits on the back of a ticket!"
+      },
+      {
+        "choice": "“I’ll follow the light of your glow.”",
+        "result": "I draw a tiny star by ‘glow’. Now the whole platform is chanting our rhyme."
+      }
+    ]
+  },
+  {
+    "island": "Tidepool Wharf",
+    "title": "High tide",
+    "text": "I’d love a splash in the rock pool. Where can I put my red post bag to keep Dot’s parcel dry?",
+    "replies": [
+      {
+        "choice": "Hang it on the big hook.",
+        "result": "I hang it high above the waves. A crab takes the chance to try on my bag. It’s a bit big."
+      },
+      {
+        "choice": "Wear it as a hat!",
+        "result": "I paddle with my nose in the air. The bag stays dry. I seem to be wearing a seagull too."
+      }
+    ]
+  },
+  {
+    "island": "Gear Reef",
+    "title": "Bubble power",
+    "text": "The reef gate opens after 8 turns of a wheel. Each bubble I blow spins the wheel twice. Ready?",
+    "replies": [
+      {
+        "choice": "Four bubbles, one at a time.",
+        "result": "Two, four, six, eight! The gate lifts. I sail through in a shower of foam."
+      },
+      {
+        "choice": "Blow two pairs of bubbles.",
+        "result": "Four turns for the first pair. Four more for the next pair. Up goes the gate in two big hops!"
+      }
+    ]
+  },
+  {
+    "island": "Storm Spire",
+    "title": "A bell in the fog",
+    "text": "I’m looking for the lighthouse in the fog. I hear a bell, but it might be the bells in my bag.",
+    "replies": [
+      {
+        "choice": "Hold your parcel still.",
+        "result": "I hug the box. The bell keeps ringing! I follow it to a warm window and a mug of cocoa."
+      },
+      {
+        "choice": "Ask the keeper to ring twice.",
+        "result": "Ding dong! There’s the keeper waving a sock at me. His flag’s in the wash."
+      }
+    ]
+  },
+  {
+    "island": "Canopy Bridge",
+    "title": "A bird with a plan",
+    "text": "A bird on the bridge wants the wool sticking out of my parcel for her nest. I know where there’s soft moss.",
+    "replies": [
+      {
+        "choice": "Bring her a clump of moss.",
+        "result": "I bring a whole finful. She pats it into a tiny sofa and sits down to test it."
+      },
+      {
+        "choice": "Show her the mossy branch.",
+        "result": "She flies straight to it. Now she’s building a nest with a spare room for me!"
+      }
+    ]
+  },
+  {
+    "island": "Ink River",
+    "title": "A sign with a grin",
+    "text": "I’ve come to a bend in the Ink River. The sign says ‘Keep write’. I think it’s playing a trick on me.",
+    "replies": [
+      {
+        "choice": "Turn right. It sounds the same!",
+        "result": "I turn right. The sign winks. “You read that just right!”"
+      },
+      {
+        "choice": "Write a note to ask the sign.",
+        "result": "I dip my tail in the ink and write ‘Which way?’ The sign grows an arrow pointing right."
+      }
+    ]
+  },
+  {
+    "island": "Starlight Archive",
+    "title": "Two Dots",
+    "text": "I’ve found two Dots on the star map. One is my star. The other is a drop of jam. They both shine!",
+    "replies": [
+      {
+        "choice": "Tilt the map and see which slides.",
+        "result": "The jam slides down the page. I’ve found the real Dot! She lives at the Aurora Gate."
+      },
+      {
+        "choice": "Ask the librarian for a damp cloth.",
+        "result": "One wipe and there’s Dot by the Aurora Gate. The librarian hides a sticky bun."
+      }
+    ]
+  },
+  {
+    "island": "Sunforge",
+    "title": "Five of a kind",
+    "text": "I’m warming my fins. Dot sends a note. “All five of my points are freezing!” Wool, five bells… Any ideas?",
+    "replies": [
+      {
+        "choice": "Five woolly hats with bells on top?",
+        "result": "I draw a hat on each point. The bottom two keep falling off. I’d better draw some straps."
+      },
+      {
+        "choice": "Maybe five little socks?",
+        "result": "I picture Dot in five socks with bells on. Imagine the noise she’d make on the stairs!"
+      }
+    ]
+  },
+  {
+    "island": "Mirror Vale",
+    "title": "One last wobble",
+    "text": "In every mirror I see a little blue whale with a parcel. What if I go all squeaky when I meet Dot?",
+    "replies": [
+      {
+        "choice": "Let’s practise a tiny hello.",
+        "result": "I whisper to the whale in the nearest mirror. My fins still wobble a bit, but I’m ready."
+      },
+      {
+        "choice": "Try a wave. She’ll know.",
+        "result": "I wave. A hundred whales wave back. One’s upside down. Oh. That’s me."
+      }
+    ]
+  },
+  {
+    "island": "Aurora Gate",
+    "title": "Special delivery",
+    "text": "I did it! Dot unwraps five woolly mittens with a bell on each. She’s shy too. How shall I say hello?",
+    "replies": [
+      {
+        "choice": "Give her your best squeak.",
+        "result": "I squeak. Dot jingles. She writes you a note. “Thank you for sending me a friend.”"
+      },
+      {
+        "choice": "Wave one wobbly fin.",
+        "result": "I wave one fin. Dot waves ALL FIVE mittens! She’s sent you a hug. I’m bringing it myself."
+      }
+    ]
+  }
+]

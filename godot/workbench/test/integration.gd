@@ -54,6 +54,19 @@ func _run() -> void:
 		_joy(JOY_BUTTON_B)
 		_check(game.overlay.is_empty(), "mapped B returns to the game")
 		await process_frame
+	for from_station in [false, true]:
+		if from_station:
+			game._practice([95] as Array[int], true, false, false, false, 2)
+		game._tools(3)
+		game.tool_view.current._activate("fold0")
+		_check(game.sound.voice.playing, "fold starts a recorded prompt")
+		game._tools(2)
+		_check(not game.sound.voice.playing, "changing tools cancels the last prompt")
+		game._tools(3)
+		game.tool_view.current._activate("marks")
+		_check(game.sound.voice.playing, "resume and count")
+		game._dismiss()
+		_check(not game.sound.voice.playing, "Back cancels the last prompt")
 	game.queue_free()
 	await process_frame
 	await create_timer(0.25).timeout

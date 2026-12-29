@@ -101,7 +101,6 @@ const LABELS := {
 	"whisper":
 	{
 		"meaning": "speak with a breath",
-		"line": "I can ___ to the caller.",
 		"parts": ["wh", "isp", "er"],
 		"models": ["which", "helper"],
 		"other": ["sh", "ar"],
@@ -110,7 +109,6 @@ const LABELS := {
 	"quiet":
 	{
 		"meaning": "very little noise",
-		"line": "Keep the tuba ___.",
 		"parts": ["qui", "", "et"],
 		"models": ["quick", "pocket"],
 		"other": ["que", "te"],
@@ -119,7 +117,6 @@ const LABELS := {
 	"gentle":
 	{
 		"meaning": "soft and kind",
-		"line": "Try a ___ hello.",
 		"parts": ["g", "ent", "le"],
 		"models": ["giant", "little"],
 		"other": ["j", "el"],
@@ -128,7 +125,6 @@ const LABELS := {
 	"softly":
 	{
 		"meaning": "in a soft voice",
-		"line": "Sing ___ to the caller.",
 		"parts": ["t", "", "ly"],
 		"models": ["soft", "slowly"],
 		"other": ["d", "ley"],
@@ -142,19 +138,3 @@ static func contrast(word: String) -> Array:
 		if word in group:
 			return group.duplicate()
 	return []
-
-
-# Take the line containing the gap, keeping contractions and final punctuation.
-# Quotation marks, trailing commas and surrounding narration stay in the prompt.
-static func line(text: String, word: String) -> String:
-	if word in LABELS:
-		return LABELS[word].line
-	if word == "they’re":
-		return "___ waiting for us."
-	var sides := text.split("___")
-	var start := maxi(sides[0].rfind("“"), sides[0].rfind("."))
-	var left := sides[0].substr(start + 1).strip_edges(true, false)
-	var right := sides[1].get_slice("”", 0).get_slice(".", 0).trim_suffix(",")
-	if not right.ends_with("!") and not right.ends_with("?"):
-		right += "."
-	return left.left(1).to_upper() + left.substr(1) + "___" + right

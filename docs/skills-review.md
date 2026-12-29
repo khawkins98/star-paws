@@ -17,6 +17,12 @@ This review covers the visual learning update on Godot 4.8. The project records 
 
 An independent agent reviewed the implementation, tests and available skill files. It highlighted that the original voice-off test read cue metadata without touching a speaker. The follow-up test reproduced the input issues above. That is the clearest reason to re-run an independent review when an interaction changes.
 
+## Follow-up with offline narration
+
+The [next release](release-checks.md#offline-voices-and-reuse--29-december-2026) exercised the toolkit alongside three kinds of independent review. The runtime review found saved help leaking into a new station and automatic reading suppressing a visual count. The maintenance review exposed the risk of a stale recording cache. The reuse review found that 60 different departure-time puzzles collapsed to five when only the printed instruction was compared. Each finding now has a regression check.
+
+The toolkit remains useful for checking the engine, imports, scripts and exports. Keep project-specific tests for content identity, scoring, whether a clip matches the visible sentence and whether the browser example can run from a fresh ZIP. A recording that decodes successfully can still teach the wrong thing. The final review caught a completed spelling that still said “blank” in the standalone example.
+
 ## Where the toolkit stops
 
 The [teaching review](visual-learning.md) addressed meaning, misconceptions, how a child might take a shortcut and how much help to remove. A game-engine skill cannot validate those decisions. Simulated children and teachers identified testable risks. Only direct observation of the learner on a later example can tell us what he retained.

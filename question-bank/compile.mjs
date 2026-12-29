@@ -46,7 +46,37 @@ function question(station, variant, q) {
     .update(JSON.stringify([prompt, response]))
     .digest('hex')
     .slice(0, 16)
-  return { id: 'sp-' + station.id + '-' + revision, variant, prompt, response, support }
+  const { read, ask: task, help, example, blend, contrast, transfer } = q.audio
+  const audio = { read, ask: task, help, example, hint: q.audio.hint, why: q.audio.why }
+  if (blend) audio.blend = blend
+  if (q.audio.completed) {
+    audio.completed = q.audio.completed
+    support.frame = q.audio.frame
+    support.completed = q.audio.frame.replace('___', choices[0])
+  }
+  if (contrast) audio.contrast = contrast
+  if (transfer) support.transfer = transfer
+  // Keep the compact game encoding private. Any player can iterate the IDs
+  // in order, even when several sentences make up a single reading.
+  const playlist = {}
+  for (const [role, key] of Object.entries(audio)) {
+    if (!key) continue
+    playlist[role] = key.startsWith('read-')
+      ? key
+          .slice(5)
+          .split('-')
+          .map((part) => 'read-' + part)
+      : [key]
+  }
+  return {
+    id: 'sp-' + station.id + '-' + revision,
+    stationId: station.id,
+    variant,
+    prompt,
+    response,
+    support,
+    audio: playlist,
+  }
 }
 
 // This is the boundary between the story compiler and portable content.

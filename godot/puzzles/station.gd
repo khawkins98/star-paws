@@ -13,6 +13,8 @@ const Diagram := preload("res://puzzles/model.tscn")
 const Passage := preload("res://puzzles/passage.gd")
 const Receiver := preload("res://puzzles/receiver/receiver.gd")
 const PipGuide := preload("res://puzzles/pip/guide.gd")
+const Example := preload("res://puzzles/pip/example.gd")
+const TIMED_COUNTS := [4, 8, 10]
 const SHADE := Color("091741")
 const WIDTH := 1428
 var id := 0
@@ -30,6 +32,13 @@ var diagram_tap: Button
 var review: Button
 var reviewed := false
 var spell: Callable
+var narrate: Callable
+var clips: Dictionary
+var example: Button
+var lesson: Example
+var coaching: AudioStreamPlayer
+var advice: AudioStream
+var fold_replay := false
 var next: Button
 var roster: Array[Button] = []
 var expected: Array[int] = []
@@ -56,6 +65,11 @@ var level: Label
 var status := ""
 var again: Button
 var read_text: Button
+var feedback: Button
+var auto_read := false
+var reading_role := ""
+var reading_player: AudioStreamPlayer
+var reading_track: AudioStream
 var heading: Label
 var auto_speak := false
 var numbers: Array[int] = []
@@ -71,14 +85,17 @@ func setup(
 	voice: bool,
 	progress: int,
 	total: int = 3,
-	practice: bool = false
+	practice: bool = false,
+	automatic_reading: bool = false
 ) -> void:
+	set_process(false)
 	id = index
 	item = bank.items[index]
 	q = item.variants[variant]
+	clips = q.get("audio", {})
 	reading = item.reading
 	order = q.get("order", false)
-	letter = reading and index not in [119, 142]
+	letter = item.kind == "sentence"
 	helped = previously_helped
 	auto_speak = voice
 	cue = q.get("cue", 31 if order else 0)
@@ -97,7 +114,9 @@ func setup(
 	if total == 1:
 		UI.label(main, Rect2(176, 23, 100, 66), "1 of 1", 27, UI.PALE, UI.BOLD)
 	heading = UI.label(main, Rect2(280, 8, 830, 94), item.title, 51, Color.WHITE, UI.TITLE)
-	set_listening(voice, false)
+	if clips.get("example_text"):
+		example = UI.button(main, Rect2(0, 22, 198, 66), "Example", _open_example, "BookOpenText", "blue", 28)
+	set_listening(voice, automatic_reading)
 	UI.button(
 		main, Rect2(1225, 22, 73, 66), "", command.emit.bind("draw"), "Pencil", "dark", 35, "Drawing pad"
 	)
@@ -134,45 +153,238 @@ func setup(
 	else:
 		_choices()
 	_note("Tap a piece to start." if order else "", false)
-	_play()
+	if automatic_reading and cue not in TIMED_COUNTS and _voiced("read"):
+		if model:
+			model.play(0)
+		_read()
+	else:
+		_play()
 	UI.arrive(main, 0, 36)
 
 
-func set_listening(cast: bool, device: bool) -> void:
+func set_listening(cast: bool, automatic: bool = false) -> void:
 	auto_speak = cast
-	if pip_guide and pip_guide.board is PipGuide.Spelling:
-		pip_guide.board.enable_audio(spell, cast)
-	if receiver:
-		receiver.set_reduced(UI.reduced)
-	if done:
-		return
-	if cast and cue and not again:
-		again = UI.button(main, Rect2(1130, 22, 73, 66), "", _play, "Volume2", "dark", 35, "Listen again")
-	if again:
-		again.visible = cast
-	if device and not read_text:
-		read_text = UI.button(
-			main, Rect2(0, 22, 201, 66), "Read to me", command.emit.bind("reader"), "BookOpenText", "blue", 25
-		)
-	if read_text:
-		read_text.visible = device
-		read_text.position.x = 908 if cast and cue else 1003
+	auto_read = automatic
+	if not cast:
+		_stop_reading()
+	if feedback:
+		feedback.visible = cast
+	if lesson:
+		lesson.set_listening(cast and narrate.is_valid())
 	if pip_guide:
-		pip_guide.reader_available = device
-		pip_guide.listen.visible = device
 		pip_guide.board.reduced = UI.reduced
 		if pip_guide.board is PipGuide.Spelling:
-			pip_guide.listen.visible = device and not pip_guide.board.writing()
-	heading.size.x = read_text.position.x - 300 if device else 830
+			pip_guide.board.enable_audio(spell, cast, narrate)
+	if receiver:
+		receiver.set_reduced(UI.reduced)
+	var replay := not done and ((cast and cue > 0) or _voiced("ask"))
+	if replay and not again:
+		again = UI.button(main, Rect2(1130, 22, 73, 66), "", _play, "Volume2", "dark", 35, "Listen again")
+	if again:
+		again.visible = replay
+	var read := _voiced("read") if not done else id in PipGuide.Spelling.CARDS and _voiced("completed")
+	if read and not read_text:
+		read_text = UI.button(
+			main, Rect2(0, 22, 201, 66), "Stop reading", _read, "AudioLines", "dark", 25
+		)
+	var edge := 1130 if replay else 1225
+	if read_text:
+		read_text.visible = read
+		if read:
+			if reading_role not in ["read", "completed"]:
+				_voice_button(read_text, "Read it back" if done else "Read to me")
+			edge -= 222
+			read_text.position.x = edge
+	if example and not done:
+		edge -= 219
+		example.position.x = edge
+	heading.size.x = mini(830, edge - 300)
+	if pip_guide:
+		_sync_guide_voice()
+
+
+func _voiced(role: String) -> bool:
+	return auto_speak and narrate.is_valid() and clips.get(role) is String and clips[role] != ""
+
+
+func _voice_button(button: Button, title: String) -> void:
+	var stop := title == "Stop reading"
+	button.accessibility_name = title
+	var icon := preload("res://assets/icons/AudioLines.svg")
+	if button == feedback:
+		button.tooltip_text = title
+		icon = preload("res://assets/icons/Volume2.svg")
+		button.theme_type_variation = &"VioletDeck" if stop else &"BlueDeck"
+		tips.add_theme_color_override("font_color", UI.GOLD if stop else Color.WHITE)
+	else:
+		button.get_node("Caption").text = title
+		button.theme_type_variation = &"VioletDeck" if stop else &"DarkDeck"
+	button.get_child(0).texture = preload("res://assets/icons/X.svg") if stop else icon
+
+
+func _reading() -> bool:
+	return is_instance_valid(reading_player) and reading_player.playing and reading_player.stream == reading_track
+
+
+func _process(_delta: float) -> void:
+	# All speech shares a player. A word, hint or pause can interrupt a
+	# recording without emitting finished. Don't stop the replacement line.
+	if not _reading():
+		_stop_reading()
+
+
+func _stop_reading() -> void:
+	if not reading_track:
+		return
+	if _reading():
+		reading_player.stop()
+	reading_player = null
+	reading_track = null
+	set_process(false)
+	if reading_role in ["read", "completed"] and read_text:
+		_voice_button(read_text, "Read it back" if done else "Read to me")
+	elif feedback:
+		_voice_button(feedback, "Read explanation" if done else "Read hint")
+	reading_role = ""
+	if pip_guide:
+		_sync_guide_voice()
+
+
+func _start_reading(role: String, button: Button) -> bool:
+	_stop_reading()
+	if not _voiced(role):
+		return false
+	reading_player = narrate.call(clips[role])
+	if not reading_player:
+		return false
+	reading_role = role
+	reading_track = reading_player.stream
+	set_process(true)
+	_voice_button(button, "Stop reading")
+	if pip_guide:
+		_sync_guide_voice()
+	return true
+
+
+func _read() -> void:
+	if reading_role in ["read", "completed"] and _reading():
+		_stop_reading()
+		return
+	if _can_replay_fold():
+		narrate.call(pip_guide.board.fold_cue("replay"))
+		return
+	if pip_guide and pip_guide.visible and pip_guide.board is PipGuide.Spelling:
+		pip_guide.board.stop_word()
+		if _built_word():
+			_start_reading("completed", pip_guide.listen)
+			return
+	if done:
+		if main.visible and id in PipGuide.Spelling.CARDS:
+			_start_reading("completed", read_text)
+		return
+	if not _start_reading("read", read_text):
+		_play()
+
+
+func _read_feedback() -> bool:
+	# Clock prompts, order repairs and later rescues have their own wording.
+	# Never speak an earlier hint over different text or a hidden answer.
+	if not feedback or not feedback.is_visible_in_tree() or tips.text != (q.why if done else q.hint):
+		return false
+	var role := "why" if done else "hint"
+	if reading_role == role and _reading():
+		_stop_reading()
+		return true
+	return _start_reading(role, feedback)
+
+
+func _feedback_button(box: Panel) -> void:
+	if not narrate.is_valid() or not clips.has("why" if done else "hint"):
+		return
+	var title := "Read explanation" if done else "Read hint"
+	feedback = UI.button(
+		box, Rect2(64 if done else 51, 52, 72, 66), "", _read_feedback, "Volume2", "blue", 40, title
+	)
+	feedback.visible = auto_speak
+
+
+func _retire_feedback() -> void:
+	if feedback:
+		if reading_role in ["hint", "why"]:
+			_stop_reading()
+		feedback.hide()
+		feedback = null
 
 
 func _play() -> void:
 	if done:
 		return
+	_stop_reading()
 	if model:
 		model.play(cue if auto_speak else 0)
-	if cue:
+	# Pip counts in sync with three animated tutorials in the first story.
+	if _voiced("ask") and cue not in TIMED_COUNTS:
+		narrate.call(clips.ask)
+	elif auto_speak and cue:
 		speech.emit(cue)
+
+
+func _coach(requested: bool) -> void:
+	_stop_reading()
+	if _voiced("help"):
+		# A quick second attempt mustn't cut off the first sentence.
+		if not requested and is_instance_valid(coaching) and coaching.playing and coaching.stream == advice:
+			return
+		coaching = narrate.call(clips.help)
+		advice = coaching.stream if coaching else null
+	elif auto_speak and hints == 1:
+		speech.emit(13 if model and model.mode in ["count", "model"] else 32)
+
+
+func _open_example() -> void:
+	if done or not main.visible:
+		return
+	_stop_reading()
+	main.hide()
+	if not lesson:
+		lesson = Example.new()
+		UI.mount(self, lesson, UI.SCREEN)
+		lesson.setup(clips)
+		lesson.back.connect(_close_example)
+		lesson.requested.connect(_revisit)
+		lesson.set_listening(auto_speak and narrate.is_valid())
+		helped = true
+		assisted.emit(true)
+	lesson.enter()
+
+
+func _revisit(role: String) -> void:
+	if _voiced(role):
+		lesson.follow(role, narrate.call(clips[role]))
+	else:
+		speech.emit(0)
+
+
+func _close_example() -> void:
+	speech.emit(0)
+	lesson.hide()
+	main.show()
+	UI.focus(example)
+
+
+func restore_focus() -> void:
+	if lesson and lesson.visible:
+		UI.focus(lesson.close)
+	elif pip_guide and pip_guide.visible:
+		pip_guide.board.focus_first()
+	elif done:
+		UI.focus(next)
+	elif example:
+		UI.focus(example)
+	elif charge:
+		UI.focus(charge)
+	else:
+		_focus_remaining()
 
 
 func _model(kind: String, zone: Dictionary) -> void:
@@ -216,7 +428,7 @@ func _model(kind: String, zone: Dictionary) -> void:
 	model.touched.connect(_fix)
 	model.counted.connect(_count)
 	model.sound.connect(sound.emit)
-	model.show_model(q.visual, id, q.text)
+	model.show_model(q.get("fraction", q.visual), id, q.text)
 	if kind == "fraction":
 		var guide := PipGuide.for_station(id, q)
 		if guide:
@@ -570,6 +782,7 @@ func _back() -> void:
 		return
 	repairing = false
 	_unpick(guessed.size() - 1)
+	_retire_feedback()
 	tips.text = "Tap a piece in the top row to take it back."
 
 
@@ -586,6 +799,14 @@ func _disable(btn: Button) -> void:
 	btn.modulate.a = .42
 
 
+func _request_help() -> void:
+	if hints > 0 and not pip_guide and id in PipGuide.Spelling.CARDS:
+		# Offer a hands-on repair before highlighting the answer.
+		_open_guide(PipGuide.Spelling)
+		return
+	_support(q.hint, true)
+
+
 func _support(text: String, requested: bool = false) -> void:
 	if done:
 		return
@@ -600,8 +821,6 @@ func _support(text: String, requested: bool = false) -> void:
 		model.queue_redraw()
 		if hints == 1:
 			text = preload("res://puzzles/model.gd").first_hint(q)
-	if hints == 1:
-		speech.emit(13 if model and model.mode in ["count", "model"] else 32)
 	if repairing:
 		text = _repair_tip()
 		if requested:
@@ -630,12 +849,17 @@ func _support(text: String, requested: bool = false) -> void:
 			_neutral_hover(roster[0])
 			text = "Look at the purple answer. " + str(q.hint)
 	_note(text, true)
+	if (requested or auto_read) and _read_feedback():
+		return
+	_coach(requested)
 
 
 func _note(text: String, help: bool) -> void:
+	_retire_feedback()
 	UI.clear(footer)
 	var strip := UI.panel(footer, Rect2(40, 649, 1348, 120), Color("102960"), Color("34589c"), 27, 2)
-	UI.art(strip, Rect2(-35, -16, 151, 151), "support" if help else "bit")
+	var portrait := Rect2(-42, -10, 137, 137) if help else Rect2(-35, -16, 151, 151)
+	UI.art(strip, portrait, "support" if help else "bit")
 	if text.is_empty():
 		text = "Take your time. You can ask Pip for a clue."
 	var guide := PipGuide.for_station(id, q)
@@ -671,11 +895,13 @@ func _note(text: String, help: bool) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true
 	)
+	if help and text == q.hint:
+		_feedback_button(strip)
 	var tip := UI.button(
 		strip,
 		Rect2(1116, 22, 209, 72) if both else Rect2(1060, 22, 259, 72),
 		"More help" if help else "Hint",
-		_support.bind(q.hint, true),
+		_request_help,
 		"Lightbulb",
 		"dark",
 		28 if both else 33
@@ -722,25 +948,95 @@ func _toggle_clues() -> void:
 func _open_guide(guide: GDScript) -> void:
 	if done or not main.visible:
 		return
+	if reading_role == "hint":
+		_stop_reading()
+	elif is_instance_valid(coaching) and coaching.stream == advice:
+		coaching.stop()
 	main.hide()
 	if not pip_guide:
 		_make_guide(guide)
-		pip_guide.reader_available = read_text and read_text.visible
-		pip_guide.listen.visible = pip_guide.reader_available
 		helped = true
 		assisted.emit(true)
+	_enter_guide()
+
+
+func _enter_guide() -> void:
+	# A reopened spelling model can show a filled sentence or a new writing
+	# task. The original question with the gap no longer matches either.
+	var board := pip_guide.board
+	if board is PipGuide.Spelling and (board.complete() or board.writing()):
+		_stop_reading()
+		speech.emit(0)
 	pip_guide.enter()
+	_sync_guide_voice()
+	if _can_replay_fold() or (auto_read and _built_word()):
+		_read()
+
+
+func _built_word() -> bool:
+	return (
+		pip_guide.board is PipGuide.Spelling
+		and not pip_guide.board.writing() and pip_guide.board.complete()
+	)
+
+
+func _can_replay_fold() -> bool:
+	return (
+		auto_speak and narrate.is_valid() and pip_guide != null and pip_guide.visible
+		and pip_guide.board is PipGuide.Lights and pip_guide.board.folding()
+	)
+
+
+func _sync_guide_voice() -> void:
+	var fold := _can_replay_fold()
+	if fold_replay and not fold:
+		speech.emit(0)
+	fold_replay = fold
+	var replay := ""
+	if pip_guide.board is PipGuide.Spelling and pip_guide.board.writing():
+		replay = ""
+	elif fold:
+		replay = "Model step"
+	elif _built_word():
+		if _voiced("completed"):
+			replay = "Read it back"
+	elif not done:
+		if _voiced("read"):
+			replay = "Question"
+		elif _voiced("ask"):
+			replay = "Instructions"
+	pip_guide.replay_available = not replay.is_empty()
+	pip_guide.listen.visible = pip_guide.replay_available
+	var stopping := reading_role in ["read", "completed"] and _reading()
+	_voice_button(pip_guide.listen, "Stop reading" if stopping else replay)
+
+
+func _guide_feedback(kind: String) -> void:
+	if pip_guide.board is PipGuide.Lights:
+		# Entering or leaving the strips changes the question to replay.
+		if _can_replay_fold():
+			_stop_reading()
+		_sync_guide_voice()
+	elif pip_guide.board is PipGuide.Spelling:
+		var built := _built_word()
+		if (reading_role == "completed" and not built) or (reading_role == "read" and built):
+			_stop_reading()
+		_sync_guide_voice()
+		if auto_read and built and kind == "trade":
+			_read()
+	sound.emit(kind)
 
 
 func _make_guide(guide: GDScript) -> void:
 	pip_guide = PipGuide.new()
 	UI.mount(self, pip_guide, UI.SCREEN)
+	pip_guide.narrate = narrate
 	pip_guide.setup(guide, id, q, numbers)
-	pip_guide.sound.connect(sound.emit)
-	pip_guide.read_requested.connect(command.emit.bind("reader"))
+	pip_guide.sound.connect(_guide_feedback)
+	pip_guide.read_requested.connect(_read)
 	pip_guide.back.connect(_close_guide)
 	if pip_guide.board is PipGuide.Spelling:
-		pip_guide.board.enable_audio(spell, auto_speak)
+		pip_guide.board.enable_audio(spell, auto_speak, narrate)
 
 
 func model_first() -> void:
@@ -751,6 +1047,9 @@ func model_first() -> void:
 
 
 func _close_guide() -> void:
+	_stop_reading()
+	fold_replay = false
+	speech.emit(0)
 	if pip_guide.board is PipGuide.Spelling:
 		pip_guide.board.stop_word()
 	pip_guide.hide()
@@ -764,6 +1063,7 @@ func _close_guide() -> void:
 func _review_solution() -> void:
 	if not done or not main.visible:
 		return
+	_stop_reading()
 	main.hide()
 	if not reviewed:
 		reviewed = true
@@ -775,12 +1075,13 @@ func _review_solution() -> void:
 			pip_guide.prompt.text = q.why
 			pip_guide.ask.text = "Can you find another name for the same amount?"
 		pip_guide.set_exit("Back to answer")
-	pip_guide.enter()
+	_enter_guide()
 
 
 func _win() -> void:
 	if done:
 		return
+	_stop_reading()
 	done = true
 	if current_star:
 		current_star.modulate = UI.GOLD
@@ -808,10 +1109,9 @@ func _win() -> void:
 			_disable(roster[i])
 		roster[i].focus_mode = FOCUS_NONE
 		roster[i].mouse_filter = MOUSE_FILTER_IGNORE
-	if again:
-		again.hide()
-	if read_text:
-		read_text.hide()
+	if example:
+		example.hide()
+	set_listening(auto_speak, auto_read)
 	if charge:
 		charge.focus_mode = FOCUS_NONE
 	if reconsider:
@@ -825,22 +1125,34 @@ func _win() -> void:
 			UI.MINT,
 			UI.BOLD
 		)
+	_retire_feedback()
 	UI.clear(footer)
 	var box := UI.panel(footer, Rect2(40, 644, 1348, 131), Color("104369"), UI.MINT, 28, 3)
-	UI.art(box, Rect2(-29, -25, 164, 164), "cheer")
+	UI.art(box, Rect2(-37, -21, 150, 150), "cheer")
 	var can_review := id in PipGuide.Lights.CARDS or id in PipGuide.Spelling.CARDS
 	if can_review:
 		if reading_passage:
 			reading_passage.fill_word(q.choices[0])
 		review = UI.button(box, Rect2(770, 24, 274, 78), "See why", _review_solution, "Eye" if reading else "Equal", "blue", 33)
-	UI.label(
-		box, Rect2(148, 7, 605 if can_review else 814, 116), q.why, 30, Color.WHITE,
+	# Keep spoken letter groups such as s-e-a together in the narrow review panel.
+	var answer_size := 28 if reading and can_review else 30
+	var available := 570 if reading and can_review else 605 if can_review else 814
+	tips = UI.label(
+		box, Rect2(148, 7, available, 116), q.why, answer_size, Color.WHITE,
 		UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true
 	)
+	_feedback_button(box)
+	if auto_read:
+		_read_feedback()
 	next = UI.button(
 		box, Rect2(1065, 24, 254, 78) if can_review else Rect2(993, 24, 324, 78),
-		"Finish" if finish_practice else "Next", onward.emit, "ArrowRight", "gold", 39
+		"Finish" if finish_practice else "Next", _continue, "ArrowRight", "gold", 39
 	)
 	UI.focus(next)
 	UI.sparkle(self, true)
 	UI.arrive(box, 0, 10)
+
+
+func _continue() -> void:
+	_stop_reading()
+	onward.emit()

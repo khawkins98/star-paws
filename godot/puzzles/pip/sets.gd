@@ -90,10 +90,6 @@ func prepare(card: int, n: Array[int], text: String) -> void:
 			if card in [41, 139]:
 				total = n[1]
 				groups = n[0]
-			elif card == 42:
-				groups = 2
-			elif card in [43, 94]:
-				groups = 4
 			else:
 				groups = n[1]
 			each = roundi(float(total) / groups)

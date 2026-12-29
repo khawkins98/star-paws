@@ -1,79 +1,14 @@
-extends SceneTree
+extends "res://puzzles/test/voice_driver.gd"
 
 ## Exercise the same spelling buttons, voice bus and settings as Quick play.
 ## The mixer follows real time even when the rest of the test uses --fixed-fps.
-const Game := preload("res://game/game.tscn")
 const Spelling := preload("res://puzzles/pip/spelling.gd")
-const DIRECTIONS := [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
-const PAD := [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN]
-const KEYS := [KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN]
-var game: Node
 var board: Spelling
-var voice: AudioStreamPlayer
 var crew: int
-var checks := 0
-var failed := 0
 
 
 func _initialize() -> void:
 	exercise.call_deferred()
-
-
-func _check(ok: bool, rule: String) -> void:
-	checks += 1
-	if not ok:
-		failed += 1
-		printerr("FAIL. ", rule)
-
-
-func _tap(control: Control) -> void:
-	_check(control.is_visible_in_tree(), "visible " + control.accessibility_name)
-	var event := InputEventMouseButton.new()
-	event.position = control.get_global_rect().get_center()
-	event.button_index = MOUSE_BUTTON_LEFT
-	for down: bool in [true, false]:
-		event.pressed = down
-		root.push_input(event, true)
-
-
-func _press(code: int, pad := true) -> void:
-	var event: InputEvent
-	if pad:
-		event = InputEventJoypadButton.new()
-		event.button_index = code
-	else:
-		event = InputEventKey.new()
-		event.keycode = code
-	for down: bool in [true, false]:
-		event.pressed = down
-		root.push_input(event, true)
-
-
-# Find a directional route through the actual layout, then drive it with
-# keys or pad events. No direct focus assignment or button signal emission.
-func _play(target: BaseButton, pad: bool) -> void:
-	var start := root.gui_get_focus_owner()
-	var paths := {start: []}
-	var queue := [start]
-	while not queue.is_empty() and not paths.has(target):
-		var current: Control = queue.pop_front()
-		if not current:
-			continue
-		for side: Side in DIRECTIONS:
-			var next := current.find_valid_focus_neighbor(side)
-			if next and not paths.has(next):
-				paths[next] = paths[current] + [side]
-				queue.append(next)
-	_check(paths.has(target), "directional route to " + target.accessibility_name)
-	if not paths.has(target):
-		for item: Control in paths:
-			printerr("Reachable: ", item.accessibility_name if item else "(none)", " ", paths[item])
-		return
-	for side: int in paths[target]:
-		_press(PAD[side] if pad else KEYS[side], pad)
-	_check(target.has_focus(), "focus reaches " + target.accessibility_name)
-	if target.has_focus():
-		_press(JOY_BUTTON_A if pad else KEY_ENTER, pad)
 
 
 func _playing(word: String) -> void:
@@ -91,12 +26,27 @@ func _open(id: int, variant: int) -> void:
 	board = game.station.pip_guide.board
 
 
+func _blend(pad := false) -> void:
+	var spot: BaseButton = board.spots.get("blend")
+	_check(spot != null and spot.is_visible_in_tree(), "sound out " + board.word)
+	if not spot:
+		return
+	var before := board.snapshot()
+	if pad:
+		_play(spot, true)
+	else:
+		_tap(spot)
+	_heard("blend")
+	_check(board.snapshot() == before, "listen without a move")
+
+
 func _catalogue() -> void:
 	var heard: Dictionary[String, bool] = {}
-	for id: int in [58, 78, 111, 148]:
+	for id: int in Spelling.CARDS:
 		for i in game.pilot.atlas.items[id].variants.size():
 			await _open(id, i)
-			for j in board.options.size():
+			_blend(i == 0)
+			for j in board.options.size() if board._sounds_alike() else 0:
 				var word: String = board.options[j]
 				var button := board.spots["sound%d" % j]
 				_check(button.accessibility_name == "Spell " + word, "identify " + word)
@@ -107,29 +57,39 @@ func _catalogue() -> void:
 				_playing(word)
 				_check(board.state.step == 0 and not board.complete(), "listen without choosing " + word)
 				heard[word] = true
+			if id == Spelling.PLURAL:
+				_tap(board.spots.lift)
+			else:
+				var correct: int = (
+					board.options.find(board.word) if board._sounds_alike()
+					else board.options[0].find(board._target())
+				)
+				_tap(board.spots["pick%d" % correct])
+			_check(board.state.step == 1, "the next part of " + board.word)
+			_blend()
+			var choices: Array = board.spellings if board._sounds_alike() else board.options[1]
+			var target := board.word if board._sounds_alike() else board._target()
+			var other := (choices.find(target) + 1) % choices.size()
+			_tap(board.spots["pick%d" % other])
+			_check(not board.complete() and not board.note.is_empty(), "a missed letter leaves the builder open")
+			if board.word in ["see", "sea"]:
+				_check(game.station.q.audio.get("contrast") == "tip-" + board.word, "eyes and salt water differ")
+			_heard("contrast" if game.station.q.audio.has("contrast") else "blend")
+			var guide: Control = game.station.pip_guide
+			_check(guide.listen.accessibility_name == "Question", "no filled line before the word is built")
+			_tap(board.spots["pick%d" % choices.find(target)])
+			await process_frame
+			_check(board.complete() and not game.station.done, "build without scoring")
+			_check(guide.prompt.text == board.message.replace("___", board.answer), "the sentence matches the spelling")
+			_check(guide.listen.accessibility_name == "Read it back", "read the filled line")
+			_play(guide.listen, true)
+			_heard("completed")
+			_tap(board.spots.undo)
+			_check(not voice.playing and guide.listen.accessibility_name == "Question", "undo restores the gap")
 			_tap(game.station.pip_guide.close)
 			_check(not voice.playing and board.aloud.is_empty(), "leaving stops the word")
 	for word: String in Spelling.Words.MEANING:
 		_check(heard.has(word), "a playable button for " + word)
-
-
-func _toggle(label: String) -> void:
-	_press(JOY_BUTTON_START)
-	await process_frame
-	_check(game.overlay == "pause" and not voice.playing, "pause interrupts speech")
-	for caption: String in ["Settings", label]:
-		var found := false
-		for btn: Button in game.modal.find_children("*", "Button", true, false):
-			if btn.is_visible_in_tree() and btn.accessibility_name == caption:
-				_tap(btn)
-				found = true
-				break
-		_check(found, "find " + caption)
-		await process_frame
-	_press(JOY_BUTTON_B)
-	_press(JOY_BUTTON_B)
-	await process_frame
-	_check(game.overlay.is_empty(), "return to the lesson")
 
 
 func _wait_for_letter() -> void:
@@ -167,6 +127,7 @@ func _replay() -> void:
 	await _wait_for_letter()
 	await _toggle("All sound on")
 	_check(AudioServer.is_bus_mute(crew) and not first.visible and not second.visible, "mute")
+	_check(not board.spots.blend.visible, "mute the blend too")
 	_check(board.aloud.is_empty() and board.letter_index == -1, "cancel highlights")
 	var current := root.gui_get_focus_owner()
 	_check(current and current.is_visible_in_tree(), "focus remains available after hiding Spell")
@@ -184,8 +145,10 @@ func _replay() -> void:
 	await process_frame
 	await _toggle("Crew voices on")
 	_check(AudioServer.is_bus_mute(crew) and not first.visible, "disable spelling during review")
+	_check(not board.spots.blend.visible, "disable the blend during review")
 	await _toggle("Crew voices off")
 	_check(not AudioServer.is_bus_mute(crew) and first.visible, "restore spelling during review")
+	_blend(true)
 	_play(first, true)
 	_playing(board.options[0])
 	_press(JOY_BUTTON_B)

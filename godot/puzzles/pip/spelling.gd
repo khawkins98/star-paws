@@ -4,7 +4,10 @@ extends "res://puzzles/pip/spell/paired.gd"
 
 const UI := preload("res://ui/kit.gd")
 const Words := preload("res://puzzles/pip/spell/words.gd")
-const Cues := preload("res://puzzles/pip/spell/cues.gd")
+# Start of each spoken letter in seconds, including the apostrophe.
+static var letter_starts: Dictionary = JSON.parse_string(
+	FileAccess.get_file_as_string("res://puzzles/pip/spell/cues.json")
+)
 const Picture := preload("res://puzzles/pip/spell/pictures.gd")
 const CARDS := {58: 0, 70: 0, 75: 0, 78: 0, 111: 0, 148: 0}
 const HEADING := "Build the missing word"
@@ -23,6 +26,8 @@ var pictures: Array[Picture] = []
 var review := false
 var spellings: Array = []
 var play_word: Callable
+var narrate: Callable
+var clips: Dictionary = {}
 var player: AudioStreamPlayer
 var track: AudioStream
 var aloud := ""
@@ -30,8 +35,9 @@ var letter_index := -1
 var show_audio := false
 
 
-func enable_audio(spell: Callable, voice: bool) -> void:
+func enable_audio(spell: Callable, voice: bool, speaker := Callable()) -> void:
 	play_word = spell
+	narrate = speaker
 	show_audio = voice and spell.is_valid()
 	if not show_audio:
 		stop_word()
@@ -56,7 +62,7 @@ func _process(delta: float) -> void:
 		stop_word()
 		return
 	var index := -1
-	for tick: float in Cues.TIMES[aloud]:
+	for tick: float in letter_starts[aloud]:
 		if player.get_playback_position() >= tick:
 			index += 1
 	if letter_index != index:
@@ -67,9 +73,10 @@ func _process(delta: float) -> void:
 
 func prepare_word(card: int, question: Dictionary) -> void:
 	job = card
+	clips = question.get("audio", {})
 	answer = question.choices[0]
 	word = answer.to_lower()
-	message = Words.line(question.text, word)
+	message = clips.frame
 	if job == LABEL:
 		label = Words.LABELS[word]
 		for step in 2:
@@ -127,6 +134,8 @@ func _layout() -> void:
 			picture.hide()
 		paired_layout()
 		return
+	if _can_blend():
+		spot("blend", Rect2(817, 14, 263, 68), "Sound it out")
 	if _sounds_alike():
 		_layout_meanings()
 	else:
@@ -244,6 +253,9 @@ func _target() -> String:
 
 func _commit(id: String, at: Vector2, dragged: bool) -> void:
 	stop_word()
+	if id == "blend":
+		_coach(clips.blend)
+		return
 	if id.begins_with("sound"):
 		var choice: String = options[int(id[-1])]
 		player = play_word.call(choice)
@@ -255,6 +267,20 @@ func _commit(id: String, at: Vector2, dragged: bool) -> void:
 	# A quick undo must not send the old tile through the next clue.
 	_pulse = 0.0
 	super(id, at, dragged)
+	if _can_blend() and id.begins_with("pick") and not note.is_empty():
+		_coach(clips.get("contrast", clips.blend))
+
+
+func _can_blend() -> bool:
+	return show_audio and narrate.is_valid() and clips.has("blend")
+
+
+func _coach(key: String) -> void:
+	# All spellings in a set share the same spoken sound. A blend never
+	# highlights a particular answer, even when the question has a gap.
+	player = narrate.call(key)
+	if player:
+		track = player.stream
 
 
 func _press(id: String, _at: Vector2) -> String:
@@ -278,9 +304,9 @@ func _press(id: String, _at: Vector2) -> String:
 		if picked != word:
 			note = Words.MEANING[picked][1] + " Try again."
 			if picked == "sea":
-				note = "Sea ends in ea. It means salt water. Think about eyes."
+				note = "See has two e’s for your eyes. Sea means salt water."
 			elif picked == "see":
-				note = "See means look. Think about the word for salt water."
+				note = "Sea ends in ea for salt water. See means look."
 			return "click"
 	elif options[state.step][choice] != _target():
 		state.clue = true
@@ -313,17 +339,20 @@ func _paint() -> void:
 		_paint_meanings()
 	else:
 		_paint_letters()
+	if _can_blend() and not writing():
+		key("blend", "Sound it out", PURPLE, 28, "AudioLines")
 
 
 func _paint_meanings() -> void:
 	panel(Rect2(7, 5, 1386, 100), WELL, TRIM, 24)
+	var width := 770 if _can_blend() else 1031
 	if complete() and word in ["see", "sea"]:
-		_sentence(Rect2(34, 13, 1031, 80))
+		_sentence(Rect2(34, 13, width, 80))
 		key("both", "Write both", PURPLE, 30, "Pencil")
 	elif complete():
-		_sentence(Rect2(38, 13, 1324, 80))
+		_sentence(Rect2(38, 13, 770 if _can_blend() else 1324, 80))
 	else:
-		_sentence(Rect2(34, 13, 1063, 80))
+		_sentence(Rect2(34, 13, width, 80))
 		key("clue", "Hide clue" if state.clue else "Show clue", SEA, 29, "Eye")
 	if state.step == 1:
 		_recall()
@@ -391,6 +420,8 @@ func _paint_letters() -> void:
 	var remove_y: bool = plural and state.step == 0
 	var heading := "Make more than one" if plural else "Repair the label"
 	var box := Rect2(420, 15, 973, 78) if complete() or remove_y else Rect2(453, 15, 664, 78)
+	if _can_blend():
+		box = Rect2(432, 15, 370, 78)
 	words("Read it back" if complete() else heading, box, 40, MINT)
 	if not complete() and not remove_y:
 		key("clue", "Hide clue" if state.clue else "Show clue", SEA, 29, "Eye")

@@ -14,6 +14,8 @@ var radio: Radio
 var changes: Array[Dictionary] = []
 var rewards: Array[int] = []
 var speech: Array[int] = []
+var lessons: Array[String] = []
+var spells: Array[String] = []
 var sounds: Array[String] = []
 var left := false
 
@@ -159,6 +161,8 @@ func _open(saved: Dictionary, reduced := true) -> void:
 	radio.changed.connect(func(data: Dictionary) -> void: changes.append(data))
 	radio.reward.connect(func(amount: int) -> void: rewards.append(amount))
 	radio.speech.connect(func(cue: int) -> void: speech.append(cue))
+	radio.narrated.connect(func(key: String) -> void: lessons.append(key))
+	radio.spelling.connect(func(word: String) -> void: spells.append(word))
 	radio.sound.connect(func(key: String) -> void: sounds.append(key))
 	radio.back.connect(func() -> void: left = true)
 	root.add_child(radio)
@@ -231,6 +235,7 @@ func _inputs() -> void:
 	_click("Undo")
 	_check(radio.game.filled == ["re", "lock"], "undo swap")
 	_click("Send message")
+	_check(lessons.back() == "radio-first-help", "a mixed-up word gets a spoken strategy")
 	_check(
 		radio.game.filled == ["", "lock"] and rewards.is_empty(), "failed transmission keeps the right piece"
 	)
@@ -337,6 +342,17 @@ func _journey() -> void:
 			_check(radio.game.index == index and radio.game.stage == "edit", id + " message loaded")
 			_layout(id)
 			var task := radio.game.task
+			_check(lessons.back() == task.lesson[0], id + " task on entry")
+			_click("Hear another example")
+			_check(lessons.back() == task.lesson[2], id + " example")
+			_click("Hear the task again")
+			_check(lessons.back() == task.lesson[0], id + " replay")
+			_check(
+				not radio.game.help and radio.game.filled.count("") == task.answer.size(),
+				id + " previews leave work intact"
+			)
+			_click("Ask Bit for a clue")
+			_check(lessons.back() == task.lesson[1], id + " spoken clue")
 			for i in task.answer.size():
 				_tap(_piece(task.answer[i]))
 				var saved: Dictionary = JSON.parse_string(JSON.stringify(changes.back()))
@@ -350,6 +366,14 @@ func _journey() -> void:
 			_check(radio.game.stage == "sent", id + " transmitted")
 			_check(rewards.size() == trip * Book.TOTAL + index + 1, id + " one reward per solve")
 			_layout(id + " sent")
+			if radio.game.channel == 3 or index == 34:
+				for tile: String in task.answer:
+					_click("Hear and spell " + tile)
+					var word := tile.to_lower()
+					_check(spells.back() == word, id + " spell " + word)
+					var path := "res://assets/audio/words/%s.mp3" % word.replace("’", "")
+					_check(ResourceLoader.exists(path), id + " recording for " + word)
+				_check(radio.game.filled == task.answer, id + " spelling leaves the repair intact")
 			_click("Light the sky" if index == 35 else "Next channel" if index % 6 == 5 else "Next repair")
 			await process_frame
 		_check(radio.game.stage == "sky", "sky unlocked")
@@ -365,5 +389,8 @@ func _journey() -> void:
 		await process_frame
 	for i in range(51, 57):
 		_check(speech.has(i), "voice cue %d" % i)
+	_check(lessons.has("radio-intro"), "Cloud Pier voice")
+	for key in lessons:
+		_check(ResourceLoader.exists("res://assets/audio/lessons/%s.mp3" % key), "recording for " + key)
 	for key in ["win", "place", "undo", "spark"]:
 		_check(sounds.has(key), "sound " + key)

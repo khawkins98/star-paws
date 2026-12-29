@@ -8,6 +8,7 @@ signal reward(amount: int)
 signal back
 signal sound(key: String)
 signal speech(cue: int)
+signal narrated(key: String)
 
 const UI = preload("res://ui/kit.gd")
 const Order = preload("res://courier/order.gd")
@@ -18,6 +19,7 @@ const Mystery = preload("res://courier/mystery.gd")
 const Forecast = preload("res://courier/forecast.gd")
 const REWARD := 3
 const PLACES := ["dock", "left pan", "right pan"]
+const EXAMPLES := ["cargo-pair", "cargo-lift", "cargo-grams", "cargo-mix"]
 
 var book: Logbook
 var stage := Stage.new()
@@ -217,8 +219,19 @@ func _check_lesson() -> void:
 	if act not in book.opened:
 		_hud.hide()
 		menu.chapter(act, _taught.bind(act), _toys if book.mystery else _leave)
+		_say(EXAMPLES[act])
 	else:
 		_focus_board()
+		if not _received() and not order.matches(loadout):
+			if order.mystery:
+				_say("cargo-box")
+			elif not book.sandbox:
+				_say("cargo-ask")
+
+
+func _say(key: String) -> void:
+	if _can_hear:
+		narrated.emit(key)
 
 
 func _listen() -> void:
@@ -270,6 +283,7 @@ func _jobs() -> void:
 
 
 func _show_jobs(act: int) -> void:
+	speech.emit(0)
 	menu.jobs(
 		book, act, _open_job, _show_jobs, _return, _review.bind(act), _begin_mystery, _switch.bind(true)
 	)
@@ -277,9 +291,11 @@ func _show_jobs(act: int) -> void:
 
 func _review(act: int) -> void:
 	menu.chapter(act, _show_jobs.bind(act), _return, true)
+	_say(EXAMPLES[act])
 
 
 func _return() -> void:
+	speech.emit(0)
 	menu.close()
 	_hud.show()
 	_refresh()
@@ -306,6 +322,7 @@ func _continue() -> void:
 func _switch(sandbox: bool) -> void:
 	if _dispatch:
 		return
+	speech.emit(0)
 	book.mystery = false
 	book.sandbox = sandbox
 	_store()
@@ -325,6 +342,7 @@ func _begin_mystery() -> void:
 	_hud.hide()
 	if book.discoveries.is_empty() and not book.boards.has(str(Order.SECRET)):
 		menu.lesson(_select_toy.bind(0), _return)
+		_say("cargo-box-example")
 	else:
 		_select_toy(book.box)
 
@@ -338,6 +356,7 @@ func _select_toy(id: int) -> void:
 
 
 func _toys() -> void:
+	speech.emit(0)
 	_cancel()
 	_hud.hide()
 	menu.collection(book, _select_toy, _start, _example, _parade, stage.reduced)
@@ -345,6 +364,7 @@ func _toys() -> void:
 
 func _example() -> void:
 	menu.lesson(_start, _toys)
+	_say("cargo-box-example")
 
 
 func _reveal() -> void:
@@ -625,6 +645,10 @@ func _landed() -> void:
 	if order.mystery and book.observe(order, loadout):
 		_store()
 	_refresh()
+	if order.mystery and _prediction >= 0 and not order.matches(loadout):
+		var heavier := 1 if stage.totals.x > stage.totals.y else 2
+		if heavier != _prediction:
+			_say("cargo-box-help")
 	if order.matches(loadout) and not order.sandbox:
 		UI.focus(_send)
 	elif _open.visible:
@@ -638,6 +662,10 @@ func _help() -> void:
 	var move := order.hint(loadout)
 	if move.x < 0:
 		return
+	if order.mystery:
+		_say("cargo-box-help")
+	else:
+		_say("cargo-ask" if stage.totals.x == stage.totals.y else "cargo-help")
 	if book.request_hint(order):
 		_store()
 	if stage.held >= 0 and stage.held != move.x:
@@ -662,6 +690,7 @@ func _send_load() -> void:
 	):
 		return
 	_dispatch = true
+	speech.emit(0)
 	_paid = order.index not in book.completed
 	book.deliver(loadout)
 	if _paid:

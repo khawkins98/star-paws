@@ -91,6 +91,33 @@ Each of the [18 original scripts](../godot/theatre/scripts.gd) has nine [recorde
 
 ## Spelling by ear and by eye
 
-In **Build with Pip → Sound-alikes**, **Spell** plays a short example in context followed by the letter names. Compare [see](../godot/assets/audio/words/see.mp3) and [sea](../godot/assets/audio/words/sea.mp3). The [32 original recordings](../godot/assets/audio/words/) were made with OpenAI Sound. Seven spellings needed edits using speech from those recordings. The final clips were checked by listening and matching against the printed letters. The [timing table](../godot/puzzles/pip/spell/cues.gd) follows playback in seconds, with a separate cue for the apostrophe in *they’re*. Update and listen to both the recording and the highlights after an edit.
+In **Build with Pip → Sound-alikes**, **Spell** plays a short example in context followed by the letter names. Compare [see](../godot/assets/audio/words/see.mp3) and [sea](../godot/assets/audio/words/sea.mp3). The [32 original recordings](../godot/assets/audio/words/) were made with OpenAI Sound. Seven spellings needed edits using speech from those recordings. The final clips were checked by listening and matching against the printed letters. The [timing table](../godot/puzzles/pip/spell/cues.json) follows playback in seconds, with a separate cue for the apostrophe in *they’re*. Update and listen to both the recording and the highlights after an edit.
 
-That brings the Godot library to 251 clips. Some scenes, Sky Mail, movement tips and most question text use captions. On supported native systems with an English voice, Settings can also enable an on-demand device reader for the visible question and its instruction. The game doesn’t use a microphone.
+## Reading a puzzle aloud
+
+With **Crew voices** on, **Read to me** plays the saved question and instruction. Press the same button to stop. Listening and replaying leave the player’s independent credit intact. **Example** opens Pip’s worked example and records a request for help.
+
+**Automatic reading** is off by default. Switch it on in **Settings** to start with the full question. The three counting tutorials use their original timed performances so that each spoken count matches the lights. The speaker button repeats the short instruction. All platforms use the bundled recordings. The game doesn’t use a microphone.
+
+### Which voice does what
+
+Pip gives short instructions, models a strategy and demonstrates sounds. These are [224 new Sound recordings](../godot/assets/audio/lessons/), in addition to the earlier cast and spelling clips. Performances were recorded in batches and trimmed by hand. The character can sound slightly different between sessions.
+
+A second narrator reads the changing text. The recordings were made offline with Kokoro-82M, using the British English voice `bm_george`. The [7,634 entries](../godot/data/readings.json) include full English passages, reusable maths sentences, hints, explanations, completed spelling messages, place-value steps and Sky Mail dialogue. The game uses saved audio on Windows, Linux and the web. It has no speech model or device speech dependency at runtime. See [production and editing](../game-tools/narration/README.md).
+
+| Try this | Expected behaviour |
+| --- | --- |
+| Open a puzzle and listen | A short instruction plays. **Read to me** reads the story and question. A missing word is “blank”. The player still chooses among the visible options or tiles. |
+| Open **Example** | Follow one example with its transcript. Use the other buttons to rehear the instruction or strategy. Sixteen English skill groups share recordings and add a more specific written example. That extra text is silent. |
+| Ask for a hint | When the displayed hint matches the recorded line, listen to its wording and replay it from the footer. A miss can prompt a shorter coaching cue. Some changing clock hints, order corrections and rescues have different wording and remain visual. |
+| Build a word | Compare the sounds, then spell each candidate. Once the word is complete, **Read it back** speaks the filled sentence. Writing both words hides the completed reading until the activity is over. |
+| Solve | Play the explanation with the speaker beside it. With automatic reading on, it starts straight away. **See why** can revisit the model without changing the solved attempt. |
+| Change activity | A new line, pause or exit interrupts the previous recording. **Crew voices** can be turned off separately from the other sounds. The text, models and feedback are still available. |
+
+### What changed after the simulated playthroughs
+
+Two AI reviewers used the running game under separate profiles. One played a nine-year-old trying the place-value activity at station 31. After a miss, a general instruction left the quantities unclear. The updated activity keeps a gold pointer on the suggested move and says which hundreds, tens or ones to change. Replaying a recorded printed hint repeats the numbers. A final check asks the learner to put the parts back together.
+
+The second reviewer took an educator's perspective on station 111. Reading “blank” was useful before choosing between *see* and *sea*, but confusing once the child had built *see*. The completed line now reads “Can I see your wing?” The child can compare S E E and S E A, try building the word before a further rescue, and write both in a different context.
+
+These are usability observations from simulations. They provide no evidence of improved reading or retention in children. A useful follow-up is to offer a different sentence later with automatic help off and listen for the meaning clue the child uses. See [the visual teaching notes](visual-learning.md).

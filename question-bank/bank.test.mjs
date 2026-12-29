@@ -36,6 +36,10 @@ test('all response types retain exact answers, reject plausible wrong moves and 
   for (const s of bank.stations)
     for (const q of s.questions) {
       const src = items[s.id].variants[q.variant]
+      assert.equal(q.stationId, s.id)
+      assert.equal(q.id, src.revision)
+      assert.equal(q.response.kind, items[s.id].kind)
+      if (src.visual?.kind === 'fraction') assert.deepEqual(src.fraction, q.prompt.visual)
       const before = JSON.stringify(q)
       const card = present(q, fixed)
       count[card.kind] = (count[card.kind] || 0) + 1
@@ -104,6 +108,16 @@ test('practice is reproducible with an injected random source, and avoids previo
   assert.deepEqual(draw(bank, { subject: 'english', kind: 'fill' }), [])
   assert.throws(() => draw(bank, { count: -1 }))
   assert.throws(() => draw({ schemaVersion: 0 }))
+})
+
+test('ordering cards with the same directions retain distinct tile sets', () => {
+  const trains = { ...bank, stations: [bank.stations[46]] }
+  const all = draw(trains, { count: 100 }, fixed)
+  assert.equal(all.length, 60)
+  const rest = draw(trains, { count: 100, exclude: [all[0].id] }, fixed)
+  assert.equal(rest.length, 59)
+  assert.ok(!rest.includes(all[0]))
+  assert.equal(draw(bank, { count: 4000 }, fixed).length, 3554)
 })
 
 test('a topic mismatch fails the build and editing an answer changes that revision alone', () => {

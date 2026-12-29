@@ -25,7 +25,7 @@ var seed_index := 0
 var tool_view: Control
 var tool: String = ""
 var tool_states: Dictionary = {}
-const TOGGLES := ["mute", "voice", "music", "effects", "assist", "reduced", "window", "read_aloud"]
+const TOGGLES := ["mute", "voice", "music", "effects", "assist", "reduced", "window", "automatic_reading"]
 
 @onready var space: Node3D = $World
 @onready var sound: Node = $Sound
@@ -344,7 +344,8 @@ func _enable(node: Control, active: bool) -> void:
 
 
 func _cover(kind: String) -> void:
-	sound.reader.stop()
+	if station:
+		sound.speak(0)
 	if overlay.is_empty():
 		prev = get_viewport().gui_get_focus_owner()
 	overlay = kind
@@ -367,9 +368,9 @@ func _dismiss() -> void:
 	get_tree().paused = station != null
 	if is_instance_valid(prev) and prev.is_visible_in_tree():
 		UI.focus(prev)
-	elif station and station.pip_guide and station.pip_guide.visible:
+	elif station:
 		# A voice toggle can hide the speaker that opened the pause menu.
-		station.pip_guide.board.focus_first()
+		station.restore_focus()
 	prev = null
 
 
@@ -448,7 +449,7 @@ func _toggle(index: int) -> void:
 		_apply()
 		pilot.store()
 		if station:
-			station.set_listening(pilot.options.voice and not pilot.options.mute, sound.reader_ready())
+			station.set_listening(pilot.options.voice and not pilot.options.mute, pilot.options.automatic_reading)
 	if overlay == "settings":
 		_settings(index)
 	elif screen == "home":
@@ -581,6 +582,7 @@ func _show_task(example := -1) -> void:
 	station.onward.connect(_onward, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 	station.command.connect(_assist)
 	station.spell = sound.spell
+	station.narrate = sound.narrate
 	station.sound.connect(sound.fx)
 	station.speech.connect(sound.speak)
 	station.setup(
@@ -591,9 +593,9 @@ func _show_task(example := -1) -> void:
 		pilot.options.voice and not pilot.options.mute,
 		pack_step if practice else run_index % 3,
 		pack.size() if practice else 3,
-		practice
+		practice,
+		pilot.options.automatic_reading
 	)
-	station.set_listening(pilot.options.voice and not pilot.options.mute, sound.reader_ready())
 	if practice and guided_start:
 		station.model_first()
 
@@ -617,8 +619,6 @@ func _assist(kind: String) -> void:
 	if overlay:
 		return
 	match kind:
-		"reader":
-			sound.read_card(station.q)
 		"pause":
 			_pause_menu()
 		"tools":
@@ -646,6 +646,10 @@ func _helped(requested: bool) -> void:
 
 
 func _remember_help(flag: int) -> void:
+	# solve() advances the bookmark before the celebration screen closes.
+	# Its tools are for review and cannot alter the next attempt.
+	if not station or station.done:
+		return
 	support |= flag
 	if screen != "practice" and pilot.run.support != support:
 		pilot.run.support = support
@@ -724,6 +728,7 @@ func _draw_pad() -> void:
 
 func _keep_work() -> void:
 	if is_instance_valid(tool_view):
+		sound.speak(0)
 		tool_states[tool] = tool_view.current.snapshot()
 	tool_view = null
 
@@ -761,6 +766,8 @@ func _tools(which: int) -> void:
 	var bench := Bench.instantiate()
 	bench.configure(TOOLS[which], UI.reduced)
 	bench.sound.connect(sound.fx)
+	if TOOLS[which] == "fractions":
+		bench.sound.connect(_fold_voice.bind(bench.current))
 	panel.add_child(bench)
 	tool = TOOLS[which]
 	tool_view = bench
@@ -770,6 +777,13 @@ func _tools(which: int) -> void:
 		bench.for_question(tool, station.q.get("visual", {}))
 	bench.position = Vector2(53, 267)
 	exit.tooltip_text = "Return to the puzzle" if station else "Quick play"
+
+
+func _fold_voice(event: String, strip: Control) -> void:
+	if strip.folding():
+		sound.narrate(strip.fold_cue(event))
+	else:
+		sound.speak(0)
 
 
 func _extras(kind: String, arg: int) -> void:
@@ -820,6 +834,10 @@ func _project(index: int) -> void:
 	game.sound.connect(sound.fx)
 	if game.has_signal("speech"):
 		game.connect("speech", sound.speak)
+	if game.has_signal("narrated"):
+		game.connect("narrated", sound.narrate)
+	if game.has_signal("spelling"):
+		game.connect("spelling", sound.spell)
 	pages.add_child(game)
 
 
@@ -1058,6 +1076,8 @@ func _sky_mail(at: int = -1) -> void:
 	sound.fx("ready")
 	var mail := preload("res://sky/post.gd").new()
 	UI.mount(modal, mail, UI.SCREEN)
+	if pilot.options.voice and not pilot.options.mute:
+		mail.narrate = sound.narrate
 	mail.saved = pilot.saved
 	mail.closed.connect(_close_mail)
 	mail.sound.connect(sound.fx)

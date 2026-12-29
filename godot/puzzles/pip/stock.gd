@@ -9,6 +9,19 @@ var stock := 0
 var loads: Array[int] = []
 var tags: Array[String] = []
 var bay := false
+static var _steps: Dictionary = {}
+
+
+func step_recording() -> String:
+	if _steps.is_empty():
+		_steps = JSON.parse_string(FileAccess.get_file_as_string("res://data/steps.json"))
+	if complete():
+		return _steps.check
+	if _trade():
+		return _steps.trade
+	var i := int(first[-1])
+	var unit: String = NAMES[i].to_lower().trim_suffix("s")
+	return _steps["%d-%s" % [_amount(i), unit]]
 
 
 func prepare(card: int, n: Array[int], _text: String) -> void:
@@ -90,7 +103,7 @@ func _layout() -> void:
 	elif state.digits[1] >= 10:
 		help = "Keep the tens loose. You can take packed bundles straight out."
 	elif state.remaining < 0:
-		help = "These leave the stock. Take the tens and ones away."
+		help = "Take away the lit amounts. Start with the one in gold."
 	elif state.remaining % 10 + state.digits[2] >= 10:
 		first = "slot2"
 		help = "Start with the ones. Fill a ten, swap it, then add the rest."
@@ -165,3 +178,7 @@ func _paint() -> void:
 		label = "%d to %s" % [absi(state.remaining), "add" if state.remaining > 0 else "take away"]
 	words(label, Rect2(1016, 215, 351, 74), 39, MINT)
 	key("trade", "10 ones  →  1 ten", BLUE if _trade() else OFF, 32)
+	# Keyboard focus can move to Question. Keep a second, persistent
+	# pointer on the suggested move even while a child listens.
+	if not complete():
+		panel(area(first).grow(2), Color.TRANSPARENT, GOLD, 15, 3)

@@ -9,7 +9,8 @@ signal sound(kind: String)
 const UI := preload("res://ui/kit.gd")
 const Stamp := preload("res://sky/stamp.gd")
 const Whale := preload("res://sky/mallow.gd")
-const MAIL := preload("res://sky/letters.gd").MAIL
+static var letters: Array = JSON.parse_string(FileAccess.get_file_as_string("res://sky/letters.json"))
+const CLIPS := "res://data/mail.json"
 const INK := Color("10234e")
 const PEN := Color("2a4c80")
 const PAPER := Color("fff5d9")
@@ -32,11 +33,20 @@ var saved := true
 var answer := -1
 var browsing := false
 var souvenir: Stamp
+var narrate: Callable
+var readings: Array = []
+var read_button: Button
+var speaker: AudioStreamPlayer
+var recording: AudioStream
 
 
 func open(at: int, choices: Dictionary, places: Array) -> void:
 	replies = choices.duplicate()
 	books = places
+	if narrate.is_valid() and FileAccess.file_exists(CLIPS):
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(CLIPS))
+		if data is Array and data.size() == letters.size():
+			readings = data
 	UI.backdrop(self, "mallow", .81)
 	leaf = UI.view(self)
 	portrait = SubViewport.new()
@@ -60,21 +70,22 @@ func open(at: int, choices: Dictionary, places: Array) -> void:
 
 
 func _turn(index: int, rewrite := false) -> void:
+	_stop_reading()
 	browsing = false
-	page = posmod(index, MAIL.size())
+	page = posmod(index, letters.size())
 	portrait.render_target_update_mode = SubViewport.UPDATE_ONCE if UI.reduced else SubViewport.UPDATE_ALWAYS
 	answer = -1 if rewrite else replies.get(str(page), -1)
 	postie.letter(page, answer)
 	delivery = -1.
 	var result := answer >= 0
 	var location: Dictionary = books[floori(page / 3.)].zones[page % 3]
-	var letter: Array = MAIL[page]
+	var letter: Dictionary = letters[page]
 	UI.clear(leaf)
 	UI.button(leaf, Rect2(94, 35, 179, 77), "Back", closed.emit, "ArrowLeft", "dark", 34)
 	UI.panel(leaf, Rect2(296, 34, 634, 79), INK, UI.PALE, 34, 2)
 	UI.icon(leaf, Rect2(327, 52, 43, 43), "NotebookPen", UI.GOLD)
 	UI.label(leaf, Rect2(390, 35, 352, 75), "Mallow’s sky mail", 41, Color.WHITE, UI.TITLE, LEFT)
-	UI.label(leaf, Rect2(742, 36, 163, 76), "Letter %d / %d" % [page + 1, MAIL.size()], 27, UI.MINT, UI.BOLD)
+	UI.label(leaf, Rect2(742, 36, 163, 76), "Letter %d / %d" % [page + 1, letters.size()], 27, UI.MINT, UI.BOLD)
 	UI.button(leaf, Rect2(958, 35, 283, 77), "Stamp book", _album, "BookMarked", "mint", 34)
 	UI.button(
 		leaf, Rect2(1268, 35, 96, 77), "", _turn.bind(page - 1), "ChevronLeft", "blue", 40, "Previous letter"
@@ -95,17 +106,21 @@ func _turn(index: int, rewrite := false) -> void:
 	UI.label(sheet, Rect2(147, 435, 323, 54), location.name, 29, Color.WHITE, UI.BOLD, LEFT)
 	illustration = UI.view(leaf)
 	illustration.draw.connect(_draw_mail.bind(illustration))
-	UI.label(sheet, Rect2(609, 54, 620, 75), letter[0], 49, INK, UI.TITLE, LEFT)
+	UI.label(sheet, Rect2(609, 54, 620, 75), letter.title, 49, INK, UI.TITLE, LEFT)
 	var address := "You wrote" if result else "Dear Captain Lucian,"
 	UI.label(sheet, Rect2(611, 151, 729, 56), address, 32, PEN, UI.BOLD, LEFT)
 	if result:
-		UI.label(sheet, Rect2(611, 202, 738, 80), letter[2 + answer * 2], 34, INK, UI.BOLD, LEFT, true)
-		UI.label(sheet, Rect2(611, 302, 737, 149), letter[3 + answer * 2], 37, INK, UI.BODY, LEFT, true)
+		UI.label(sheet, Rect2(611, 202, 738, 80), letter.replies[answer].choice, 34, INK, UI.BOLD, LEFT, true)
+		UI.label(sheet, Rect2(611, 302, 737, 149), letter.replies[answer].result, 37, INK, UI.BODY, LEFT, true)
 	else:
-		UI.label(sheet, Rect2(611, 193, 734, 218), letter[1], 40, INK, UI.BODY, LEFT, true)
-	UI.label(sheet, Rect2(611, 461, 384, 54), "From Mallow", 33, PEN, UI.TITLE, LEFT)
+		UI.label(sheet, Rect2(611, 193, 734, 218), letter.text, 40, INK, UI.BODY, LEFT, true)
+	UI.label(sheet, Rect2(611, 461, 217, 54), "From Mallow", 33, PEN, UI.TITLE, LEFT)
+	if not readings.is_empty() and readings[page][answer + 1]:
+		read_button = UI.button(
+			sheet, Rect2(837, 457, 234, 63), "Read to me", _read, "Volume2", "blue", 27
+		)
 	status = UI.label(
-		sheet, Rect2(1022, 460, 332, 58), _status(), 27, PEN, UI.BOLD, HORIZONTAL_ALIGNMENT_RIGHT
+		sheet, Rect2(1084, 460, 270, 58), _status(), 27, PEN, UI.BOLD, HORIZONTAL_ALIGNMENT_RIGHT
 	)
 	if result:
 		UI.button(
@@ -130,15 +145,46 @@ func _turn(index: int, rewrite := false) -> void:
 				"",
 				"blue",
 				29,
-				letter[2 + i * 2]
+				letter.replies[i].choice
 			)
 			reply.tooltip_text = ""
 			UI.icon(reply, Rect2(28, 42, 38, 38), "PencilLine", UI.MINT)
-			UI.label(reply, Rect2(87, 9, 579, 106), letter[2 + i * 2], 37, Color.WHITE, UI.TITLE, LEFT, true)
+			UI.label(reply, Rect2(87, 9, 579, 106), letter.replies[i].choice, 37, Color.WHITE, UI.TITLE, LEFT, true)
 			if not i:
 				press = reply
 	UI.focus(press)
 	UI.arrive(sheet, 0, 12)
+
+
+func _read() -> void:
+	if speaker:
+		_stop_reading()
+		return
+	# The original letter is slot zero. After a reply Mallow reacts to
+	# that choice only, even when the child changes an earlier answer.
+	speaker = narrate.call(readings[page][answer + 1])
+	if speaker:
+		recording = speaker.stream
+		speaker.finished.connect(_stop_reading)
+		read_button.accessibility_name = "Stop reading"
+		read_button.get_node("Caption").text = "Stop reading"
+
+
+func _stop_reading() -> void:
+	if not is_instance_valid(speaker):
+		return
+	speaker.finished.disconnect(_stop_reading)
+	if speaker.stream == recording:
+		speaker.stop()
+	speaker = null
+	recording = null
+	if is_instance_valid(read_button):
+		read_button.accessibility_name = "Read to me"
+		read_button.get_node("Caption").text = "Read to me"
+
+
+func _exit_tree() -> void:
+	_stop_reading()
 
 
 func _status() -> String:
@@ -148,13 +194,14 @@ func _status() -> String:
 
 
 func _album() -> void:
+	_stop_reading()
 	browsing = true
 	delivery = -1.
 	portrait.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	UI.clear(leaf)
 	UI.button(leaf, Rect2(56, 35, 201, 74), "Back", _turn.bind(page), "ArrowLeft", "dark", 34)
 	UI.label(leaf, Rect2(321, 16, 958, 74), "My stamp book", 55, Color.WHITE, UI.TITLE)
-	var full := replies.size() == MAIL.size()
+	var full := replies.size() == letters.size()
 	var tip := (
 		"All the stamps! Pick a letter to read it again."
 		if full
@@ -169,8 +216,8 @@ func _album() -> void:
 	grid.add_theme_constant_override("h_separation", 15)
 	grid.add_theme_constant_override("v_separation", 20)
 	leaf.add_child(grid)
-	for i in MAIL.size():
-		var title: String = MAIL[i][0]
+	for i in letters.size():
+		var title: String = letters[i].title
 		var stamped := replies.has(str(i))
 		var item := UI.button(
 			grid,

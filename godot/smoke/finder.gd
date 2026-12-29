@@ -212,6 +212,9 @@ func _run() -> void:
 	)
 	game.queue_free()
 	await process_frame
+	# The final demo starts a voice. Let the mixer release its stream in
+	# real time before the fixed-frame test shuts the engine down.
+	OS.delay_msec(200)
 	await process_frame
 	print(
 		"Mission finder 162 stations • ",

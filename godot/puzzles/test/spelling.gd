@@ -367,7 +367,7 @@ func _keyboard(bank: Dictionary, id: int) -> void:
 func _run() -> void:
 	UI.reduced = true
 	for choice: String in Spelling.Words.MEANING:
-		var cues: Array = Spelling.Cues.TIMES[choice]
+		var cues: Array = Spelling.letter_starts[choice]
 		var clip: AudioStream = load("res://assets/audio/words/%s.mp3" % choice.replace("’", ""))
 		_check(cues.size() == choice.length(), "every letter spoken in " + choice)
 		var previous := 0.0

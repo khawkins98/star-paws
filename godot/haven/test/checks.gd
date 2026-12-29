@@ -20,6 +20,7 @@ var errors := 0
 var checks := 0
 var w: Haven
 var spoken: Array[int] = []
+var lessons: Array[String] = []
 var saves: Array[Dictionary] = []
 var prizes: Array[int] = []
 var shots := ""
@@ -150,6 +151,7 @@ func mount(config: Dictionary) -> void:
 	w = Village.instantiate()
 	w.configure(config)
 	w.speech.connect(func(cue: int) -> void: spoken.append(cue))
+	w.narrated.connect(func(key: String) -> void: lessons.append(key))
 	w.changed.connect(func(data: Dictionary) -> void: saves.append(data))
 	w.reward.connect(func(amount: int) -> void: prizes.append(amount))
 	root.add_child(w)
@@ -385,8 +387,10 @@ func projects() -> void:
 	await snap("projects")
 	tap(Vector2(1347, 321))
 	check(w.plot.current == "gate", "Pick Moon gate")
+	check(lessons.back() == "haven-gate", "Moon gate instructions")
 	tap(Vector2(1428, 573))
 	check(w.district.revealed and w.hud.toast.visible, "Hint reveals model")
+	check(lessons.back() == "haven-gate-help", "Moon gate hint")
 	tap(Vector2(1428, 623))
 	check(w.plot.cells.size() == 3, "A single demonstrated move")
 	await snap("guide")
@@ -426,6 +430,7 @@ func projects() -> void:
 	var next := Vector3i(-1, 0, 0)
 	tap(spot(next))
 	check("first pair" in w.hud.current_notice, "A wrong tile points back to the pattern")
+	check(lessons.back() == "haven-walk-help", "Hear the colour pattern")
 	tap(Vector2(1228, 740))
 	tap(spot(next, .151 * U))
 	check(
@@ -433,8 +438,15 @@ func projects() -> void:
 		"Repaint directly to correct the tile"
 	)
 	for i in 8:
+		var before := lessons.size()
 		w.control("project", i)
 		var plan := w.plot.plan()
+		if plan.missing(w.plot.cells).is_empty():
+			check(lessons.size() == before, "A completed project skips the instructions")
+		else:
+			check(lessons.back() == "haven-" + plan.key, "Speak " + plan.title)
+			w.control("hint")
+			check(lessons.back() == "haven-" + plan.key + "-help", "Speak the model for " + plan.title)
 		for j in 17:
 			if plan.missing(w.plot.cells).is_empty():
 				break
@@ -446,6 +458,8 @@ func projects() -> void:
 		"All eight projects complete and awarded once"
 	)
 	check(w.meadow.dock_lights == 8, "The dock records all eight completed projects")
+	for recording in lessons:
+		check(ResourceLoader.exists("res://assets/audio/lessons/%s.mp3" % recording), recording)
 	w.control("project", 0)
 	check(w.value() == ["path", 2, 0], "A completed path reopens with its matching tool")
 	w.control("project", -1)

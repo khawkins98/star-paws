@@ -33,7 +33,7 @@ static func licences() -> String:
 				+ str(ProjectSettings.get_setting("application/config/version"))
 			),
 			"An original adventure for Lucian, Pip and Bit.",
-			"Created with OpenAI Codex. Original illustrations and title art by OpenAI ImageGen. Character voices and original music created with OpenAI Sound. The optional reading aid uses the device’s English voice.",
+			"Created with OpenAI Codex. Original illustrations and title art by OpenAI ImageGen. Character voices and original music created with OpenAI Sound. Question and letter readings recorded with Kokoro-82M by hexgrad using kokoro-onnx. All voices play offline.",
 			(
 				"Built in Godot "
 				+ str(Engine.get_version_info().string)

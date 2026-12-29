@@ -432,10 +432,10 @@ func _station(id: int) -> void:
 		return
 	var board := guide.board
 	if id == 145:
-		station.set_listening(false, true)
-		_check(guide.listen.visible, "device reader available in model")
-		station.set_listening(false, false)
-		_check(not guide.listen.visible, "reader follows settings")
+		station.set_listening(true)
+		_check(guide.listen.visible, "recorded question available in model")
+		station.set_listening(false)
+		_check(not guide.listen.visible, "question follows voice settings")
 	if id == 51:
 		var batches := board.state.duplicate(true)
 		board._activate("extra")
