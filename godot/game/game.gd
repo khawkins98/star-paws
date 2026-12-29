@@ -524,38 +524,11 @@ func _assist(kind: String) -> void:
 			_draw_pad()
 
 
+const TOOLS := ["blocks", "coins", "clock", "fractions", "groups", "line"]
+
+
 func _tool_for(item: Dictionary) -> int:
-	var skill := str(item.skill).to_lower()
-	var text := (skill + " " + str(item.variants[seed_index].text)).to_lower()
-	for word: String in ["money", "pence", "coins", "£", "change from", "costs", "pound"]:
-		if word in text:
-			return 1
-	for word: String in ["time", "clock", "half past", "minute", "hour"]:
-		if word in text:
-			return 2
-	for word: String in ["fraction", "half", "quarter", "eighth", "third", "sixth", "fifth"]:
-		if word in text:
-			return 3
-	for word: String in [
-		"group",
-		"multiply",
-		"times",
-		"share",
-		"division",
-		"divide",
-		"×",
-		"multipli",
-		"equal",
-		"pairs",
-		"pods",
-		"÷"
-	]:
-		if word in text or item.episode == 0:
-			return 4
-	for word: String in ["length", "distance", "measure", " cm", "metre", "sequence", "line", "order"]:
-		if word in text:
-			return 5
-	return 0
+	return maxi(0, TOOLS.find(item.get("tool", "blocks")))
 
 
 func _helped(requested: bool) -> void:
@@ -663,8 +636,7 @@ func _tools(which: int) -> void:
 	var exit := UI.button(panel, Rect2(1284, 39, 167, 71), "Back", _dismiss, "ArrowLeft", "gold", 32)
 	var names := ["Blocks", "Coins", "Clock", "Fractions", "Groups", "Line"]
 	var glyphs := ["Blocks", "Store", "Clock", "Shapes", "Component", "Ruler"]
-	var tools := ["blocks", "coins", "clock", "fractions", "groups", "line"]
-	for i in tools.size():
+	for i in TOOLS.size():
 		var tab := UI.button(
 			panel,
 			Rect2(52 + i * 236, 145, 220, 72),
@@ -677,10 +649,10 @@ func _tools(which: int) -> void:
 		if i == which:
 			UI.focus(tab)
 	var bench := Bench.instantiate()
-	bench.configure(tools[which], UI.reduced)
+	bench.configure(TOOLS[which], UI.reduced)
 	bench.sound.connect(sound.fx)
 	panel.add_child(bench)
-	tool = tools[which]
+	tool = TOOLS[which]
 	tool_view = bench
 	if tool_states.has(tool):
 		bench.current.restore(tool_states[tool])

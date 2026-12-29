@@ -61,6 +61,31 @@ assert.deepEqual(
   topics.flatMap((t) => t.ids).sort((a, b) => a - b),
   items.map((_, i) => i),
 )
-for (const t of topics) for (const id of t.ids) assert.equal(t.reading, items[id].reading, String(id))
+// Open a relevant physical model without guessing at words in the passage.
+const toolForShelf = [
+  'groups',
+  'groups',
+  'blocks',
+  'blocks',
+  'groups',
+  'fractions',
+  'clock',
+  'line',
+  'groups',
+]
+const exceptions = new Map([
+  ...[5, 14, 23, 29, 33, 83, 85, 143, 156].map((id) => [id, 'line']),
+  ...[41, 89, 139].map((id) => [id, 'groups']),
+  ...[50, 51].map((id) => [id, 'coins']),
+])
+for (const [index, t] of topics.entries()) {
+  for (const id of t.ids) {
+    assert.equal(t.reading, items[id].reading, String(id))
+    if (t.reading) continue
+    const tool = exceptions.get(id) ?? toolForShelf[index]
+    assert.ok(tool, `Choose a maths tool for ${id}`)
+    items[id].tool = tool
+  }
+}
 const atlasData = { books, items, dialogue, paints, topics }
 await writeFile('godot/data/atlas.json', JSON.stringify(atlasData) + '\n')

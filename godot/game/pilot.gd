@@ -258,6 +258,10 @@ func set_phase(phase: String) -> void:
 		run.coins = []
 	if phase == "task":
 		run.seed = seed_for(active * 27 + int(run.at))
+		# A voice-guided first demonstration belongs in the adventure even if
+		# someone has already tried the same exercise through Quick play.
+		if active == 0 and run.replays == 0 and run.at in [0, 9, 18]:
+			run.seed = 0
 	store()
 
 

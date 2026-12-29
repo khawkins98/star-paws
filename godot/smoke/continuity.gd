@@ -40,6 +40,14 @@ func _profile() -> Pilot:
 func exercise() -> void:
 	await _new()
 	var pilot: Pilot = game.pilot
+	for item: Dictionary in pilot.atlas.items:
+		if not item.reading:
+			_check(item.tool in game.TOOLS, item.skill + " has an assigned model")
+	for id: int in [90, 147]:
+		_check(game._tool_for(pilot.atlas.items[id]) == 4, "times tables open groups")
+	_check(game._tool_for(pilot.atlas.items[151]) == 2, "hour question opens clock")
+	_check(game._tool_for(pilot.atlas.items[51]) == 1, "fares open coins")
+	pilot.counts["0"] = 1
 	pilot.start(0)
 	pilot.set_phase("flight")
 	game._friend("sprig")
@@ -50,6 +58,8 @@ func exercise() -> void:
 	await process_frame
 	game.world.open()
 	var board: Control = game.station
+	_check(board.cue == 4, "voice example is kept despite earlier practice")
+	pilot.counts.clear()
 	board.roster[1].pressed.emit()
 	_check(
 		board.helped and not board.done and _profile().run.support == Pilot.RETRY,
