@@ -4,3 +4,8 @@ dist/
 *.log
 .playwright/
 test-results/
+godot/.godot/
+godot/.mono/
+godot/export_credentials.cfg
+releases/
+*.tmp

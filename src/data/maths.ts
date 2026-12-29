@@ -28,7 +28,7 @@ export function maths(index: number, seed: number): Challenge {
       return {
         title: 'Find the right bay',
         skill: 'Place value',
-        text: `“I read hundreds first,” says Pip. The bay label for the ${supplies} says “${h} hundreds, ${t} tens and ${u} ones”.`,
+        text: `“I read hundreds first,” says Pip. The bay label for the ${supplies} says, “${h} hundreds, ${t} tens and ${u} ones”.`,
         ask: 'Which bay should Bit open?',
         choices: numbers(bay, h * 100 + u * 10 + t, t * 100 + h * 10 + u),
         hint: `Read left to right. ${h} hundreds make ${h * 100}. Add ${t} packs of ten, then the loose ones.`,
@@ -133,7 +133,7 @@ export function maths(index: number, seed: number): Challenge {
         text: `We start with ${a} ${supplies}. A shuttle drops off ${b} more. Bit then delivers ${c} to a shop.`,
         ask: 'How many do we have left?',
         choices: numbers(a + b - c, a + b, a + b + c),
-        hint: `Find the halfway total first. ${a} + ${b} = ${a + b}. Which part of that total goes to the shop?`,
+        hint: `Add the new delivery first. ${a} + ${b} = ${a + b}. Which part of that total goes to the shop?`,
         why: `${a} + ${b} = ${a + b} before Bit leaves. ${a + b} − ${c} = ${a + b - c} left on the list.`,
       }
     }
@@ -144,7 +144,7 @@ export function maths(index: number, seed: number): Challenge {
       return {
         title: 'Pack the last order',
         skill: 'Combine orders and find a gap',
-        text: `One stall needs ${a} ${supplies}. Another needs ${b}. Bit has already packed ${packed} for this order.`,
+        text: `One stall needs ${a} ${supplies}. Another needs ${b}. Bit has packed ${packed} of these so far.`,
         ask: 'How many more must we pack for both stalls?',
         choices: numbers(a + b - packed, a + b, a - packed),
         hint: `Combine both orders. ${a} + ${b} = ${a + b}. Take off the ones Bit has packed.`,
@@ -241,7 +241,7 @@ export function maths(index: number, seed: number): Challenge {
       return {
         title: 'Save half for the band',
         skill: 'Half of a quantity',
-        text: `A box holds ${total} ${snack}. Half the box is for the band. The picture shows their share.`,
+        text: `A box holds ${total} ${snack}. Half the treats are for the band. The picture shows their share.`,
         ask: 'How many treats should we save?',
         choices: numbers(total / 2, total - 2, total / 2 + 1),
         visual: { kind: 'fraction', total: 2, lit: 1 },
@@ -272,7 +272,7 @@ export function maths(index: number, seed: number): Challenge {
         ask: 'How many treats are left on the trays?',
         choices: numbers(count * 4 - crew, count * 4, count * 4 + crew),
         hint: `First count the whole trays. ${count} × 4 = ${count * 4}. What leaves the trays when the guests take their treats?`,
-        why: `${count * 4} − ${crew} = ${count * 4 - crew}. Every guest has a snack. Save a biscuit for Bit!`,
+        why: `${count * 4} − ${crew} = ${count * 4 - crew}. Every guest has a snack. Save one for Bit!`,
       }
     }
     // Festival Express. All times are on the same evening.
@@ -281,6 +281,14 @@ export function maths(index: number, seed: number): Challenge {
       const minute = pick(15, 30, 45, 0)
       const at = hour * 60 + minute
       const mark = minute ? minute / 5 : 12
+      const spoken =
+        minute === 0
+          ? `${hour} o’clock`
+          : minute === 15
+            ? `quarter past ${hour}`
+            : minute === 30
+              ? `half past ${hour}`
+              : `quarter to ${hour + 1}`
       return {
         title: 'Read the station clock',
         skill: 'Tell the time',
@@ -289,7 +297,7 @@ export function maths(index: number, seed: number): Challenge {
         choices: [clock(at), clock(at + 60), clock(at + (minute < 30 ? 30 : -30))],
         visual: { kind: 'clock', hour, minute },
         hint: 'Use the hour the short hand points to or just passed. Count in fives from 12 to the long hand.',
-        why: `The long hand points to ${mark}. That’s ${minute} minutes past ${hour}. Bit prints ${clock(at)}.`,
+        why: `The long hand points to ${mark}. That’s ${spoken}. Bit prints ${clock(at)}.`,
       }
     }
     case 19: {
@@ -373,7 +381,7 @@ export function maths(index: number, seed: number): Challenge {
       return {
         title: 'Sell a group ticket',
         skill: 'Multiply fares and add a fee',
-        text: `${count} friends get on at ${stop}. Each ticket costs ${fare}p. Their whole group pays one extra ${extra}p for a bike.`,
+        text: `${count} friends get on at ${stop}. Each ticket costs ${fare}p. They pay one extra fee of ${extra}p for a bike.`,
         ask: 'How much should Bit charge in total?',
         choices: [total, count * fare, count * (fare + extra)].map(pence),
         hint: `Count ${count} lots of ${fare}p first. The bike travels once. Add its fee just once too.`,
@@ -391,7 +399,7 @@ export function maths(index: number, seed: number): Challenge {
         text: `At ${stop}, we wait ${wait} minutes, ride for ${ride} minutes, then walk for ${walk} minutes to the market.`,
         ask: 'How many minutes does the whole trip take?',
         choices: numbers(all, wait + ride, wait + walk).map((n) => n + ' min'),
-        hint: 'Draw three jumps for the wait, the ride and the walk. Add the first two lengths, then add the last one.',
+        hint: 'Draw three jumps for the wait, the ride and the walk. Add the first two times, then add the last one.',
         why: `${wait} + ${ride} = ${wait + ride}. Add ${walk} to make ${all} minutes. The first passengers reach the square!`,
       }
     }

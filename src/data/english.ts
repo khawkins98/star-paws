@@ -73,7 +73,7 @@ const episodes: Episode[] = [
       why: 'A question ends with a question mark. “Who is there?” asks the bell. “Three detectives,” says Pip.',
     },
     {
-      text: 'The doorbell asks “Are you a parcel?” Bit replies “No.” Its next question has lost its end mark.',
+      text: 'The doorbell asks, “Are you a parcel?” Bit replies, “No.” The bell’s next question has lost its end mark.',
       ask: 'Which line ends like the bell’s first question?',
       choices: ['Do you knock?', 'Do you knock.', 'Do you knock,'],
       hint: 'Compare the end marks in the question and the answer. Which mark shows the bell wants a reply?',
@@ -260,7 +260,7 @@ const episodes: Episode[] = [
       why: '“Flew” puts the flight in the past. Our tiny caller might have wings!',
     },
     {
-      text: 'Bit checks yesterday’s camera log. “Today a moth flies. Yesterday a moth flew. Yesterday a tiny shape ___ behind a rock.”',
+      text: 'Bit compares two camera logs. “Today a moth flies. Yesterday a moth flew. Yesterday a tiny shape ___ behind a rock.”',
       ask: 'Which form of “hide” fits yesterday?',
       choices: ['hid', 'hides', 'hide'],
       hint: 'Try “Today it hides. Yesterday it ___.” The verb changes just as “flies” changes to “flew”.',
@@ -290,7 +290,7 @@ const episodes: Episode[] = [
     'Checking an idea',
     {
       text: '“Hello!” calls Pip. “Hello!” comes back. An echo repeats your words. A caller could say something new.',
-      ask: 'Pip asks “What colour is my scarf?” Which reply proves it’s no echo?',
+      ask: 'Pip asks, “What colour is my scarf?” Which reply proves it’s no echo?',
       choices: ['Red!', 'My scarf?', 'What colour?'],
       hint: 'Check the words Pip used. An echo might repeat only a piece. Which reply adds a word of its own?',
       why: 'Pip never said “red”. The caller answered his question. Pip gives his scarf a little wave.',
@@ -315,7 +315,7 @@ const episodes: Episode[] = [
     },
     {
       text: 'The caller likes soft sounds. Bit needs a label that means “making very little noise”. The dial is stuck on TUBA.',
-      ask: 'Which label is spelt correctly and means very little noise?',
+      ask: 'Which label is spelt correctly and means “making little noise”?',
       choices: ['quiet', 'quite', 'quyet'],
       hint: 'Listen for two beats, “qui” then “et”. “Quite” has one beat, like “kite”.',
       why: '“Quiet” ends in et. Bit turns the dial. The tuba gives one last tiny toot.',
@@ -386,7 +386,7 @@ const episodes: Episode[] = [
       ask: 'Build a question about the family’s location.',
       choices: ['Where', 'is', 'your', 'family?'],
       order: true,
-      hint: 'Borrow the first two words of Pip’s question. Ask about the people Flick wants to find.',
+      hint: 'Borrow the first two words of Pip’s question. Ask about the group Flick wants to find.',
       why: '“Where” asks for a place. Flick points to the Milky Way. That’s a lot of doorbells to ring.',
     },
     {
