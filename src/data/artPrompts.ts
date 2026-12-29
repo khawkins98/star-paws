@@ -37,3 +37,5 @@ export const adventures = {
 }
 export const badgeSheet =
   "Three isolated UI game medals laid out side by side in ONE HORIZONTAL ROW across a WIDE landscape 3:1 transparent sprite sheet. Premium 3D polished AAA sci-fi kids' collectible achievement badges. The badges are exact same size; each icon centered in its own third, x positions 16.67%, 50%, 83.3%, no overlap and generous transparent clear margins. Each medal has a beveled metal metallic gold rim, glossy enamel inset, tiny white glints, subtle star details, royal blue and red ribbons like tails peeking out below. LEFT medal: golden five-point star-shaped shield with a gold raised paw print in the center against glossy electric cobalt blue. MIDDLE medal: round raised gold crescent moon in front of two gold fireworks on ruby red enamel circle. RIGHT medal: a cute lavender baby dragon head with little golden horns and cyan eyes in front of a bright teal enamel gem. Bold silhouette, playful, studio lighting. Each medal is roundish in overall shape and fully visible. No letters, no text, no writing, no numbers. No background."
+
+export { artScenes } from './artScenes.ts'

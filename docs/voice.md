@@ -32,3 +32,28 @@ Pip, the fox co-pilot, narrates the rescue. Bit, the robot, explains steering in
 | 32.mp3 | Pip | 2.72 | Let's look for a clue together. |
 
 Cues 19–24 are reserved for the Moon Market story. These six scenes use on-screen text only.
+
+## Godot adventures
+
+The Godot build includes the original recordings under `godot/assets/audio/pip/` and adds 18 new story recordings with the same voice. Movement reminders are captions.
+
+| Cue | Place | Line |
+|---|---|---|
+| [33](../godot/assets/audio/pip/33.mp3) | Tidepool Wharf | Captain, Flick always counts the stars in that paw print before bed. Wait. Where did the stars go? Let’s wake the tide machines and find out! |
+| [34](../godot/assets/audio/pip/34.mp3) | Tidepool Wharf | The sea is ticking again! Bit, get off that wheel! Oh, he’s spotted something shiny out on Gear Reef. |
+| [35](../godot/assets/audio/pip/35.mp3) | Gear Reef | There! A flash of silver between the coral and the cogs. Can we turn that enormous wheel and get a closer look? |
+| [36](../godot/assets/audio/pip/36.mp3) | Gear Reef | It’s a scrap of silver paper! See those little folds? Something made of paper just sailed towards Storm Spire. |
+| [37](../godot/assets/audio/pip/37.mp3) | Storm Spire | Storm Spire! A lighthouse that runs on seawater. Let’s get a beam across those waves before our mystery sails away. |
+| [38](../godot/assets/audio/pip/38.mp3) | Storm Spire | A silver paper boat! And a leaf stamped on the sail. I know that seal, Captain. Someone at the Living Library sent this! |
+| [39](../godot/assets/audio/pip/39.mp3) | Canopy Bridge | Captain, the silver boat led us to a library in the treetops. The books have wings! Maybe one of them knows why our stars went out. |
+| [40](../godot/assets/audio/pip/40.mp3) | Canopy Bridge | Those flapping books were trying to warn us. Their pages fell into the Ink River! Bit, bring the biggest net we’ve got. |
+| [41](../godot/assets/audio/pip/41.mp3) | Ink River | Look at all that purple ink! If we rescue those pages, we can piece together what happened on the night the sky went dark. |
+| [42](../godot/assets/audio/pip/42.mp3) | Ink River | The pages all mention Wick, the keeper of the lanterns. And now the doors of the Starlight Archive are opening. Hello? Wick? |
+| [43](../godot/assets/audio/pip/43.mp3) | Starlight Archive | The whole sky fits inside this room! Someone’s curled up under the star map. I can see a copper foot and a little leaf poking out. |
+| [44](../godot/assets/audio/pip/44.mp3) | Starlight Archive | Wick wanted the baby moon moths to see their way home! With all those lights, they kept getting lost. Let’s build them one gentle lantern. |
+| [45](../godot/assets/audio/pip/45.mp3) | Sunforge | Captain, the moon moths need one soft light to follow home. Wick has a plan. We’re building a lantern in the heart of a tiny sun! |
+| [46](../godot/assets/audio/pip/46.mp3) | Sunforge | We did it! A little drop of sunshine in a jar. Now, how do we get that glow round a mountain? Bit, are those mirrors? |
+| [47](../godot/assets/audio/pip/47.mp3) | Mirror Vale | Mirror Vale! A hundred copies of my tail and every single one needs a brush. Let’s bounce our light round the mountain to the Aurora Gate. |
+| [48](../godot/assets/audio/pip/48.mp3) | Mirror Vale | Look, our beam made it all the way to the gate! Flick’s family can see it too. They’re coming to help! |
+| [49](../godot/assets/audio/pip/49.mp3) | Aurora Gate | I can hear tiny wings, Captain! Let’s guide every last moth through the Aurora Gate. Then Wick can turn the sky back on. |
+| [50](../godot/assets/audio/pip/50.mp3) | Aurora Gate | Every wing is home! The moths are tracing that paw print in the stars. Flick’s counting again. One, two… Fast asleep. Goodnight, Captain Lucian. |
