@@ -3,11 +3,15 @@ extends SceneTree
 ## Exercise the complete game. Only this process's test profile is ever saved.
 ## -- --realtime uses real flights, saved-state round trips and guided travel.
 ## -- --shots=/some/existing/directory captures milestones if rendering is on.
+## -- --return-trip tries the last variation at each station. Reduced motion,
+## a workshop build, unassisted steering and sentence repairs are enabled.
 const Game := preload("res://game/game.tscn")
 const Pilot := preload("res://game/pilot.gd")
 var game: Node
 var file := "user://campaign-%s.json" % OS.get_process_id()
 var realtime := false
+var return_trip := false
+var preset_count := 0
 var shots := ""
 var limit := 6
 var elapsed := 0
@@ -21,6 +25,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--realtime":
 			realtime = true
+		if arg == "--return-trip":
+			return_trip = true
 		if arg.begins_with("--shots="):
 			shots = arg.trim_prefix("--shots=")
 		if arg.begins_with("--chapters="):
@@ -71,7 +77,9 @@ func _read_back() -> void:
 	_check(snapshot.run.at == game.pilot.run.at, "station saved")
 	_check(snapshot.run.help == game.pilot.run.help, "hint persisted")
 	_check(snapshot.logbook.size() == mini(80, completed), "history length")
-	_check(snapshot.counts.size() == completed, "unique station count")
+	_check(snapshot.counts.size() == (preset_count if return_trip else completed), "unique station count")
+	if return_trip:
+		_check(snapshot.options.reduced and not snapshot.options.assist and snapshot.ship==game.pilot.ship,"workshop and settings persisted")
 
 
 func _line() -> void:
@@ -110,6 +118,9 @@ func _board(id: int) -> void:
 	await _wait(1.8)
 	await _snap("task-%03d" % id)
 	var q: Dictionary = board.q
+	if return_trip:
+		var variants:Array = game.pilot.atlas.items[id].variants
+		_check(game.seed_index==variants.size()-1,"last example loaded")
 	if realtime:
 		await _wait(3.0 + minf(4.0, q.text.length() / 32.0))
 	if step == 0:
@@ -137,9 +148,21 @@ func _board(id: int) -> void:
 			board.roster[int(q.visual.fault)].pressed.emit()
 		_:
 			if board.order:
-				for i in q.choices.size():
-					board.roster[i].pressed.emit()
-					await _wait(.38)
+				if return_trip:
+					for i in q.choices.size():
+						board.roster[q.choices.size()-1-i].pressed.emit()
+						await _wait(.58)
+					_check(board.repairing and not board.done and game.pilot.run.help,"sentence repair invited")
+					await _wait(1.7)
+					await _snap("repair-%03d"%id)
+					for i in q.choices.size():
+						if board.done: break
+						board.roster[board._gap()].pressed.emit()
+						await _wait(.69)
+				else:
+					for i in q.choices.size():
+						board.roster[i].pressed.emit()
+						await _wait(.38)
 			else:
 				if id % 5 == 1:
 					board.roster[1].pressed.emit()
@@ -241,6 +264,19 @@ func exercise() -> void:
 	root.add_child(game)
 	await _wait(.6)
 	_check(game.screen == "home" and game.pilot.active < 0, "clean profile")
+	if return_trip:
+		var pilot: Pilot=game.pilot
+		pilot.options.reduced=true
+		pilot.options.assist=false
+		pilot.ship=preload("res://hangar/blueprint.gd").PLANS[7]
+		pilot.paint=3
+		game._apply()
+		for i in limit:
+			pilot.progress[i].replays=1
+		for i in 27*limit:
+			pilot.counts[str(i)]=pilot.atlas.items[i].variants.size()-1
+		preset_count=pilot.counts.size()
+		pilot.store()
 	await _snap("opening")
 	for e in limit:
 		if e == 0:

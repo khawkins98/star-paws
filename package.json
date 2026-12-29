@@ -1,7 +1,7 @@
 {
   "name": "star-paws",
   "version": "1.0.0",
-  "description": "Three story adventures for learning maths and English through play.",
+  "description": "Star Paws, a six-episode Godot adventure and portable browser edition for learning maths and English.",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "dev": "vite",
@@ -10,6 +10,7 @@
     "portable": "node scripts/portable.mjs",
     "test:browser": "npm run portable && node tests/browser.mjs && node tests/quests.mjs && node tests/tools.mjs && node tests/shipyard.mjs",
     "game:data": "node game-tools/compile.mjs",
+    "game:english": "node --test game-tools/transfer/english.test.mjs && node game-tools/transfer/layout.mjs",
     "game:play": "godot --path godot",
     "game:check": "node game-tools/check.mjs"
   },

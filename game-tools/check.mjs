@@ -14,9 +14,18 @@ const tests = [
   ['hangar/test/smoke', 'ships'],
   ['workbench/test/suite', 'workbench'],
   ['workbench/test/integration', 'overlays'],
+  ['rail/test/route', 'tracks'],
+  ['rail/test/play', 'rail'],
+  ['courier/test/orders', 'weights'],
+  ['courier/test/smoke', 'courier'],
+  ['haven/test/checks', 'village'],
+  ['radio/test/suite', 'radio'],
+  ['radio/test/integration', 'channels'],
   ['smoke/continuity', 'saves'],
+  ['smoke/family', 'family'],
   ['smoke/catalogue', 'questions'],
   ['smoke/campaign', 'story'],
+  ['smoke/campaign', 'return'],
 ]
 const full = process.argv.includes('--full')
 const selected = process.argv.slice(2).filter((s) => !s.startsWith('--'))
@@ -46,9 +55,11 @@ try {
   engine(['--quit-after', '20'])
   for (const [path, name] of tests) {
     if (selected.length && !selected.includes(name)) continue
+    if (name === 'return' && !full && !selected.includes(name)) continue
     const args = ['--fixed-fps', '30', '--script', 'res://' + path + '.gd']
     if (full && name === 'questions') args.push('--', '--all')
     if (!full && name === 'story') args.push('--', '--chapters=1')
+    if (name === 'return') args.push('--', '--return-trip')
     console.log(name, engine(args))
   }
 } finally {
