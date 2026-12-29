@@ -207,7 +207,7 @@ const MANIFEST := [
 		"base": "LL.R.",
 		"target": 0,
 		"tip": "One pan has 1,250 g. Each side needs 1,750 g.",
-		"event": "The teapot sings. Nori’s ears wiggle.",
+		"event": "The teapot sings. Nori waves a fin.",
 		"kilos": [0, 4],
 	},
 	{

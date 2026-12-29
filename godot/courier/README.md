@@ -41,7 +41,7 @@ Each example assigns parcels in manifest order. L means left, R means right and 
 | 19 · Breakfast lift | 1 kg is 1,000 g. Two lots of 500 g make 1,000 g. | LRR. | 1 kg = 500 g + 500 g | The breakfast lift unfolds its wings. |
 | 20 · Jam jars | Read 1 kg as 1,000 g. What joins 250 g to get there? | RLL.. | 250 g + 750 g = 1 kg | The jars click into two little nests. |
 | 21 · A double helping | 2 kg is 2,000 g. Both pans show their totals in grams. | LRRR. | 2 kg = 1 kg + 750 g + 250 g | A pair of glowing buns floats into the lift. |
-| 22 · The great teapot | One pan has 1,250 g. Each side needs 1,750 g. | LLRLR | 1 kg + 250 g + 500 g = 750 g + 1 kg | The teapot sings. Nori’s ears wiggle. |
+| 22 · The great teapot | One pan has 1,250 g. Each side needs 1,750 g. | LLRLR | 1 kg + 250 g + 500 g = 750 g + 1 kg | The teapot sings. Nori waves a fin. |
 | 23 · Cloud napkins | One side is ready. Make another 2,000 g in two or three parcels. | L.RRR. | 2 kg = 1 kg + 250 g + 750 g | Just one more load. Nori stirs under her quilt. |
 | 24 · Breakfast in orbit | The lift holds 6,000 g. Find two ways to build 3,000 g. | LRRLLR | 2 kg + 250 g + 750 g = 1 kg + 1 kg + 1000 g | Nori wakes up! She blows a whole sky of stars for you. |
 
@@ -66,6 +66,8 @@ Before handoff, verify exact masses and all example placements, all hint routes,
 
 Tap a parcel and then a pan, or drag and release. A tap on the dock puts cargo back. On a keyboard or controller use the arrows or D-pad to focus, then Enter or A to select. While carrying a parcel, left and right choose a pan. Down chooses the dock. **Jobs** includes a worked example for every chapter. **Free play** keeps its own three arrangements.
 
+Look above the lift after each delivery. A heart clip holds Nori’s first blanket corner, wool lines the edge and a sleepy cloud cuddles up to her. The oven, sugar stars, icing, teapot and winged tray show what the next parcels make. The scene follows the job when replaying it from **Jobs**. With **Less motion** the finished pieces appear without the flight.
+
 The balance uses equal arms, level pan supports, a damped torsion spring and a computed load torque at a fixed physics tick. Exact integer totals decide whether the lift can go up. Taking a parcel off a pan changes its measured load immediately. The other pan registers the parcel on landing. A release outside the station recovers the original position.
 
 The host passes the saved dictionary to `configure` before adding the scene. The `changed` signal sends a standalone snapshot after a move, lesson or dispatch. Only the first successful delivery of each order awards three sparks. A delivery receipt restores the ending even after the flight is interrupted.
@@ -78,7 +80,7 @@ godot --headless --path . --script res://courier/test/smoke.gd
 godot --path . --script res://courier/test/play.gd
 ```
 
-The first check enumerates legal placements and verifies both the answer key and recovery from every arrangement. The scene check plays the complete route and free docks, including interrupted moves, JSON reload, a full pan and the final reveal. Supply a screenshot filename prefix after `--` to the scene check when running with a display.
+The first check enumerates legal placements and verifies both the answer key and recovery from every arrangement. The scene check plays the complete route and free docks, including interrupted moves, JSON reload, a full pan, all 24 changes to the sky and the final reveal. Supply a screenshot filename prefix after `--` to the scene check when running with a display.
 
 ## Mystery cargo design brief
 

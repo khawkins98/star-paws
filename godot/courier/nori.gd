@@ -14,9 +14,10 @@ const TEAL := 0x38dfef
 const LILAC := 0x8176fd
 const ROSE := 0xff738f
 const HEAD := Vector3(-.614, 0, 0)
+const MOUTH := HEAD + Vector3(0, -.094, .967)
 const SIZE := Vector3(1.54, .892, .958)
 
-var quilt: Node3D
+var quilt := preload("res://courier/quilt.gd").new()
 var tail: Node3D
 var fin: Node3D
 var asleep: Node3D
@@ -118,22 +119,7 @@ func _ready() -> void:
 		b.tube(GOLD, p, .114, .031, .18, O, .36, 9)
 		b.orb(ICE, p + Vector3.UP * .096, ONE * .043, O, .93)
 	body = Models.put(self, b)
-	b = B.new(1)
-	var shoulder := Vector3(.81, .021, -.177)
-	b.orb(0x6535a8, shoulder, Vector3(.679, .676, .698), O, .31, 33, 19, 0, PI, 0, TAU, 0xc164e4)
-	for i in 11:
-		var a := i * PI / 10
-		b.orb(GOLD, shoulder + Vector3(.575 * cos(a), -.286, .59 * sin(a)), ONE * .074, O, .83)
-	_star(b, shoulder + Vector3(.16, .233, .645), .145)
-	for p in [
-		Vector3(.334, .067, .61),
-		Vector3(.078, .411, .56),
-		Vector3(-.043, .038, .71),
-		Vector3(.405, .302, .476)
-	]:
-		b.orb(CREAM, shoulder + p, ONE * .024, O, .91)
-	quilt = Models.put(self, b)
-	quilt.hide()
+	add_child(quilt)
 	b = B.new(1)
 	for s: int in [-1, 1]:
 		b.orb(
@@ -229,20 +215,33 @@ func _face() -> void:
 		b.orb(0x289bbb, p + Vector3(0, -.113, .056), Vector3(.113, .087, .031), O, .88, 16, 8)
 		b.orb(CREAM, p + Vector3(.051, .078, .099), ONE * .064, O, 1)
 		b.orb(ICE, p + Vector3(-.062, -.06, .099), ONE * .03, O, 1)
-	var mouth := HEAD + Vector3(0, -.094, .967)
+	var mouth := MOUTH
 	b.orb(INK, mouth, Vector3(.18, .134, .021), O, .9, 18, 9)
 	b.orb(ROSE, mouth + Vector3(0, -.071, .019), Vector3(.124, .053, .015), O, .82, 14, 9)
 	awake = Models.put(self, b)
 
 
-func pose(t: float, rise: float, excited: float, reduced: bool) -> void:
+func pose(t: float, rise: float, excited: float, reduced: bool, gift := 0, settle := 0.) -> void:
+	quilt.pose(gift, t, settle if gift <= 6 else 0.)
 	awake.visible = rise > .5
 	asleep.visible = not awake.visible
 	if reduced:
+		tail.rotation.z = -.36
+		fin.rotation.z = .55 if gift >= 22 else 0.
 		return
 	var breath := sin(t * 1.762)
-	tail.rotation.z = -.42 + .163 * sin(t * 2.479) + excited * .31
+	tail.rotation.z = -.389 + .146 * sin(t * 2.479) + excited * .307
 	fin.rotation.z = .084 * cos(t * 2.263) + rise * (.512 + .23 * sin(t * 6.0))
+	if gift == 22:
+		fin.rotation.z += .473 + .294 * sin(t * 7.)
+	elif gift == 23:
+		fin.rotation.z += .159 + .206 * sin(t * 3.)
+	elif gift == 3:
+		fin.rotation.z -= settle * .655
 	body.scale.y = 1 + .016 * breath
-	rotation.z = .023 * breath + .076 * excited
+	rotation.z = .023 * breath + .063 * excited
 	rotation.y = .032 * sin(t * .71)
+	if gift in [12, 18]:
+		# Two short sniffs as the baking comes out.
+		rotation.y += .144 * settle
+		rotation.z += .037 * sin(17. * t) * settle

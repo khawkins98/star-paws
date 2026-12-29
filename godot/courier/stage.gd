@@ -38,8 +38,11 @@ var _needle: Node3D
 var _pans: Array[Node3D] = []
 var _crates: Array[Node3D] = []
 var _dock: Node3D
+var _docks: Dictionary[int,Node3D] = {}
+var _stock: Dictionary[int,Node3D] = {}
 var _whale := Nori.new()
-var _buns: Array[Node3D] = []
+var _planet: Node3D
+var _picnic := preload("res://courier/picnic.gd").new()
 var _turn := 0.0
 var _clock := 0.0
 var _aim := REST
@@ -54,11 +57,12 @@ var _flash_at := Vector2.ZERO
 var _launch := -1.0
 var _awake := 0.0
 var _wiggle := 0.
+var _near := 0.
 
 
 func build(config: Dictionary) -> void:
 	reduced = config.get("reduced", false)
-	# The skyline, clouds, ring planet and distant post offices are one
+	# The skyline, clouds and distant post offices are one
 	# cached illustration. Only the moving toys need a new 3D pass.
 	_poster.size = Vector2i(1600, 900)
 	_poster.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -81,8 +85,9 @@ func build(config: Dictionary) -> void:
 	_overlay = UI.view(self)
 	_overlay.draw.connect(_draw_overlay)
 	_world.add_child(_whale)
-	for i in 4:
-		_buns.append(Models.bun(_world, i >= 2))
+	_whale.quilt.stitch()
+	_planet = Scenery.planet(_world)
+	_world.add_child(_picnic)
 	_rocker = Models.rocker(_world)
 	_rocker.position = Scenery.point(PIVOT, 0)
 	Models.pedestal(_world).position = _rocker.position
@@ -111,7 +116,6 @@ func _camera(view: SubViewport, pixels: Vector2i, aa: bool) -> void:
 
 func setup(job: Order, board: String, delivered := false) -> void:
 	_wiggle = 0.
-	var swap := order != null and order.mystery != job.mystery
 	order = job
 	loadout = board
 	sent = delivered
@@ -129,16 +133,8 @@ func setup(job: Order, board: String, delivered := false) -> void:
 	_totals()
 	angle = _equilibrium()
 	var count := order.weights.size()
-	if is_instance_valid(_dock) and (_crates.size() != count or swap):
-		_dock.queue_free()
-		for item in _crates:
-			item.queue_free()
-		_crates.clear()
-	if _crates.is_empty():
-		_dock = Models.dock(_world, count - 1 if order.mystery else count)
-		_dock.position = Scenery.point(Vector2(800, 838), 2.52)
-		for i in count:
-			_crates.append(Models.lockbox(_world) if order.mystery and i == 0 else Models.crate(_world, i))
+	_outfit(count)
+	_picnic.prepare(0 if job.sandbox else job.index + 1)
 	centres.clear()
 	for i in count:
 		centres.append(_target(i))
@@ -151,6 +147,27 @@ func setup(job: Order, board: String, delivered := false) -> void:
 	_poster.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_sky.set_shader_parameter("starlight", _awake)
 	_update(0)
+
+
+# Retain the six painted crates, one lockbox and a dock per length.
+# Changing the tray capacity no longer rebuilds the existing cargo.
+func _outfit(count: int) -> void:
+	var length := count - int(order.mystery)
+	if _dock:
+		_dock.hide()
+	if not _docks.has(length):
+		_docks[length] = Models.dock(_world, length)
+		_docks[length].position = Scenery.point(Vector2(800, 838), 2.52)
+	_dock = _docks[length]
+	_dock.show()
+	for item in _crates:
+		item.hide()
+	_crates.clear()
+	for i in count:
+		var id := -1 if order.mystery and i == 0 else i
+		if not _stock.has(id):
+			_stock[id] = Models.lockbox(_world) if id < 0 else Models.crate(_world, i)
+		_crates.append(_stock[id])
 
 
 func _totals() -> void:
@@ -302,21 +319,29 @@ func _update(dt: float) -> void:
 	for i in centres.size():
 		_move(i, dt)
 	_fly(dt)
-	var wake := float(order.index == Order.JOURNEY - 1 and (_launch > .43 or sent))
-	if not reduced and not sent:
-		_awake = move_toward(_awake, wake, dt * 1.6)
-	var smile := maxf(0, sin(PI * _launch)) if _launch > 0 else 0.0
-	_whale.pose(_clock, _awake, smile, reduced)
-	_whale.quilt.visible = (
-		not order.sandbox and (order.index >= 6 or (order.index == 5 and (sent or _launch > .8)))
-	)
-	_food()
-	_whale.position = Scenery.point(
-		Vector2(770 + 37 * _awake, 231 + 41 * _awake + 4 * sin(_clock * 1.762)), -4.4
-	)
-	_whale.scale = Vector3.ONE * (.827 + .257 * _awake)
+	_delivery(dt)
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_overlay.queue_redraw()
+
+
+func _delivery(dt: float) -> void:
+	var feast := order.index == Order.JOURNEY - 1
+	var flight := -1. if reduced else _launch
+	if not reduced and not sent:
+		_awake = move_toward(_awake, float(feast and flight > .43), dt * 1.6)
+	var smile := sin(PI * flight) if flight > 0. else 0.
+	var gift := 0 if order.sandbox else order.index + int(sent or flight >= .62)
+	var settle := sin(PI * smoothstep(.62, 1., flight))
+	_whale.pose(_clock, _awake, smile, reduced, gift, settle)
+	_near = 1. if sent else smoothstep(.34, .95, flight)
+	# Make room for the winged lift as Nori wakes. Leave the beam,
+	# the level dial and the mass labels in their original positions.
+	var x := 770. - 38. * _near - 48. * _awake
+	var y := 231. + 13. * _near + 17. * _awake + 4. * sin(_clock * 1.762)
+	_whale.position = Scenery.point(Vector2(x, y), -4.4)
+	_whale.scale = Vector3.ONE * (.827 + .111 * _near + .128 * _awake)
+	_planet.visible = gift < 7
+	_picnic.pose(gift, _clock, _near, flight, feast, _whale.to_global(Nori.MOUTH))
 
 
 func redraw() -> void:
@@ -370,7 +395,12 @@ func _move(i: int, dt: float) -> void:
 	elif _launch >= 0 and where != ".":
 		var t := smoothstep(.0, .502 if order.index == Order.JOURNEY - 1 else .968, _launch)
 		if not reduced:
-			p = q.lerp(Vector2(792, 209), t) + Vector2(0, -153 * sin(PI * t))
+			var dest := (
+				Vector2(827, 220)
+				if order.index < 6 or order.index == Order.JOURNEY - 1
+				else Vector2(1268, 220)
+			)
+			p = q.lerp(dest, t) + Vector2(0, -131 * sin(PI * t))
 			scale_factor = maxf(.001, 1.0 - t)
 			crate.rotation.z = .33 * sin(PI * t)
 			z = 2.4
@@ -382,30 +412,6 @@ func _move(i: int, dt: float) -> void:
 	centres[i] = p
 	crate.position = Scenery.point(p, z)
 	crate.scale = Vector3.ONE * scale_factor
-
-
-func _food() -> void:
-	var picnic := order.index == Order.JOURNEY - 1
-	var serving: bool = order.index in [11, 17] and (sent or _launch > .42)
-	var coats := order.index >= 17
-	for i in _buns.size():
-		var roll := _buns[i]
-		roll.visible = (
-			(coats == (i >= 2)) and (serving or (picnic and not reduced and _launch > .23 and _launch < .88))
-		)
-		if not roll.visible:
-			continue
-		var side := 1 if i % 2 else -1
-		var origin := Vector2(458 if side < 0 else 1096, 275 + 8 * sin(_clock * 2.7 + side))
-		var travel := smoothstep(.50, .874, _launch) if picnic else 0.0
-		var growth := smoothstep(.23, .403, _launch) if picnic else smoothstep(.44, .9, _launch)
-		if sent:
-			growth = 1
-		var p := origin.lerp(Vector2(740, 314), travel)
-		p.y += 52 * sin(PI * travel)
-		roll.position = Scenery.point(p, 2.1)
-		roll.rotation.z = .168 * side * sin(_clock * 1.78)
-		roll.scale = Vector3.ONE * maxf(.001, growth * (1 - travel))
 
 
 func _fly(dt: float) -> void:
@@ -447,7 +453,7 @@ func _draw_overlay() -> void:
 		_caption(origin + Vector2(60, 29), "Dock", 30, UI.GOLD if held >= 0 else UI.PALE, 112)
 	if _awake < .5:
 		for i in 3:
-			var p := Vector2(557 - i * 22, 211 - i * 29 + sin(_clock * 1.5 - i) * 4)
+			var p := Vector2(557 - _near * 71 - i * 22, 211 - i * 29 + sin(_clock * 1.5 - i) * 4)
 			var px := 20 + i * 6
 			_overlay.draw_string_outline(
 				UI.TITLE, p, "z", HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color("584c9c")
@@ -541,7 +547,11 @@ func _twinkle() -> void:
 	for i in 84 if _awake > .25 else 24:
 		var a := i * 2.39
 		var p := Vector2(766, 213) + Vector2(cos(a), sin(a) * .35) * phase * (300 + ((i * 37) % 418))
+		if _awake < .25 and order.index >= 6 and order.index < Order.JOURNEY - 1:
+			p = Vector2(1269, 222) + Vector2(cos(a), sin(a) * .476) * phase * (218 + (i * 37) % 201)
 		if p.distance_to(Vector2(766, 213)) < 185 and t < .69:
+			continue
+		if _awake < .5 and p.distance_to(Vector2(466, 183)) < 73:
 			continue
 		var r := 8 + 4 * sin(i * 7 + _clock * 3.6)
 		_star(p, r, UI.GOLD if i % 2 else Color.WHITE)

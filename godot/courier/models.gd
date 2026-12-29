@@ -258,42 +258,13 @@ static func pilot(parent: Node3D, config: Dictionary) -> Node3D:
 	return rig
 
 
-static func bun(parent: Node3D, frosted: bool) -> MeshInstance3D:
+static func bun(parent: Node3D) -> MeshInstance3D:
 	var b := B.new(1)
 	b.orb(0xaa5026, O, Vector3(.58, .34, .47), O, .31, 28, 16, 0, PI, 0, TAU, 0xffdb74)
 	b.orb(0xe97824, Vector3(0, .098, 0), Vector3(.584, .28, .479), O, .31, 28, 16, 0, PI, 0, TAU, 0xffd961)
 	for i in 12:
 		var a := i * TAU / 12
 		var point := Vector3(.45 * sin(a), .21, .36 * cos(a))
-		b.orb(0xfff0ce if frosted else 0xffdd85, point, Vector3(.133, .14, .133), O, .45, 10, 6)
-	b.orb(
-		0xdbafff if frosted else 0xffce6e,
-		Vector3(0, .23, 0),
-		Vector3(.504, .205, .44),
-		O,
-		.48,
-		18,
-		10,
-		0,
-		PI,
-		0,
-		TAU,
-		0xfffbdb
-	)
-	if frosted:
-		for i in 3:
-			var a := i * TAU / 3
-			b.orb(
-				RUBY if i != 1 else VIOLET,
-				Vector3(.13 * cos(a), .456, .121 * sin(a)),
-				ONE * .127,
-				O,
-				.31,
-				14,
-				9
-			)
-			b.orb(IVORY, Vector3(.13 * cos(a) + .045, .518, .121 * sin(a) + .076), ONE * .031, O, .95)
-		for i in 9:
-			var a := i * TAU / 9
-			b.orb(ACQUA if i % 2 else GOLD, Vector3(.341 * sin(a), .362, .295 * cos(a)), ONE * .043, O, .78)
+		b.orb(0xffdd85, point, Vector3(.133, .14, .133), O, .45, 10, 6)
+	b.orb(0xffce6e, Vector3(0, .23, 0), Vector3(.504, .205, .44), O, .48, 18, 10, 0, PI, 0, TAU, 0xfffbdb)
 	return put(parent, b)

@@ -153,10 +153,12 @@ func _start() -> void:
 	_check(game.stage.sent and game._next.visible and "visit" in game._title.text, "resume receipt")
 	_check(game._mystery.visible and not game._mystery.disabled and game._score.visible, "receipt shortcuts")
 	_check(game._spark_count.text == str(sparks), "resume spark count")
+	_souvenirs(1)
 	await _capture("Receipt")
 	game._mystery.press()
 	_focused_button()
 	_check(game.order.mystery, "enter mystery from a receipt")
+	_souvenirs(0)
 	game._journey.press()
 	_check(game._received() and game._next.visible and sparks == Courier.REWARD, "recover same receipt")
 	game._open_job(0)
@@ -184,6 +186,7 @@ func _start() -> void:
 		if game.menu.visible:
 			game._taught(floori(id / 6.0))
 		_check(game.order.index == id and not game.order.sandbox, "progress %d" % id)
+		_souvenirs(id)
 		if id == 1:
 			_check("Which" in game._info.text and "1 kg" not in game._info.text, "invite a prediction first")
 		if id in [1, 5, 8, 11, 16, 19, 23]:
@@ -204,6 +207,7 @@ func _start() -> void:
 			await _capture("Mixed")
 		game._send.press()
 		_advance(2.2)
+		_souvenirs(id + 1)
 		if id == 1:
 			_check(game.order.tip in game._line.text, "model both solutions after delivery")
 			await _capture("MoonWool")
@@ -215,8 +219,10 @@ func _start() -> void:
 	_check(game.book.completed.size() == 24 and saved.completed.size() == 24, "all completions persist")
 	_new({"data": JSON.parse_string(JSON.stringify(saved))})
 	_check(game._epilogue.visible and game.stage._whale.awake.visible, "restore the final screen")
+	_souvenirs(24)
 	game._end.press()
 	_check(game.order.sandbox and game.loadout == free_state, "return to sandbox")
+	_souvenirs(0)
 	game._leave()
 	_check(exits == 1, "back")
 	cues.clear()
@@ -232,6 +238,40 @@ func _start() -> void:
 		"Star Freight • 24 jobs • 3 free sets • 36 weighings • ", sparks, " sparks • ", failures, " failures"
 	)
 	quit(1 if failures > 0 else 0)
+
+
+# What is on Nori and beside her must agree with the receipt, even
+# after a relaunch, a replay from Jobs, or a switch to an unrelated mode.
+func _souvenirs(n: int) -> void:
+	var blanket := game.stage._whale.quilt
+	var food := game.stage._picnic
+	_check(blanket.visible == (n > 0) and blanket.sewn == mini(6, n), "quilt %d" % n)
+	if n > 0:
+		_check(blanket.clasp.is_visible_in_tree(), "heart clip after first parcel")
+		_check(blanket.wool.visible == (n >= 2), "fleece")
+		_check(blanket.pillow.visible == (n >= 3), "cloud")
+		_check(blanket.warm.visible == (n >= 4) and blanket.cool.visible == (n < 4), "colour change")
+		_check(blanket.fringe.visible == (n >= 5), "tassel")
+		_check(blanket.stars.visible == (n >= 6), "star pattern")
+	_check(food.visible == (n >= 7) and game.stage._planet.visible == (n < 7), "orbital shelf %d" % n)
+	if n < 7:
+		return
+	if n < 12:
+		_check(food.oven.is_visible_in_tree() and food.fire.visible == (n >= 8), "spark stones")
+		_check(food.iron.visible == (n >= 9), "oven shelf")
+		_check(food.mixer.visible == (n == 10) and food.dough.visible == (n == 11), "dough")
+		return
+	_check(food.platter.is_visible_in_tree() and food.rolls.size() == 2, "breakfast")
+	for bun in food.rolls:
+		_check(bun.visible == (n < 24), "bun eaten")
+	for key: int in food.toppings:
+		for pastry: Node3D in food.toppings[key]:
+			_check(pastry.is_visible_in_tree() == (n >= key and n < 24), "topping %d" % key)
+	_check(food.drops[0].visible == (n == 14), "berry trail")
+	_check(food.wings[0].visible == (n >= 19) and food.jars.visible == (n >= 20), "winged jam tray")
+	if n in [19, 20, 21]:
+		_check((food.rolls[0].position.y > 0.) == (n < 21), "serve the floating buns")
+	_check(food.teapot.visible == (n >= 22) and food.napkins.visible == (n >= 23), "tea and napkins")
 
 
 func _mysteries() -> void:

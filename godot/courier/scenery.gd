@@ -80,7 +80,10 @@ static func distant(root: Node3D) -> void:
 				0xffe9e9
 			)
 	B.put(root, b.mesh(B.material(0x8895ee, .34, 2.52)))
-	b = B.new()
+
+
+static func planet(root: Node3D) -> Node3D:
+	var b := B.new()
 	var p := point(Vector2(1241, 181), -12.5)
 	b.orb(0xe258ae, p, ONE * .651, O, .36, 36, 22, 0, PI, 0, TAU, 0xffd66a)
 	for i in 3:
@@ -101,7 +104,7 @@ static func distant(root: Node3D) -> void:
 			O,
 			.74
 		)
-	B.put(root, b.mesh(B.material(0x9ca6fb, .25, .26)))
+	return B.put(root, b.mesh(B.material(0x9ca6fb, .25, .26)))
 
 
 static func _tower(b: B, p: Vector3, f: float, rng: RandomNumberGenerator) -> void:
