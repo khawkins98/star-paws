@@ -458,7 +458,7 @@ func _card(id: int, seed_index: int, flags: int = 0) -> void:
 	var clue := UI.label(
 		content,
 		Rect2(204, 820, 1192, 64),
-		"First hint    " + str(q.hint),
+		"First hint    " + preload("res://puzzles/model.gd").first_hint(q),
 		26,
 		UI.GOLD,
 		UI.BODY,

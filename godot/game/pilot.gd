@@ -8,6 +8,7 @@ const RETRY := 2
 const MATHS_TOOL := 4
 const DRAWING := 8
 const OLDER_HINT := 16
+const GUIDED := 32
 const SAVE := "user://captain.json"
 const DEFAULTS := {
 	"mute": false,
@@ -29,6 +30,7 @@ var sparks := 0
 var ship := ""
 var fleet: Dictionary = {}
 var projects: Dictionary = {}
+var plays: Dictionary = {}
 var outfit: Dictionary = {}
 var gadget := 0
 var draft := ""
@@ -117,6 +119,8 @@ func resume() -> void:
 	gadget = _integer(data, "gadget", 2)
 	if data.get("outfit") is Dictionary:
 		outfit = preload("res://locker/wardrobe.gd").new(data.outfit, sparks).save()
+	if data.get("plays") is Dictionary:
+		plays = preload("res://theatre/reel.gd").valid(data.plays)
 	paint = _integer(data, "paint", 4)
 	round = _integer(data, "round", 999999)
 	ship = _board(data.get("ship"))
@@ -190,11 +194,13 @@ func resume() -> void:
 
 static func _support_from(row: Dictionary) -> int:
 	if row.has("support"):
-		return _integer(row, "support", 31)
+		return _integer(row, "support", 63)
 	return OLDER_HINT if row.get("help") == true else 0
 
 
 static func support_label(flags: int) -> String:
+	if flags & GUIDED:
+		return "Retry and Pip" if flags & RETRY else "Try with Pip"
 	var hint: int = flags & (REQUESTED | RETRY)
 	if hint == (REQUESTED | RETRY):
 		return "Hint and retry"
@@ -231,6 +237,7 @@ func store() -> void:
 				"paint": paint,
 				"fleet": fleet,
 				"projects": projects,
+				"plays": plays,
 				"outfit": outfit,
 				"gadget": gadget,
 				"round": round,

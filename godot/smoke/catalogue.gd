@@ -27,7 +27,7 @@ func exercise() -> void:
 		for index: int in topic.ids:
 			journal.section = "list"
 			journal._card(index, 0)
-			assert(journal.content.get_child_count() == 6)
+			assert(journal.content.get_child_count() == 8)
 			assert(gui_focus() != null)
 			await process_frame
 	journal.queue_free()
@@ -43,6 +43,16 @@ func exercise() -> void:
 			var q: Dictionary = station.q
 			var mode: String = q.get("visual", {}).get("mode", "")
 			var demo: bool = i == 0
+			if mode not in ["build", "pack", "fix"]:
+				await process_frame
+				var px := 0
+				for button: Button in station.roster:
+					var caption: Label = button.get_node("Caption")
+					var actual := caption.get_rendered_font_size()
+					if actual < 24 or caption.get_line_count() > caption.get_visible_line_count():
+						push_error("Unreadable choice on %d.%d (%d px)" % [id, i, actual])
+					assert(not px or px == actual, "Typography mismatch on %d.%d" % [id, i])
+					px = actual
 			if mode in ["build", "pack"]:
 				if demo:
 					station._charge()
@@ -75,10 +85,14 @@ func exercise() -> void:
 			else:
 				if demo:
 					station._choose(1)
+					if q.get("visual", {}).get("kind") == "clock":
+						assert(station.model.help)
 					station._choose(2)
 					assert(station.helped and not station.done)
 				station._choose(0)
 			assert(station.done)
+			if id == 95:
+				assert(station.model.lit * 2 == station.model.count)
 			station._win()
 			checked += 1
 			assert(wins == checked)

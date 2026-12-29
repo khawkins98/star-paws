@@ -28,6 +28,21 @@ var left_label := ""
 var focus_index := -1
 
 
+static func first_hint(q: Dictionary) -> String:
+	if q.get("visual", {}).get("kind") != "clock":
+		return q.hint
+	var hour := int(q.visual.hour)
+	if int(q.visual.minute) == 0:
+		return (
+			"The short blue hand points to %d. The long orange hand points to 12, so it’s exactly on the hour."
+			% hour
+		)
+	return (
+		"The short blue hand has passed %d but hasn’t reached %d. From 12, count in fives along the orange edge."
+		% [hour, hour % 12 + 1]
+	)
+
+
 func show_model(spec: Dictionary) -> void:
 	kind = spec.kind
 	mode = spec.get("mode", "")
@@ -220,16 +235,29 @@ func _clock() -> void:
 	var centre := size * .5
 	draw_circle(centre, 115, UI.MINT, true, -1, true)
 	draw_circle(centre, 109, Color("fffef5"), true, -1, true)
+	var teaching := help or finished
+	var hour := floori(time / 60.) % 12
+	var minutes := time % 60
+	var hour_colour := Color("1a377b")
+	var minute_colour := Color("da4d25")
+	if teaching:
+		var start := hour * TAU / 12. - PI * .5
+		draw_arc(centre, 59., start, start + TAU / 12., 24, Color("d4e5ff"), 44., true)
+		draw_circle(centre + Vector2.UP.rotated(hour * TAU / 12.) * 78, 15., Color("b2d8ff"), true, -1, true)
+		if minutes:
+			draw_arc(centre, 101., -PI * .5, minutes * TAU / 60. - PI * .5, 80, Color("ffb880"), 6., true)
 	for i in 60:
 		var needle := Vector2.UP.rotated(TAU * i / 60.0)
 		var big := i % 5 == 0
-		draw_line(centre + needle * (93 if big else 98), centre + needle * 104, UI.INK, 3 if big else 2, true)
+		var mark := minute_colour if teaching and i > 0 and i <= minutes else UI.INK
+		draw_line(centre + needle * (93 if big else 98), centre + needle * 104, mark, 3 if big else 2, true)
 		if big:
 			_type(centre + needle * 78, str(12 if i == 0 else i / 5), 23, UI.INK)
 	var short := Vector2.UP.rotated(TAU * time / 720.0)
 	var long := Vector2.UP.rotated(TAU * time / 60.0)
-	_hand(centre, short, 51, 10, Color("1a377b"))
-	_hand(centre, long, 84, 6, Color("da4d25"))
+	_hand(centre, short, 42, 12, hour_colour)
+	_hand(centre, long, 59, 5, minute_colour)
+	draw_circle(centre + long * 99., 5., minute_colour, true, -1, true)
 	draw_circle(centre, 8, UI.INK, true, -1, true)
 
 

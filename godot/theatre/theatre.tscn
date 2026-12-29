@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://c0avkmib2af00"]
+
+[ext_resource type="Script" path="res://theatre/theatre.gd" id="1_g3b8i"]
+
+[node name="Theatre" type="Control" unique_id=434573444]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_g3b8i")

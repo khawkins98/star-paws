@@ -11,6 +11,7 @@ signal speech(cue: int)
 const UI := preload("res://ui/kit.gd")
 const Diagram := preload("res://puzzles/model.tscn")
 const Passage := preload("res://puzzles/passage.gd")
+const PipGuide := preload("res://puzzles/pip/guide.gd")
 const SHADE := Color("091741")
 const WIDTH := 1428
 var id := 0
@@ -22,6 +23,8 @@ var letter := false
 var model: Control
 var main: Panel
 var footer: Control
+var pip_guide: PipGuide
+var try_with_pip: Button
 var roster: Array[Button] = []
 var expected: Array[int] = []
 var guessed: Array[int] = []
@@ -124,6 +127,9 @@ func set_listening(cast: bool, device: bool) -> void:
 	if read_text:
 		read_text.visible = device
 		read_text.position.x = 908 if cast and cue else 1003
+	if pip_guide:
+		pip_guide.listen.visible = device
+		pip_guide.board.reduced = UI.reduced
 	heading.size.x = read_text.position.x - 300 if device else 830
 
 
@@ -230,32 +236,42 @@ func _choices() -> void:
 	var gap := 18
 	var width := (1326.0 - (n - 1) * gap) / n
 	roster.resize(n)
+	# All answers use the largest common size so typography gives no clues.
+	var shared_px := 39 if order else 47
+	for value in q.choices:
+		while shared_px > 23:
+			var bounds := UI.BOLD.get_multiline_string_size(
+				str(value), HORIZONTAL_ALIGNMENT_CENTER, width - 36, shared_px
+			)
+			if bounds.x <= width - 34 and bounds.y <= 87:
+				break
+			shared_px -= 1
 	for pos in n:
 		var i := numbers[pos]
 		var y := 520
 		var text: String = str(q.choices[i])
-		var short := text.length() < 10
 		var btn := UI.button(
 			main,
 			Rect2(51 + pos * (width + gap), y, width, 95),
-			text if short else "",
+			"",
 			_choose.bind(i),
 			"",
 			"blue",
 			47 if not order else 39,
 			text
 		)
-		if not short:
-			UI.label(
-				btn,
-				Rect2(17, 4, width - 34, 87),
-				text,
-				35,
-				Color.WHITE,
-				UI.BOLD,
-				HORIZONTAL_ALIGNMENT_CENTER,
-				true
-			)
+		var caption := UI.label(
+			btn,
+			Rect2(17, 4, width - 34, 87),
+			text,
+			shared_px,
+			Color.WHITE,
+			UI.BOLD,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			true
+		)
+		caption.name = "Caption"
+		caption.resize_font_to_fit = false
 		btn.tooltip_text = ""
 		btn.set_meta(&"pick", i)
 		roster[i] = btn
@@ -474,6 +490,11 @@ func _support(text: String, requested: bool = false) -> void:
 	hints += 1
 	helped = true
 	assisted.emit(requested)
+	if model and model.kind == "clock":
+		model.help = true
+		model.queue_redraw()
+		if hints == 1:
+			text = preload("res://puzzles/model.gd").first_hint(q)
 	if hints == 1:
 		speech.emit(13 if model and model.mode in ["count", "model"] else 32)
 	if repairing:
@@ -511,8 +532,22 @@ func _note(text: String, help: bool) -> void:
 	UI.art(strip, Rect2(-35, -16, 151, 151), "support" if help else "bit")
 	if text.is_empty():
 		text = "Take your time. You can ask Pip for a clue."
+	var guide := PipGuide.match_card(id, q.text) if not reading and not order else null
+	if guide:
+		if not help:
+			text = "Try it yourself or build it with Pip."
+		try_with_pip = UI.button(
+			strip, Rect2(777, 22, 262, 72), "Try with Pip", _open_guide.bind(guide), "Hand", "mint", 31
+		)
 	tips = UI.label(
-		strip, Rect2(136, 7, 899, 106), text, 28, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true
+		strip,
+		Rect2(136, 7, 622 if guide else 899, 106),
+		text,
+		28,
+		Color.WHITE,
+		UI.BODY,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
 	)
 	var tip := UI.button(
 		strip,
@@ -525,7 +560,30 @@ func _note(text: String, help: bool) -> void:
 	)
 
 	if help and not get_viewport().gui_get_focus_owner():
-		UI.focus(tip)
+		UI.focus(try_with_pip if guide else tip)
+
+
+func _open_guide(guide: GDScript) -> void:
+	if done or not main.visible:
+		return
+	main.hide()
+	if not pip_guide:
+		pip_guide = PipGuide.new()
+		UI.mount(self, pip_guide, UI.SCREEN)
+		pip_guide.setup(guide, id, q)
+		pip_guide.sound.connect(sound.emit)
+		pip_guide.read_requested.connect(command.emit.bind("reader"))
+		pip_guide.listen.visible = read_text and read_text.visible
+		pip_guide.back.connect(_close_guide)
+		helped = true
+		assisted.emit(true)
+	pip_guide.enter()
+
+
+func _close_guide() -> void:
+	pip_guide.hide()
+	main.show()
+	_focus_remaining()
 
 
 func _win() -> void:
@@ -536,6 +594,9 @@ func _win() -> void:
 	sound.emit("win")
 	won.emit(helped)
 	if model:
+		if id == 95:
+			# Show the valve after the crew has opened it halfway.
+			model.lit = int(model.count) >> 1
 		model.finish()
 	for i in roster.size():
 		if order or i == 0 and roster.size() == 3 and not (model and model.mode == "fix"):

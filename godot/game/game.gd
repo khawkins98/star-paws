@@ -12,6 +12,7 @@ const Hangar := preload("res://hangar/hangar.tscn")
 const Journal := preload("res://ui/journal.tscn")
 const Crew := preload("res://crew/crew.tscn")
 const Locker := preload("res://locker/locker.tscn")
+const Theatre := preload("res://theatre/theatre.tscn")
 const THEMES := [2, 4, 3, 5]
 var journal: Control
 var demo := false
@@ -161,6 +162,8 @@ func _go(kind: String, arg: int = 0) -> void:
 				preload("res://ui/credits.gd").show(pages, _deck.bind("settings"))
 		"locker":
 			_locker()
+		"theatre":
+			_theatre(arg)
 		"gadget":
 			pilot.gadget = arg
 			pilot.store()
@@ -480,7 +483,7 @@ func _escape() -> void:
 					_deck("quick")
 				"project":
 					_return_from_game()
-				"locker":
+				"locker", "theatre":
 					pages.get_child(0).leave()
 				"flight", "walk", "practice":
 					_pause_menu()
@@ -590,7 +593,10 @@ func _tool_for(item: Dictionary) -> int:
 
 
 func _helped(requested: bool) -> void:
-	_remember_help(Pilot.REQUESTED if requested else Pilot.RETRY)
+	var flag := Pilot.REQUESTED if requested else Pilot.RETRY
+	if station.pip_guide:
+		flag |= Pilot.GUIDED
+	_remember_help(flag)
 
 
 func _remember_help(flag: int) -> void:
@@ -968,7 +974,34 @@ func _archive(which: String, arg: int) -> void:
 			crew.back.connect(_go.bind("home"))
 			crew.explore.connect(_find_friend)
 			crew.chosen.connect(_select_friend)
+			crew.direct.connect(_theatre)
 			pages.add_child(crew)
+
+
+func _theatre(id: int) -> void:
+	var destination := screen
+	_blank("theatre")
+	var play := Theatre.instantiate()
+	pages.add_child(play)
+	play.sound.connect(sound.fx)
+	play.saved.connect(_record_show)
+	play.back.connect(_close_show.bind(destination, id))
+	play.setup(id, pilot.plays.get(str(id), {}))
+	sound.score(4)
+
+
+func _record_show(id: int, data: Dictionary) -> void:
+	pilot.plays[str(id)] = data
+	pilot.store()
+	pages.get_child(0).saved_ok = pilot.saved
+
+
+func _close_show(destination: String, id: int) -> void:
+	if destination == "crew":
+		_archive("crew", 0)
+		pages.get_child(0).select_friend(id)
+	else:
+		_deck("reward")
 
 
 func _find_friend(place: int) -> void:

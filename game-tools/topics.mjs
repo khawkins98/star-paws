@@ -38,7 +38,7 @@ export const topics = [
     'How can you show that the parts are equal?',
   ],
   [
-    'Clocks and durations',
+    'Clocks and how long things take',
     'Clock3',
     [45, 46, 47, 52, 53, 102, 103, 104, 151, 152],
     'What time did we start with? Can you show the jumps on a clock?',

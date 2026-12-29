@@ -302,6 +302,16 @@ func _reward() -> void:
 		box, Rect2(50, 278, 1018, 83), result, 31, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_CENTER, true
 	)
 	UI.art(box, Rect2(385, 376, 54, 54), "spark")
+	var actor := episode * 3 + floori((at - 1) / 9.)
+	UI.button(
+		box,
+		Rect2(48, 369, 304, 67),
+		"My play" if pilot.plays.has(str(actor)) else "Make a play",
+		go("theatre", actor),
+		"BookOpen",
+		"blue",
+		30
+	)
 	UI.label(
 		box,
 		Rect2(452, 372, 300, 64),
@@ -391,9 +401,9 @@ func _quick() -> void:
 		["Flight school", "Chase sparks, then try a new route.", "cover", "adventure", 0],
 		["Go exploring", "Walk an island and find a friend.", "zone0", "adventure", 1],
 		["Maths workshop", "Build, count and make change.", "market", "tools", 0],
-		["Maths missions", "Try three quick repairs.", "wharf", "practice", 0],
+		["Maths missions", "Three surprise maths puzzles.", "docks", "practice", 0],
 		["English missions", "Try three story puzzles.", "caves", "practice", 1],
-		["Choose a skill", "Pick any puzzle to try.", "canopy", "topics", 0]
+		["Choose a skill", "Clocks, spelling and more.", "wharf", "topics", 0]
 	]
 	for i in paths.size():
 		var pick: Array = paths[i]

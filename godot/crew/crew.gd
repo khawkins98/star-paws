@@ -3,6 +3,7 @@ extends Control
 signal back
 signal chosen(id: String)
 signal explore(place: int)
+signal direct(place: int)
 
 const UI := preload("res://ui/kit.gd")
 const Friend := preload("res://world/companion.gd")
@@ -140,6 +141,7 @@ func _profile() -> void:
 	var signplate := UI.panel(panel, Rect2(23, 20, 295, 49), Color("071536e6"), Color("77b9ef"), 23, 2)
 	UI.icon(signplate, Rect2(14, 9, 30, 30), "MapPin", UI.MINT)
 	where = UI.label(signplate, Rect2(54, 0, 228, 48), "", 25, WHITE, UI.BOLD, LEFT)
+	UI.button(panel, Rect2(322, 13, 203, 62), "Make a play", _direct, "BookOpen", "mint", 26)
 	UI.texture(panel, Rect2(30, 57, 476, 310), booth.stage.get_texture(), false)
 	# Tapping the floating model also works with touch emulation.
 	play = UI.button(panel, Rect2(53, 76, 430, 284), "", _hello, "", "clear", 34, "Say hello")
@@ -309,6 +311,15 @@ func _show_buddy() -> void:
 		i = index
 	_preview(i)
 	UI.focus(action)
+
+
+func _direct() -> void:
+	direct.emit(index)
+
+
+func select_friend(place: int) -> void:
+	_preview(place)
+	UI.focus(cards[place])
 
 
 func _update_action() -> void:
