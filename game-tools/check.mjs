@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-const godot = process.env.GODOT_EXE || 'godot'
+import { enginePath as godot } from './engine.mjs'
 const cwd = fileURLToPath(new URL('../godot/', import.meta.url))
 const scratch = mkdtempSync(join(tmpdir(), 'star-paws-it-'))
 const tests = [

@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { answers } from './answers.mjs'
 import { transfer } from './english.mjs'
+import { enginePath } from '../engine.mjs'
 
 const cases = Object.entries(answers).flatMap(([id, keys]) =>
   transfer(Number(id)).map((q, index) => ({ id: Number(id), index, q, key: keys[index] })),
@@ -14,7 +15,7 @@ const capture = process.argv[2]
 const renderer = capture ? ['--display-driver', 'x11', '--resolution', '1600x900'] : ['--headless']
 const cmd = [...renderer, '--audio-driver', 'Dummy', '--script', script]
 if (capture) cmd.push('--', capture)
-const result = spawnSync(process.env.GODOT_EXE || 'godot', cmd, {
+const result = spawnSync(enginePath, cmd, {
   cwd,
   encoding: 'utf8',
   timeout: 180000,

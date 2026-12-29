@@ -12,7 +12,9 @@
     "game:data": "node game-tools/compile.mjs",
     "game:maths": "node --test game-tools/audit/*.test.mjs",
     "game:english": "node --test game-tools/transfer/english.test.mjs game-tools/evidence/index.test.mjs && node game-tools/transfer/layout.mjs",
-    "game:play": "godot --path godot",
+    "game:play": "node game-tools/engine.mjs play",
+    "game:export": "node game-tools/engine.mjs export",
+    "game:preview": "vite preview --outDir releases/web --port 5189 --host 127.0.0.1 --strictPort",
     "game:check": "node game-tools/check.mjs"
   },
   "type": "module",
