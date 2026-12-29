@@ -124,11 +124,11 @@ export function library(index: number, seed: number): Challenge {
     case 3: {
       const [text, right, similar, third, why] = pick(
         [
-          'A tiny book has a spot on its wing. “Can I ___ your wing?” asks Pip. He wants to look at it.',
+          'A flying book lands beside Pip. “Can I ___ your wing?” he asks. He wants to look at it.',
           'see',
           'sea',
           'seem',
-          'We see with our eyes. A sea is a stretch of water.',
+          'To see, s-e-e, use your two eyes. The sea, s-e-a, is salt water.',
         ],
         [
           'The book sticks out a tiny tongue. Bit offers it a juicy ___ from the fruit bowl.',

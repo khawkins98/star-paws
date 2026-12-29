@@ -101,7 +101,7 @@ The job numbers below count from 1 within each story. For maths, the first answe
 | 11 | Rig the first mirror | 48 cm |
 | 12 | Trace the mirror path | 94 cm → 1 m → 108 cm → 110 cm |
 | 13 | Join the mirrors | 32 |
-| 14 | Fix a mirrored message | see<br>right<br>one<br>new<br>through |
+| 14 | Fix a mirrored message | sea<br>right<br>one<br>new<br>through |
 | 15 | Aim round the bend | 3 |
 | 16 | Compare the reports | The flash came first<br>The bell came first<br>They happened together<br>Gold shone first |
 | 17 | Catch the flash | 2:40 |

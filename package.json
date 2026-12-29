@@ -10,6 +10,7 @@
     "portable": "node scripts/portable.mjs",
     "test:browser": "npm run portable && node tests/browser.mjs && node tests/quests.mjs && node tests/tools.mjs && node tests/shipyard.mjs",
     "game:data": "node game-tools/compile.mjs",
+    "bank:check": "node --test question-bank/*.test.mjs",
     "game:maths": "node --test game-tools/audit/*.test.mjs",
     "game:english": "node --test game-tools/transfer/english.test.mjs game-tools/evidence/index.test.mjs && node game-tools/transfer/layout.mjs",
     "game:play": "node game-tools/engine.mjs play",

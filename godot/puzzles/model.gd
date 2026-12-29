@@ -16,6 +16,11 @@ var mode := ""
 var each := 1
 var count := 0
 var lit := 0
+var fraction_job := 0
+var amount := 0
+var counter_colour := Color("58deff")
+const SUN := preload("res://assets/icons/Sun.svg")
+const MOON := preload("res://assets/icons/Moon.svg")
 var fault := -1
 var time := 0
 var capacity := 0
@@ -43,7 +48,12 @@ static func first_hint(q: Dictionary) -> String:
 	)
 
 
-func show_model(spec: Dictionary) -> void:
+func show_model(spec: Dictionary, card := -1, text := "") -> void:
+	fraction_job = card
+	if card in [42, 43, 94, 159]:
+		amount = RegEx.create_from_string("[0-9]+").search(text).get_string().to_int()
+		if card in [94, 159]:
+			counter_colour = preload("res://puzzles/pip/sets.gd").counter_for(text)
 	kind = spec.kind
 	mode = spec.get("mode", "")
 	each = spec.get("each", 1)
@@ -220,15 +230,67 @@ func _group(box: Rect2, index: int) -> void:
 
 
 func _fraction() -> void:
-	var span := minf(150.0, 1110.0 / count)
+	var label := "Count the lit parts"
+	if amount:
+		label = ("One half" if count == 2 else "One quarter") + " of " + str(amount)
+	elif fraction_job == 95:
+		label = "Now" if not finished else "Half lit"
+	elif fraction_job == 141:
+		label = "Count the dark panels"
+	_type(Vector2(size.x * .5, 28), label, 33, ICE)
+	if amount and not help and not finished:
+		var pile := Rect2(13, 61, size.x - 26, 138)
+		_pill(pile, Color("102b6b"), 18, BLUE, 3)
+		_share(pile, amount)
+		_type(Vector2(size.x * .5, 224), "How many equal shares?", 30, ICE)
+		return
+	var span := (size.x - 26) / count
 	for i in count:
-		var rect := Rect2((size.x - count * span) * .5 + span * i, 37, span, 154)
+		var rect := Rect2(13 + span * i, 61, span, 138).grow(-3)
 		var on := i < lit
-		_pill(rect.grow(-2.5), UI.GOLD if on else SKY, 13, Color("fffbba") if on else UI.LINE, 3)
+		var colour := UI.GOLD if on else SKY
+		_pill(rect, colour.darkened(.4), 14, LIGHT if on else UI.LINE, 3)
+		_pill(rect.grow_individual(-3, -3, -3, -9), colour, 11)
 		var point := rect.get_center()
-		if on:
-			draw_line(point + Vector2(-24, 17), point + Vector2(12, -22), Color("fff0a3"), 9, true)
-			draw_line(point + Vector2(0, 21), point + Vector2(18, 1), Color("fff0a3"), 9, true)
+		if amount:
+			_share(rect, amount / count)
+		else:
+			var radius := minf(26, span * .32)
+			draw_texture_rect(
+				SUN if on else MOON, Rect2(point - Vector2(radius, radius + 3), Vector2.ONE * radius * 2),
+				false, Color("773715") if on else ICE
+			)
+	var detail := "%d equal parts" % count
+	if amount:
+		detail = "%d equal shares" % count if not finished else "%d in each share" % (amount / count)
+	elif fraction_job == 95 and not finished:
+		detail = "Goal   •   as many suns as moons"
+	elif finished:
+		var top := count - lit if fraction_job == 141 else lit
+		detail = "%d out of %d" % [top, count]
+		if 2 * top == count:
+			detail += "   =   one half"
+	_type(Vector2(size.x * .5, 224), detail, 31, UI.MINT if finished else ICE)
+
+
+func _share(rect: Rect2, number: int) -> void:
+	# All shares show the same number of individual objects. In a group
+	# of ten, two lines of five let a child count either by ones or by fives.
+	var rows := 1 if number <= 3 else 2 if number <= 10 else 3
+	if number == amount:
+		rows = ceili(float(number) / 14)
+	var cols := ceili(float(number) / rows)
+	var spacing := minf(38, (rect.size.x - 12) / cols)
+	var radius := spacing * .416
+	for i in number:
+		var row := i / cols
+		var in_row := mini(number - cols * row, cols)
+		var p := rect.get_center() + Vector2(
+			(i % cols - (in_row - 1) * .5) * spacing, (row - (rows - 1) * .5) * spacing - 4
+		)
+		draw_circle(p, radius + 1, SHADE, true, -1, true)
+		draw_circle(p, radius - 1, counter_colour, true, -1, true)
+		draw_circle(p - Vector2.ONE * radius * .28, radius * .24, Color.WHITE, true, -1, true)
 
 
 func _clock() -> void:

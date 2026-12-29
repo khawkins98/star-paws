@@ -1,6 +1,7 @@
 // The shipped game reads the compiled bank locally, including offline on Windows.
 import assert from 'node:assert/strict'
-import { writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, writeFile } from 'node:fs/promises'
+import { makeBank } from '../question-bank/compile.mjs'
 import { rescue } from './rescue.mjs'
 import { atlas } from './atlas.mjs'
 import { topics } from './topics.mjs'
@@ -62,7 +63,11 @@ for (let episode = 0; episode < 6; episode++) {
     assert.ok(variants.length >= 2)
     count += variants.length
     items.push({
-      episode, index, title, skill, reading,
+      episode,
+      index,
+      title,
+      skill,
+      reading,
       variants: reading ? variants : varyDistractors(items.length, variants),
     })
   }
@@ -108,5 +113,12 @@ for (const [index, t] of topics.entries()) {
     items[id].tool = tool
   }
 }
+const bank = makeBank(items, topics)
+for (const station of bank.stations) items[station.id].level = station.level
 const atlasData = { books, items, dialogue, paints, topics }
 await writeFile('godot/data/atlas.json', JSON.stringify(atlasData) + '\n')
+await mkdir('releases/questions', { recursive: true })
+await writeFile('releases/questions/bank.json', JSON.stringify(bank, null, 2) + '\n')
+for (const name of ['practice.mjs', 'README.md']) {
+  await copyFile('question-bank/' + name, 'releases/questions/' + name)
+}

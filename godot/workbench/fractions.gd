@@ -1,4 +1,4 @@
-extends "res://workbench/instrument.gd"
+extends "res://workbench/regroup.gd"
 ## Each row owns an equal length, however many pieces it is divided into.
 
 const NAMES := [
@@ -41,6 +41,9 @@ func _name(n: int, d: int) -> String:
 
 
 func _layout() -> void:
+	if folding():
+		fold_layout()
+		return
 	first = "tile0_0"
 	help = "Tap a piece to fill or empty it. Sweep along a strip to change more."
 	for r in 2:
@@ -48,6 +51,9 @@ func _layout() -> void:
 		var row: Array = state.rows[r]
 		var count := row.size()
 		var width := STRIP / count
+		var filled := row.count(true)
+		if filled > 0 and filled < count:
+			spot("fold%d" % r, Rect2(20 + 1165 * r, 188, 192, 52), _label(r))
 		spot("less%d" % r, Rect2(21, y + 85, 106, 77), ROWS[r] + " strip. Make fewer parts.")
 		spot("more%d" % r, Rect2(136, y + 85, 106, 77), ROWS[r] + " strip. Make more parts.")
 		for i in count:
@@ -59,6 +65,14 @@ func _layout() -> void:
 
 
 func _press(id: String, _at: Vector2) -> String:
+	if folding():
+		return fold_press(id)
+	if id.begins_with("fold"):
+		var which := int(id[-1])
+		var selected: Array = state.rows[which]
+		start_fold(selected.count(true), selected.size(), "blue" if which == 0 else "gold", "Back to strips", HUES[which])
+		note = "We lined up a copy of the filled pieces. The amount stays the same."
+		return "trade"
 	if id.begins_with("tile"):
 		var r := int(id[4])
 		var i := int(id.get_slice("_", 1))
@@ -77,6 +91,12 @@ func _press(id: String, _at: Vector2) -> String:
 		row[j] = j < filled
 	note = "%s strip now has %d equal parts. %d filled." % [ROWS[index], count, filled]
 	return "trade"
+
+
+func _label(row: int) -> String:
+	var tiles: Array = state.rows[row]
+	var action := "Simplify" if factor(tiles.count(true), tiles.size()) > 1 else "Split"
+	return action + " " + ROWS[row].to_lower()
 
 
 func _slide(id: String) -> void:
@@ -98,6 +118,9 @@ func _drop(id: String, at: Vector2) -> String:
 
 
 func _paint() -> void:
+	if folding():
+		fold_paint()
+		return
 	var rows: Array = _preview if dragging else state.rows
 	for r in 2:
 		var row: Array = rows[r]
@@ -133,7 +156,10 @@ func _paint() -> void:
 	var tag := "Both strips have the same amount filled"
 	if cmp != 0:
 		tag = "More of the %s strip is filled" % ("top" if cmp > 0 else "bottom")
-	words(tag, Rect2(277, 185, 875, 58), 30, MINT if not cmp else HUES[0 if cmp > 0 else 1])
+	for r in 2:
+		if "fold%d" % r in _valid:
+			key("fold%d" % r, _label(r), SEA, 23)
+	words(tag, Rect2(250, 185, 692, 58), 29, MINT if not cmp else HUES[0 if cmp > 0 else 1])
 	var comparison := (
 		"%d/%d  %s  %d/%d"
 		% [
@@ -144,7 +170,7 @@ func _paint() -> void:
 			rows[1].size()
 		]
 	)
-	words(comparison, Rect2(1186, 185, 207, 58), 28, MINT)
+	words(comparison, Rect2(948, 185, 213, 58), 28, MINT)
 
 
 func _fraction(centre: Vector2, n: int, d: int, colour: Color, font_size: int) -> void:

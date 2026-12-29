@@ -46,6 +46,14 @@ const NAMES := {
 }
 const ONCE := {44: "Serve", 51: "Bike", 98: "Bent", 106: "Anchor", 140: "Handle"}
 const SHARE_NAMES := {42: "Band", 43: "Train crew", 94: "Pump", 159: "New arrivals"}
+const PARTS := {2: "halves", 3: "thirds", 4: "quarters"}
+const FRACTIONS := {2: "One half", 3: "One third", 4: "One quarter"}
+const PILE := Rect2(44, 80, 896, 144)
+const POOL := Rect2(1020, 159, 344, 108)
+const STORY_COLOURS := {
+	"silver": "d0ddef", "purple": "bd91ff", "gold": "ffda5d", "amber": "ffb844",
+	"red": "ff727b", "pink": "ff92d2", "blue": "69baff", "green": "63e998"
+}
 enum Kind { SHARE, PACK, COUNT }
 
 var kind := Kind.COUNT
@@ -56,13 +64,25 @@ var name_tag := ""
 var unit := ""
 var last := ""
 var share := ""
+var objects := ""
+var counter_colour := SKY
 
 
-func prepare(card: int, n: Array[int], _text: String) -> void:
+static func counter_for(text: String) -> Color:
+	for key: String in STORY_COLOURS:
+		if key in text:
+			return Color(STORY_COLOURS[key])
+	return Color("58deff")
+
+
+func prepare(card: int, n: Array[int], text: String) -> void:
 	name_tag = NAMES[card]
 	unit = "p" if card == 51 else ""
 	last = ONCE.get(card, "")
 	share = SHARE_NAMES.get(card, "")
+	if share:
+		objects = "pearls" if card == 94 else "cushions" if card == 159 else "treats"
+		counter_colour = counter_for(text)
 	match card:
 		38, 41, 42, 43, 89, 94, 139, 159:
 			kind = Kind.SHARE
@@ -90,7 +110,11 @@ func prepare(card: int, n: Array[int], _text: String) -> void:
 
 
 func _initial() -> Dictionary:
-	return {"filled": [], "dealt": 0, "extra": loose == 0}
+	var start := {"filled": [], "dealt": 0, "extra": loose == 0}
+	if share:
+		start.split = 0
+		start.clue = false
+	return start
 
 
 func _full() -> bool:
@@ -106,6 +130,8 @@ func _subtotal() -> int:
 
 
 func result() -> String:
+	if choosing():
+		return ""
 	match kind:
 		Kind.SHARE:
 			return str(state.dealt)
@@ -137,7 +163,143 @@ func _action() -> String:
 	return "+ 1 " + name_tag.to_lower()
 
 
+# A fraction of a set has two different numbers to discover. Choose how
+# many equal groups to make before counting how many objects go in one.
+func choosing() -> bool:
+	return not share.is_empty() and state.split != groups
+
+
+func _whole() -> int:
+	return groups * each
+
+
+func _fraction_name() -> String:
+	return "one half" if groups == 2 else "one quarter"
+
+
+func _plan_choice() -> void:
+	first = "compare_parts"
+	var choice: int = state.split
+	var compare := "Hide clue" if state.clue else "See a clue"
+	spot(first, Rect2(1011, 298, 362, 103), compare)
+	for n in range(2, 5):
+		var rect := Rect2(24 + (n - 2) * 317, 258, 302, 146)
+		spot("split%d" % n, rect, "Make %d equal groups" % n)
+	if state.clue and choice:
+		help = "%d equal groups make %s. Try a different split." % [choice, PARTS[choice]]
+	elif state.clue:
+		help = "Each strip is one whole. The gold bit is one equal share."
+	else:
+		help = "How many equal groups do we need for %s?" % _fraction_name()
+	accessibility_live = AccessibilityServer.LIVE_POLITE
+	var line := "%d %s in all. " % [_whole(), objects]
+	if state.clue:
+		line += "One half is one of two equal parts. One quarter is one of four. "
+	accessibility_description = line + help
+
+
+func _choose_groups(id: String) -> String:
+	if id == first:
+		state.clue = not state.clue
+		return "click"
+	if not id.begins_with("split"):
+		return ""
+	state.split = int(id[-1])
+	state.clue = state.split != groups
+	return "click" if state.clue else "place"
+
+
+# A single collection is deliberately independent of the number of shares.
+# Keep the spacing uniform and the rows short enough to count up to 40.
+func _pile_positions(box: Rect2, total: int) -> Array[Vector2]:
+	var centres: Array[Vector2] = []
+	if total == 0:
+		return centres
+	var rows := ceili(total / 14.0)
+	var columns := ceili(float(total) / rows)
+	var pitch := minf(box.size.x / columns, box.size.y / rows)
+	for i in total:
+		var row := i / columns
+		var used := mini(columns, total - row * columns)
+		var x := i % columns - (used - 1) * .5
+		var y := row - (rows - 1) * .5
+		centres.append(box.get_center() + Vector2(x, y) * pitch)
+	return centres
+
+
+func _pile_objects(box: Rect2, total: int) -> void:
+	if not total:
+		return
+	var rows := ceili(total / 14.0)
+	var cols := ceili(float(total) / rows)
+	var radius := minf(32, minf(box.size.x / cols, box.size.y / rows) * .38)
+	for p in _pile_positions(box, total):
+		token(p, radius, counter_colour)
+
+
+func _bar(box: Rect2, count: int, show_part: bool) -> void:
+	var width := box.size.x / count
+	for i in count:
+		var gold := show_part and i == 0
+		var piece := Rect2(box.position.x + i * width + 2, box.position.y, width - 4, box.size.y)
+		panel(piece, GOLD if gold else TRIM, GOLD if gold else ICE, 8, 2)
+		if gold:
+			icon("Star", Rect2(piece.get_center() - Vector2.ONE * 13, Vector2.ONE * 26), INK)
+
+
+func _choice_picture() -> void:
+	words("%d %s in all" % [_whole(), objects], Rect2(39, 12, 905, 54), 39)
+	panel(Rect2(24, 73, 936, 162), INK, TRIM, 21)
+	_pile_objects(PILE, _whole())
+	for n in range(2, 5):
+		var id := "split%d" % n
+		var tile := area(id)
+		key(id, "", PURPLE if state.split == n else BLUE)
+		var x := tile.position.x + 14
+		words("%d groups" % n, Rect2(x, 267, 274, 60), 38)
+		_bar(Rect2(x, 333, 274, 45), n, false)
+	panel(Rect2(991, 6, 402, 416), DECK, TRIM, 24)
+	if state.clue:
+		var pick: int = state.split
+		# Compare the proposed cut with the target on matching wholes.
+		for i in 2:
+			var n: int = (pick if i == 0 else groups) if pick else 2 + i * 2
+			var y := 18 + i * 131
+			var caption: String = FRACTIONS[n]
+			if pick:
+				caption = ("You chose " if i == 0 else "You need ") + PARTS[n]
+			words(caption, Rect2(1012, y, 360, 56), 32, ICE, BOLD)
+			_bar(Rect2(1022, y + 61, 340, 50), n, true)
+	else:
+		words("Make", Rect2(1014, 29, 356, 66), 36, ICE, BOLD)
+		words(_fraction_name(), Rect2(1014, 90, 356, 76), 53, GOLD)
+		words("for the %s" % share.to_lower(), Rect2(1014, 161, 356, 63), 36, WHITE, BOLD)
+	key(first, "Hide clue" if state.clue else "See a clue", SEA, 36, "Eye")
+
+
+func _fraction_side() -> void:
+	var total := _whole()
+	var left := total - _subtotal()
+	var line := "1/%d of %d" % [groups, total]
+	panel(Rect2(991, 6, 402, 416), DECK, TRIM, 24)
+	words(line, Rect2(1002, 18, 380, 65), 44, GOLD)
+	if complete():
+		var quantity := "%d %s" % [each, objects]
+		words(quantity, Rect2(1009, 77, 366, 88), 54, MINT)
+		panel(Rect2(1010, 187, 364, 87), WELL, TRIM)
+		words("%d ÷ %d = %d" % [total, groups, each], Rect2(1022, 187, 340, 87), 43)
+		key(first, "All done", OFF, 40, "Check")
+	else:
+		words("%d left to share" % left, Rect2(1007, 86, 370, 59), 32, ICE, BOLD)
+		panel(Rect2(1010, 150, 364, 127), WELL, TRIM)
+		_pile_objects(POOL, left)
+		key(first, "1 to each", BLUE, 37)
+
+
 func _layout() -> void:
+	if choosing():
+		_plan_choice()
+		return
 	first = "build"
 	spot(first, Rect2(1011, 298, 362, 103), _action() if not complete() else "Groups complete")
 	if kind != Kind.PACK:
@@ -146,6 +308,8 @@ func _layout() -> void:
 			spot("tray%d" % i, _template(i), "%s %d. %s." % [name_tag, i + 1, description])
 		if loose > 0:
 			spot("extra", EXTRA, "%s. Add %d%s once." % [last, loose, unit])
+		if share and not complete():
+			spot("reserve", POOL, "Deal one to each group", false, false)
 	elif not _full() and state.extra:
 		spot("pool", Rect2(24, 23, 277, 380), "Move a group of %d" % each, true, false)
 		spot("next", _template(state.filled.size()), "Use one more group", false, false)
@@ -156,7 +320,7 @@ func _layout() -> void:
 			Kind.SHARE:
 				help = "All shared out. Count just one group to check."
 				if share:
-					help = "Count the gold share. That one goes to the %s." % share.to_lower()
+					help = "Count the tray with the gold rim. That’s for the %s." % share.to_lower()
 			Kind.PACK:
 				help = "All pieces matched. Count the full groups."
 			_:
@@ -169,7 +333,7 @@ func _layout() -> void:
 	elif kind == Kind.SHARE:
 		help = "One round gives one to every group. Keep the shares equal."
 		if share:
-			help = "Deal one to each group. The gold tray is one equal share."
+			help = "Deal one to each of the %d groups. Keep them equal." % groups
 	elif kind == Kind.PACK:
 		if state.extra:
 			help = "Tap or drag %d at a time. Count the full groups you make." % each
@@ -183,9 +347,14 @@ func _layout() -> void:
 			help += " Each dot is 1p."
 		elif loose:
 			help += " Save the last step."
+	if share:
+		var line := "%d equal groups. %d in each. %d left. " % [groups, state.dealt, _whole() - _subtotal()]
+		accessibility_description = line + help
 
 
 func _press(id: String, _at: Vector2) -> String:
+	if choosing():
+		return _choose_groups(id)
 	if complete():
 		note = "Everything fits. Try your answer or undo a step."
 		return "click"
@@ -232,6 +401,9 @@ func _ghost(_id: String) -> void:
 
 func _paint() -> void:
 	panel(Rect2(7, 6, 970, 416), WELL, TRIM, 24)
+	if choosing():
+		_choice_picture()
+		return
 	if kind == Kind.PACK:
 		if not state.extra:
 			var total := groups * each + loose
@@ -250,7 +422,10 @@ func _paint() -> void:
 			_tray(i)
 		if loose > 0:
 			_once()
-	_side()
+	if share:
+		_fraction_side()
+	else:
+		_side()
 
 
 func _once() -> void:
@@ -301,6 +476,8 @@ func _tray(i: int) -> void:
 	panel(box, Color("433568") if special else DECK, GOLD if special else hue.darkened(0.35), 16, 3)
 	var centre := box.get_center()
 	var title := share if special else "%s %d" % [name_tag, i + 1]
+	if share:
+		title = ("%s  •  1/%d" % [share, groups]) if special else ("Another 1/%d" % groups)
 	var inset := 72 if kind == Kind.PACK else 98
 	var frame := Rect2(box.position + Vector2(16, 6), Vector2(box.size.x - inset - 26, 42))
 	words(title, frame, 27, hue, TITLE, HORIZONTAL_ALIGNMENT_LEFT)
@@ -326,7 +503,9 @@ func _tray(i: int) -> void:
 			draw_circle(p, radius, ICE, false, 2, true)
 			draw_line(p + Vector2(-1, 1) * radius, p + Vector2(1, -1) * radius, ICE, 3, true)
 		else:
-			token(p, radius, SKY if share and not special else GOLD)
+			token(p, radius, counter_colour if share else GOLD)
+			if share and j == count - 1 and _pulse > 0.0:
+				draw_circle(p, radius + 3, Color(WHITE, _pulse), false, 4, true)
 
 
 func _side() -> void:

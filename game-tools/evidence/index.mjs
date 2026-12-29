@@ -269,7 +269,7 @@ const clues = {
     ['the first mirror.', 'On the way down,'],
   ],
   148: [
-    ['with his eyes.'],
+    ['Waves crash'],
     ['went left.', 'the other way.'],
     ['a single beam'],
     ['a fresh panel.'],

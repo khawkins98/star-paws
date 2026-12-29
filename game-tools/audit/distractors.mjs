@@ -45,7 +45,6 @@ function alternatives(id, { visual, text, choices }) {
     // Stop one round early when sharing, halving or filling boxes.
     case 38:
     case 42:
-    case 43:
     case 82:
     case 86:
     case 89:
@@ -57,6 +56,8 @@ function alternatives(id, { visual, text, choices }) {
     case 158:
     case 159:
       return [null, n - 1]
+    case 43:
+      return [null, n === 3 ? 4 : n - 1] // Four groups or four in each group?
     case 41:
       return [b % 2 === 0 ? b / 2 : a, a] // Make two shares or report the number of visitors.
     case 44:

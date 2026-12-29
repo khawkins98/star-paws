@@ -310,12 +310,12 @@ export function lantern(index: number, seed: number): Challenge {
     case 13: {
       const [text, gap, right, b, c, reason] = pick(
         [
-          'Bit must check the lamp with his eyes.',
-          'Can you ___ the light?',
-          'see',
+          'Waves crash below the cliff. Bit checks the lamp.',
+          'Aim the light across the ___.',
           'sea',
+          'see',
           'seen',
-          'To see is to use your eyes. The sea is water.',
+          'The waves are in the sea, spelt s-e-a. We see with our eyes, s-e-e.',
         ],
         [
           'The beam went left. Now it must turn the other way.',

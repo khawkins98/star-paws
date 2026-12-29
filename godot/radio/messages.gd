@@ -458,23 +458,23 @@ const CAVES := [
 	[
 		[
 			"Looking out",
-			"Pip looks for water. Put the matching sounds in their places.",
-			"Homophones sound alike. A pair is two. A pear is fruit. Meaning decides.",
+			"Pip looks out of the cave. Which words fit his message?",
+			"Homophones sound the same. I wear a pair of boots. I eat a juicy pear.",
 			"I can | the blue |.",
 			["see", "sea"],
 			[],
-			"Use your eyes first. The last gap needs a place full of water.",
-			"See is what our eyes do. Sea is the water. A wave rolls into the cave."
+			"Think of two eyes and two e’s. Which gap says what Pip can do?",
+			"We see (s-e-e) with our eyes. The sea (s-e-a) is salt water. A wave rolls into the cave."
 		],
 		[
 			"A blue wave",
 			"Bit points to the water. Which word belongs in each gap?",
-			"Homophones sound alike. A pair is two. A pear is fruit. Meaning decides.",
+			"A pear grows on a tree. A pair of socks goes on my feet. The other words help me choose.",
 			"The | is all I can |.",
 			["sea", "see"],
 			[],
-			"The first gap names the water. The second says what eyes do.",
-			"Sea names the water. See is what Bit can do. A wave rocks his boat."
+			"Which gap names the water? Look for the letters ea, as in beach.",
+			"A wave on the sea (s-e-a) rocks Bit’s boat. All he can see (s-e-e) is water!"
 		],
 	],
 	[

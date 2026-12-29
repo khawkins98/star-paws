@@ -45,6 +45,15 @@ func reveal(enabled: bool) -> void:
 	_redraw()
 
 
+func fill_word(answer: String) -> void:
+	# All spelling gaps hold one word. Keep the child's evidence on screen.
+	for i in words.size():
+		if "___" in words[i]:
+			words[i] = words[i].replace("___", answer)
+	accessibility_name = "Tap a clue to mark it. " + " ".join(words)
+	_redraw()
+
+
 func _begin() -> void:
 	if UI.pad:
 		cursor = 0

@@ -121,6 +121,18 @@ func speak(cue: int) -> void:
 		voice.play()
 
 
+func spell(word: String) -> AudioStreamPlayer:
+	speak(0)
+	if opts.mute or not opts.voice:
+		return null
+	var path := "res://assets/audio/words/%s.mp3" % word.replace("’", "")
+	if not ResourceLoader.exists(path):
+		return null
+	voice.stream = load(path)
+	voice.play()
+	return voice
+
+
 func stage_line(id: int, line: int) -> void:
 	speak(0)
 	if opts.mute or not opts.voice or line < 0:

@@ -32,6 +32,8 @@ func show_page(player: Pilot, which: String, index: int = 0) -> void:
 			_reward()
 		"quick":
 			_quick()
+		"build":
+			_build()
 		"club":
 			_club()
 		"cast":
@@ -489,16 +491,97 @@ func _quick() -> void:
 			UI.focus(btn)
 	UI.button(
 		self,
-		Rect2(74, 788, 716, 75),
-		"Word Works   •   Fix Bit’s radio",
+		Rect2(74, 788, 466, 75),
+		"Word Works",
 		go("project", 1),
 		"Radio",
-		"mint",
+		"blue",
 		34
 	)
 	UI.button(
-		self, Rect2(807, 788, 713, 75), "More games in the Clubhouse", go("club"), "Gamepad2", "blue", 33
+		self, Rect2(564, 788, 466, 75), "Build with Pip", go("build"), "Hand", "mint", 34
 	)
+	UI.button(
+		self, Rect2(1054, 788, 466, 75), "More games", go("club"), "Gamepad2", "blue", 33
+	)
+
+
+func _build() -> void:
+	UI.backdrop(self, "hangar", .78)
+	back("quick")
+	purse()
+	heading("Build with Pip", "Try it with your hands first")
+	var examples := [
+		[95, "Simplify fractions", "Light half the valve. Join the pieces."],
+		[43, "Share a tray", "Find one quarter of the treats."],
+		[53, "Cross the hour", "Ride the train, then walk."],
+		[70, "Missing letters", "Patch a word, one gap at a time."],
+		[75, "One or many?", "Turn one puppy into puppies."],
+		[111, "Sound-alikes", "Same sound. Which spelling?"]
+	]
+	for i in examples.size():
+		var pick: Array = examples[i]
+		var card := UI.button(
+			self, Rect2(74 + 490 * (i % 3), 155 + 332 * (i / 3), 466, 305),
+			"", go("build_first", pick[0]), "", "dark", 33, pick[1]
+		)
+		card.tooltip_text = ""
+		card.accessibility_description = pick[2]
+		var tint := UI.MINT if i < 3 else Color("dfbaff")
+		UI.panel(card, Rect2(15, 15, 436, 163), Color("06153b"), Color("244782"), 22, 2)
+		_sample(card, pick[0])
+		UI.label(card, Rect2(17, 179, 432, 64), pick[1], 42, Color.WHITE, UI.TITLE)
+		UI.label(card, Rect2(21, 242, 424, 45), pick[2], 25, tint, UI.BOLD)
+		UI.arrive(card, i * .04)
+		if i == 0:
+			UI.focus(card)
+	UI.label(self, Rect2(160, 813, 1280, 60), "Build a picture together. Then try the puzzle.", 31, UI.PALE)
+
+
+func _sample(card: Button, id: int) -> void:
+	match id:
+		95, 43:
+			for i in 4:
+				var lit := i == 0 or i == 1 and id == 95
+				var tile := UI.panel(
+					card, Rect2(52 + 92 * i, 47, 86, 99), UI.GOLD if lit else Color("204183"),
+					Color("fff7a4") if lit else UI.LINE, 16, 3
+				)
+				if id == 95:
+					UI.icon(tile, Rect2(17, 23, 52, 52), "Sun" if lit else "Moon", UI.INK if lit else UI.PALE)
+				else:
+					for j in 3:
+						UI.icon(tile, Rect2([10, 44, 27][j], 19 if j < 2 else 54, 31, 31), "Star", UI.INK if lit else UI.PALE)
+		53:
+			var clock := preload("res://puzzles/model.gd").new()
+			UI.mount(card, clock, Rect2(118, -19, 230, 230))
+			clock.scale = Vector2(.63, .63)
+			clock.show_model({"kind": "clock", "hour": 7, "minute": 50})
+			UI.icon(card, Rect2(60, 67, 60, 60), "Ticket", UI.GOLD)
+			UI.icon(card, Rect2(346, 67, 60, 60), "Footprints", UI.MINT)
+		70:
+			for i in 3:
+				var tile := UI.panel(
+					card, Rect2(87 + 101 * i, 48, 89, 96), Color("44317c") if i == 1 else Color("2150a0"),
+					UI.GOLD if i == 1 else UI.LINE, 18, 3
+				)
+				UI.label(tile, Rect2(2, 0, 85, 90), ["P", "?", "p"][i], 66, UI.GOLD if i == 1 else Color.WHITE, UI.BOLD)
+		75, 111:
+			for i in 2:
+				var picture := preload("res://puzzles/pip/spell/pictures.gd").new()
+				picture.subject = ["puppy", "puppies"][i] if id == 75 else ["see", "sea"][i]
+				UI.mount(card, picture, Rect2(-20 + i * 206, 16, 300, 160))
+				picture.scale = Vector2(.78, .78)
+				if id == 75:
+					picture.position.x -= 36 if i == 0 else 0
+					picture.scale = Vector2(.70, .70)
+				else:
+					picture.pivot_offset_ratio = Vector2.ZERO
+					picture.position = Vector2(32 + 206 * i, 27)
+					picture.scale = Vector2(.55, .55)
+					UI.label(card, Rect2(21 + 206 * i, 108, 187, 49), ["S E E", "S E A"][i], 35, UI.GOLD, UI.BOLD)
+			if id == 75:
+				UI.icon(card, Rect2(169, 78, 40, 40), "ArrowRight", UI.GOLD)
 
 
 func _choose_place() -> void:

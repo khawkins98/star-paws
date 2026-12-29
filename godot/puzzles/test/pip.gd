@@ -28,15 +28,19 @@ const CASES := [
 	48,
 	50,
 	51,
+	52,
 	53,
 	82,
+	85,
 	86,
 	89,
 	92,
 	93,
 	94,
 	95,
+	96,
 	98,
+	99,
 	101,
 	102,
 	103,
@@ -52,6 +56,7 @@ const CASES := [
 	149,
 	151,
 	152,
+	156,
 	158,
 	159
 ]
@@ -101,6 +106,8 @@ func _check(condition: bool, rule: String) -> void:
 
 # Work forward using only moves the learner has. Read the key afterwards.
 func _next(board: Instrument) -> String:
+	if board.first == "compare_parts":
+		return "split%d" % board.groups
 	if board is Guide.Lights:
 		return "assist"
 	if board is Change:
@@ -160,7 +167,7 @@ func _variants(bank: Dictionary) -> void:
 			_check(opening == board.state, "reset restores story quantities")
 			board.free()
 			count += 1
-	_check(count >= 2072, "expected every supported variant")
+	_check(count >= 2273, "expected every supported variant")
 	_check(Guide.match_card(50, "A different story with 123.") == null, "unfamiliar template")
 
 

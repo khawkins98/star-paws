@@ -241,7 +241,7 @@ export function maths(index: number, seed: number): Challenge {
       return {
         title: 'Save half for the band',
         skill: 'Half of a quantity',
-        text: `A box holds ${total} ${snack}. Half the treats are for the band. The picture shows their share.`,
+        text: `A box holds ${total} ${snack}. Half the treats are for the band. The café keeps the rest.`,
         ask: 'How many treats should we save?',
         choices: numbers(total / 2, total - 2, total / 2 + 1),
         visual: { kind: 'fraction', total: 2, lit: 1 },
@@ -254,9 +254,9 @@ export function maths(index: number, seed: number): Challenge {
       return {
         title: 'Pack a quarter to go',
         skill: 'Quarter of a quantity',
-        text: `A tray holds ${total} ${snack}. Take one quarter for the train crew. Their share is lit up.`,
+        text: `A tray holds ${total} ${snack}. Take one quarter of the treats for the train crew.`,
         ask: 'How many treats go to the train?',
-        choices: numbers(total / 4, total / 2, total - 4),
+        choices: numbers(total / 4, total / 2, total === 12 ? 4 : total - 4),
         visual: { kind: 'fraction', total: 4, lit: 1 },
         hint: `One quarter is one of four equal shares. Halve ${total} to get ${total / 2}. Then halve that again.`,
         why: `${total} ÷ 4 = ${total / 4}. Four shares of ${total / 4} make the whole tray. Train snacks packed!`,

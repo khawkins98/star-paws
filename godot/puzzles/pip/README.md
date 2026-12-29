@@ -1,5 +1,7 @@
 # Try with Pip
 
+For the current activities, see [the illustrated teaching guide](../../../docs/visual-learning.md) and [homophone guidance](../../../docs/teaching-english.md). Quick play can open the model first. The ordinary station can also offer one during a puzzle.
+
 Lucian can count, but a missed tap, a clock crossing the hour or a second operation may make it hard to keep going. Let him rebuild the current job with Pip, see one thing change at a time and decide when to try the question again. The aim is to explain what each number means. A correct tap alone tells us little about understanding.
 
 ## Teaching brief
@@ -35,6 +37,8 @@ The fraction guide uses the same four, six or eight equal windows as the questio
 
 ## Checking the models
 
-The seven models cover 44 of the station jobs, with 2,072 variants in the current bank. Each uses the visible numbers in its own story template or the values of the original clock or fraction diagram. The original questions and answer keys remain in the atlas. The regression script follows the available moves and then checks each result against its key.
+The numeric guides cover 49 jobs and 2,273 variants. The [comparison board](ordering.gd) covers 12 more jobs and 532 ordered maths variants. The [spelling guide](spelling.gd) covers 31 variants across six English jobs. These are voluntary models. The station owns the reward. The underlying [question bank](../../../question-bank/README.md) keeps the answer, interaction and support separate.
+
+Use `npm run game:check -- guidance regroup shares ordering spelling words` for the whole family. The wording of a maths problem can be part of its model. When extending a template, test that the quantities, units and operation are still interpreted correctly. Check that the story, player answer, review and adult guide all agree.
 
 Run `node game-tools/check.mjs guidance` from the repository root. To capture the running stations, run `godot --script res://puzzles/test/pip.gd -- /path/to/existing/directory` from the Godot directory on a display. Append `--clock` for the clock comparison, `--fractions` for valves and shades, or `--edges` for larger quantities and unusual times.

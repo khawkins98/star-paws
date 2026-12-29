@@ -22,6 +22,11 @@ const tests = [
   ['workbench/test/suite', 'workbench'],
   ['workbench/test/integration', 'overlays'],
   ['puzzles/test/pip', 'guidance'],
+  ['puzzles/test/ordering', 'ordering'],
+  ['puzzles/test/spelling', 'spelling'],
+  ['puzzles/test/voice_words', 'words'],
+  ['puzzles/test/regroup', 'regroup'],
+  ['puzzles/test/shares', 'shares'],
   ['puzzles/test/clues', 'clues'],
   ['puzzles/receiver/test', 'receiver'],
   ['rail/test/route', 'tracks'],
@@ -62,6 +67,9 @@ function engine(args, timeout = 600000) {
   return lines.split('\n').at(-1)
 }
 try {
+  for (const name of selected) {
+    if (!tests.some(([, suite]) => suite === name)) throw new Error('Unknown test suite ' + name)
+  }
   console.log(engine(['--version']))
   engine(['--import'])
   engine(['--quit-after', '20'])

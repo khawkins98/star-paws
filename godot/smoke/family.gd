@@ -39,6 +39,37 @@ func _done(state: Review) -> int:
 	return n
 
 
+func _levels() -> void:
+	var journal: Control = game.journal
+	var atlas: Dictionary = game.pilot.atlas
+	for i in atlas.topics.size():
+		journal._list(i, 0)
+		var topic: Dictionary = atlas.topics[i]
+		for level: String in ["start", "practise", "stretch", "all"]:
+			var btn: Button = journal.content.get_node("Level")
+			btn.pressed.emit()
+			btn = journal.content.get_node("Level")
+			_check(btn.has_focus() and btn.accessibility_name.ends_with(level.capitalize()), "level focus")
+			var count := 0
+			for id: int in topic.ids:
+				if level == "all" or atlas.items[id].level == level:
+					count += 1
+			_check(count > 0, "can always play")
+			var played := 0
+			for child: Button in journal.content.find_children("*", "Button", false, false):
+				if child.position.x == 157:
+					played += 1
+			_check(played == mini(6, count), "page size")
+		journal._change_level()
+	journal._list(15, 0)
+	journal._change_level()
+	journal._change_level()
+	journal._change_level()
+	_button("Play two puzzles")
+	_check(game.screen == "practice" and game.pack.size() == 2, "launch filtered practice")
+	_check(78 in game.pack and 148 in game.pack, "only stretch spelling")
+
+
 func exercise() -> void:
 	game = Game.instantiate()
 	var pilot: Pilot = game.pilot
@@ -136,6 +167,7 @@ func exercise() -> void:
 	game._escape()
 	await process_frame
 	_check(game.journal.section == "shelves" and game.journal.subject == 1, "return to English")
+	_levels()
 	game._go("episode", 2)
 	game._go("project", 1)
 	await process_frame

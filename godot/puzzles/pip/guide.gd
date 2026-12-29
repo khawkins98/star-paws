@@ -10,14 +10,18 @@ const UI := preload("res://ui/kit.gd")
 const Instrument := preload("res://workbench/instrument.gd")
 const ReadClock := preload("res://puzzles/pip/read_clock.gd")
 const Lights := preload("res://puzzles/pip/lights.gd")
+const Spelling := preload("res://puzzles/pip/spelling.gd")
+const Ordering := preload("res://puzzles/pip/ordering.gd")
+const Sets := preload("res://puzzles/pip/sets.gd")
 const MODELS := [
 	ReadClock,
 	Lights,
+	preload("res://puzzles/pip/paths.gd"),
 	preload("res://puzzles/pip/stock.gd"),
 	preload("res://puzzles/pip/journey.gd"),
 	preload("res://puzzles/pip/change.gd"),
 	preload("res://puzzles/pip/gap.gd"),
-	preload("res://puzzles/pip/sets.gd")
+	Sets
 ]
 
 static var _digits := RegEx.create_from_string("[0-9]+")
@@ -27,6 +31,9 @@ var close: Button
 var listen: Button
 var prompt: Label
 var ask: Label
+var question_text := ""
+var question_task := ""
+var reader_available := false
 
 
 # Each supported station is one authored template. Read its quantities directly
@@ -38,7 +45,22 @@ static func match_card(card: int, text: String) -> GDScript:
 	return null
 
 
-static func build(model: GDScript, card: int, question: Dictionary) -> Instrument:
+static func for_station(card: int, question: Dictionary) -> GDScript:
+	if card in Spelling.CARDS:
+		return Spelling
+	if card in Ordering.CARDS and question.get("order"):
+		return Ordering
+	return match_card(card, question.text)
+
+
+static func build(model: GDScript, card: int, question: Dictionary, order: Array[int] = []) -> Instrument:
+	var instrument: Instrument = model.new()
+	if model == Ordering:
+		instrument.prepare_order(card, question, order)
+		return instrument
+	if model == Spelling:
+		instrument.prepare_word(card, question)
+		return instrument
 	var facts: Array[int] = []
 	if model == ReadClock:
 		facts = [int(question.visual.hour), int(question.visual.minute)]
@@ -47,13 +69,14 @@ static func build(model: GDScript, card: int, question: Dictionary) -> Instrumen
 	else:
 		for m in _digits.search_all(question.text):
 			facts.append(int(m.get_string()))
-	var instrument: Instrument = model.new()
 	instrument.prepare(card, facts, question.text)
 	return instrument
 
 
-func setup(model: GDScript, card: int, question: Dictionary) -> void:
-	board = build(model, card, question)
+func setup(model: GDScript, card: int, question: Dictionary, order: Array[int] = []) -> void:
+	question_text = question.text
+	question_task = question.ask
+	board = build(model, card, question, order)
 	board.sound.connect(_feedback)
 	var panel := UI.panel(self, Rect2(48, 37, 1504, 810), Color("0a1c50fc"), Color("82cfef"), 40, 4)
 	UI.art(panel, Rect2(15, -12, 144, 144), "support")
@@ -81,16 +104,45 @@ func setup(model: GDScript, card: int, question: Dictionary) -> void:
 
 func enter() -> void:
 	show()
+	_refresh_prompt()
 	board.reduced = UI.reduced
-	if board.complete():
+	if board.complete() and not board is Ordering and not (board is Lights and board.folding()):
 		UI.focus(close)
 	else:
 		board.focus_first()
 	UI.arrive(self, 0, 10)
 
 
+func set_exit(caption: String) -> void:
+	close.get_node("Caption").text = caption
+	close.accessibility_name = caption
+
+
+func _refresh_prompt() -> void:
+	if board is Sets and board.share:
+		ask.text = "How many equal groups will you make?" if board.choosing() else question_task
+	if board is Spelling:
+		if board.writing():
+			prompt.text = "A message arrives from the boat. Two words sound the same."
+			ask.text = "Which spelling goes in each space?"
+		elif board.review and board.complete():
+			prompt.text = question_text.replace("___", board.answer)
+			ask.text = "Read the message aloud. Which part helped you?"
+		else:
+			prompt.text = question_text
+			ask.text = question_task
+		listen.visible = reader_available and not board.writing() and not board.review
+	# Save the brightest next action for when there is a model to take back.
+	var ready_to_leave: bool = board.complete() and not (board is Lights and board.folding())
+	var ink := Color(UI.SWATCH["gold"][3]) if ready_to_leave else Color.WHITE
+	close.theme_type_variation = &"GoldDeck" if ready_to_leave else &"BlueDeck"
+	close.get_child(0).modulate = ink
+	close.get_node("Caption").add_theme_color_override("font_color", ink)
+
+
 func _feedback(kind: String) -> void:
 	sound.emit(kind)
+	_refresh_prompt()
 	# After a completed build or an hour jump, the previous action may no
 	# longer be useful. Keep the route out of the model clear on a D-pad.
 	_focus_after_move.call_deferred()
@@ -99,9 +151,11 @@ func _feedback(kind: String) -> void:
 func _focus_after_move() -> void:
 	if not is_visible_in_tree() or close.get_focus_mode_with_override() == FOCUS_NONE:
 		return
-	if board is ReadClock and board.complete() and UI.pad:
+	if board is Lights and board.folding():
+		return
+	if (board is ReadClock or board is Ordering) and board.complete() and UI.pad:
 		board.focus_first()
-	elif board.complete() and UI.pad:
+	elif board.complete() and (UI.pad or board is Spelling):
 		UI.focus(close)
 	elif not get_viewport().gui_get_focus_owner():
 		board.focus_first()

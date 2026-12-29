@@ -26,6 +26,11 @@ var main: Panel
 var footer: Control
 var pip_guide: PipGuide
 var try_with_pip: Button
+var diagram_tap: Button
+var review: Button
+var reviewed := false
+var spell: Callable
+var next: Button
 var roster: Array[Button] = []
 var expected: Array[int] = []
 var guessed: Array[int] = []
@@ -135,6 +140,8 @@ func setup(
 
 func set_listening(cast: bool, device: bool) -> void:
 	auto_speak = cast
+	if pip_guide and pip_guide.board is PipGuide.Spelling:
+		pip_guide.board.enable_audio(spell, cast)
 	if receiver:
 		receiver.set_reduced(UI.reduced)
 	if done:
@@ -151,8 +158,11 @@ func set_listening(cast: bool, device: bool) -> void:
 		read_text.visible = device
 		read_text.position.x = 908 if cast and cue else 1003
 	if pip_guide:
+		pip_guide.reader_available = device
 		pip_guide.listen.visible = device
 		pip_guide.board.reduced = UI.reduced
+		if pip_guide.board is PipGuide.Spelling:
+			pip_guide.listen.visible = device and not pip_guide.board.writing()
 	heading.size.x = read_text.position.x - 300 if device else 830
 
 
@@ -171,6 +181,10 @@ func _model(kind: String, zone: Dictionary) -> void:
 	if pods:
 		UI.label(
 			main, Rect2(67, 110, 1294, 61), q.text, 32, UI.PALE, UI.BODY, HORIZONTAL_ALIGNMENT_CENTER, true
+		)
+	elif kind == "fraction":
+		UI.label(
+			main, Rect2(76, 123, 660, 256), q.text, 36, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true
 		)
 	else:
 		UI.label(
@@ -191,15 +205,29 @@ func _model(kind: String, zone: Dictionary) -> void:
 		if kind == "clock":
 			model.position = Vector2(923, 137)
 			model.size.x = 390
+		elif kind == "fraction":
+			model.position = Vector2(769, 125)
+			model.size = Vector2(591, 252)
 		else:
 			model.position = Vector2(762, 180)
-			model.scale = Vector2(.46, .60) if kind == "fraction" else Vector2(.46, .46)
+			model.scale = Vector2(.46, .46)
 			if kind == "groups":
 				model.position.y += 14
 	model.touched.connect(_fix)
 	model.counted.connect(_count)
 	model.sound.connect(sound.emit)
-	model.show_model(q.visual)
+	model.show_model(q.visual, id, q.text)
+	if kind == "fraction":
+		var guide := PipGuide.for_station(id, q)
+		if guide:
+			diagram_tap = UI.button(
+				model, Rect2(Vector2.ZERO, model.size), "", _open_guide.bind(guide),
+				"", "clear", 30, "Build with Pip"
+			)
+			# The labelled Try with Pip button is already on the keyboard route.
+			diagram_tap.focus_mode = FOCUS_NONE
+			diagram_tap.tooltip_text = ""
+			UI.icon(diagram_tap, Rect2(9, 4, 39, 39), "Hand", UI.MINT)
 
 
 func _story_card(scene: String, place: String) -> void:
@@ -302,6 +330,8 @@ func _choices() -> void:
 		)
 		caption.name = "Caption"
 		caption.resize_font_to_fit = false
+		if id in PipGuide.Lights.CARDS:
+			_fraction_choice(btn, caption, text, width)
 		btn.tooltip_text = ""
 		btn.set_meta(&"pick", i)
 		# The pointer left by Finish or Try another can be right over an
@@ -310,6 +340,21 @@ func _choices() -> void:
 		_neutral_hover(btn)
 		roster[i] = btn
 	UI.focus(roster[numbers[0]])
+
+
+func _fraction_choice(btn: Button, caption: Label, fraction: String, width: float) -> void:
+	# Explicit link between written notation and the two counts, on every option.
+	var parts := fraction.split("/")
+	var phrase := "%s out of %s" % [parts[0], parts[1]]
+	btn.accessibility_name = phrase
+	caption.text = phrase
+	caption.position.x = 128
+	caption.size.x = width - 162
+	caption.add_theme_font_size_override("font_size", 37)
+	for line in 2:
+		UI.label(btn, Rect2(37, 2 + line * 47, 86, 43), parts[line], 37, Color.WHITE, UI.BOLD)
+	var bar := ColorRect.new()
+	UI.mount(btn, bar, Rect2(44, 46, 72, 4))
 
 
 func _neutral_hover(btn: Button) -> void:
@@ -547,6 +592,9 @@ func _support(text: String, requested: bool = false) -> void:
 	hints += 1
 	helped = true
 	assisted.emit(requested)
+	if model and model.amount:
+		model.help = true
+		model.queue_redraw()
 	if model and model.kind == "clock":
 		model.help = true
 		model.queue_redraw()
@@ -590,22 +638,32 @@ func _note(text: String, help: bool) -> void:
 	UI.art(strip, Rect2(-35, -16, 151, 151), "support" if help else "bit")
 	if text.is_empty():
 		text = "Take your time. You can ask Pip for a clue."
-	var guide := PipGuide.match_card(id, q.text) if not reading and not order else null
+	var guide := PipGuide.for_station(id, q)
 	var available := reading_passage != null and not reading_passage.clues.is_empty()
+	var both := guide != null and available
 	if guide:
-		if not help:
+		var title := "Try with Pip"
+		if guide == PipGuide.Spelling:
+			title = "Build word"
+		if not help and guide == PipGuide.Spelling:
+			text = "Try the word or build it with Pip."
+		elif not help and guide == PipGuide.Ordering:
+			text = "Tap a piece or compare them with Pip."
+		elif not help:
 			text = "Try it yourself or build it with Pip."
 		try_with_pip = UI.button(
-			strip, Rect2(777, 22, 262, 72), "Try with Pip", _open_guide.bind(guide), "Hand", "mint", 31
+			strip, Rect2(640, 22, 222, 72) if both else Rect2(777, 22, 262, 72),
+			title, _open_guide.bind(guide), "Hand", "mint", 29 if both else 31
 		)
-	elif available:
+	if available:
 		find_clues = UI.button(
-			strip, Rect2(777, 22, 262, 72), "Show clues", _toggle_clues, "Highlighter", "blue", 31
+			strip, Rect2(878, 22, 222, 72) if both else Rect2(777, 22, 262, 72),
+			"Show clues", _toggle_clues, "Highlighter", "blue", 28 if both else 31
 		)
 		_clue_caption()
 	tips = UI.label(
 		strip,
-		Rect2(136, 7, 622 if guide or available else 899, 106),
+		Rect2(136, 7, 492 if both else 622 if guide or available else 899, 106),
 		text,
 		28,
 		Color.WHITE,
@@ -615,12 +673,12 @@ func _note(text: String, help: bool) -> void:
 	)
 	var tip := UI.button(
 		strip,
-		Rect2(1060, 22, 259, 72),
+		Rect2(1116, 22, 209, 72) if both else Rect2(1060, 22, 259, 72),
 		"More help" if help else "Hint",
 		_support.bind(q.hint, true),
 		"Lightbulb",
 		"dark",
-		33
+		28 if both else 33
 	)
 
 	if help and not get_viewport().gui_get_focus_owner():
@@ -666,22 +724,58 @@ func _open_guide(guide: GDScript) -> void:
 		return
 	main.hide()
 	if not pip_guide:
-		pip_guide = PipGuide.new()
-		UI.mount(self, pip_guide, UI.SCREEN)
-		pip_guide.setup(guide, id, q)
-		pip_guide.sound.connect(sound.emit)
-		pip_guide.read_requested.connect(command.emit.bind("reader"))
-		pip_guide.listen.visible = read_text and read_text.visible
-		pip_guide.back.connect(_close_guide)
+		_make_guide(guide)
+		pip_guide.reader_available = read_text and read_text.visible
+		pip_guide.listen.visible = pip_guide.reader_available
 		helped = true
 		assisted.emit(true)
 	pip_guide.enter()
 
 
+func _make_guide(guide: GDScript) -> void:
+	pip_guide = PipGuide.new()
+	UI.mount(self, pip_guide, UI.SCREEN)
+	pip_guide.setup(guide, id, q, numbers)
+	pip_guide.sound.connect(sound.emit)
+	pip_guide.read_requested.connect(command.emit.bind("reader"))
+	pip_guide.back.connect(_close_guide)
+	if pip_guide.board is PipGuide.Spelling:
+		pip_guide.board.enable_audio(spell, auto_speak)
+
+
+func model_first() -> void:
+	var guide := PipGuide.for_station(id, q)
+	if guide:
+		_open_guide(guide)
+		pip_guide.set_exit("Show puzzle")
+
+
 func _close_guide() -> void:
+	if pip_guide.board is PipGuide.Spelling:
+		pip_guide.board.stop_word()
 	pip_guide.hide()
 	main.show()
-	_focus_remaining()
+	if done:
+		UI.focus(next)
+	else:
+		_focus_remaining()
+
+
+func _review_solution() -> void:
+	if not done or not main.visible:
+		return
+	main.hide()
+	if not reviewed:
+		reviewed = true
+		if not pip_guide:
+			_make_guide(PipGuide.for_station(id, q))
+		pip_guide.listen.hide()
+		pip_guide.board.show_solution()
+		if not reading:
+			pip_guide.prompt.text = q.why
+			pip_guide.ask.text = "Can you find another name for the same amount?"
+		pip_guide.set_exit("Back to answer")
+	pip_guide.enter()
 
 
 func _win() -> void:
@@ -693,6 +787,8 @@ func _win() -> void:
 	speech.emit(0)
 	sound.emit("win")
 	won.emit(helped)
+	if diagram_tap:
+		diagram_tap.hide()
 	if model:
 		if id == 95:
 			# Show the valve after the crew has opened it halfway.
@@ -706,6 +802,8 @@ func _win() -> void:
 			for child in roster[i].get_children():
 				if child is Label:
 					child.add_theme_color_override("font_color", UI.INK)
+				elif child is ColorRect:
+					child.color = UI.INK
 		elif not model or model.mode != "fix":
 			_disable(roster[i])
 		roster[i].focus_mode = FOCUS_NONE
@@ -730,17 +828,19 @@ func _win() -> void:
 	UI.clear(footer)
 	var box := UI.panel(footer, Rect2(40, 644, 1348, 131), Color("104369"), UI.MINT, 28, 3)
 	UI.art(box, Rect2(-29, -25, 164, 164), "cheer")
-	UI.label(box, Rect2(148, 7, 814, 116), q.why, 30, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true)
-	UI.focus(
-		UI.button(
-			box,
-			Rect2(993, 24, 324, 78),
-			"Finish" if finish_practice else "Next",
-			onward.emit,
-			"ArrowRight",
-			"gold",
-			39
-		)
+	var can_review := id in PipGuide.Lights.CARDS or id in PipGuide.Spelling.CARDS
+	if can_review:
+		if reading_passage:
+			reading_passage.fill_word(q.choices[0])
+		review = UI.button(box, Rect2(770, 24, 274, 78), "See why", _review_solution, "Eye" if reading else "Equal", "blue", 33)
+	UI.label(
+		box, Rect2(148, 7, 605 if can_review else 814, 116), q.why, 30, Color.WHITE,
+		UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true
 	)
+	next = UI.button(
+		box, Rect2(1065, 24, 254, 78) if can_review else Rect2(993, 24, 324, 78),
+		"Finish" if finish_practice else "Next", onward.emit, "ArrowRight", "gold", 39
+	)
+	UI.focus(next)
 	UI.sparkle(self, true)
 	UI.arrive(box, 0, 10)

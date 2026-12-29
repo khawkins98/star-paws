@@ -1,4 +1,4 @@
-extends "res://workbench/instrument.gd"
+extends "res://workbench/regroup.gd"
 ## Count the whole once, then look for the requested part. The original
 ## valve and lampshade keep the same pattern as the station diagram.
 ## Only the half job lets the player switch the lights on and off.
@@ -94,8 +94,15 @@ func _button() -> String:
 
 
 func _layout() -> void:
+	if folding():
+		fold_layout()
+		return
 	first = "assist"
-	spot("assist", Rect2(993, 310, 377, 89), _button())
+	if complete():
+		spot("assist", Rect2(993, 257, 377, 66), _button())
+		spot("simplify", Rect2(993, 335, 377, 71), _fold_name())
+	else:
+		spot("assist", Rect2(993, 310, 377, 89), _button())
 	if not complete():
 		for i in total:
 			var id := "cell%d" % i
@@ -112,7 +119,7 @@ func _layout() -> void:
 				else "Why do both rows count for the bottom number?"
 			)
 		else:
-			help = "Compare the two sets or go back to try the puzzle."
+			help = "Compare the sets or find another name for your fraction."
 	elif job == SHADE:
 		help = "The dark panels block light. Count those for the top number."
 	elif job == HALF:
@@ -137,6 +144,11 @@ func _layout() -> void:
 
 
 func _press(id: String, _at: Vector2) -> String:
+	if folding():
+		return fold_press(id)
+	if id == "simplify" and complete():
+		_show_copy()
+		return "trade"
 	if complete():
 		state.compare = not state.compare
 		return "trade"
@@ -153,6 +165,30 @@ func _press(id: String, _at: Vector2) -> String:
 		return "click"
 	var i := int(id[-1])
 	return _mark(i, i)
+
+
+func _fold_name() -> String:
+	return "Simplify" if factor(state.chosen.size(), total) > 1 else "Split the pieces"
+
+
+func _show_copy() -> void:
+	var dark := job == SHADE
+	start_fold(state.chosen.size(), total, "blue" if dark else "gold", "Back to lights", MIST if dark else GOLD)
+	note = "The blue strip shows the dark panels together." if dark else "The gold strip shows the lights together."
+
+
+func show_solution() -> void:
+	# A solved example starts a new history without carrying over a missed tap.
+	history.clear()
+	state = _initial()
+	_split = 0.0
+	_wheel = 0.0
+	_transfer = -1
+	state.counted.assign(range(total))
+	var number := total / 2 if job == HALF else start_lit
+	state.chosen.assign(range(number, total) if job == SHADE else range(number))
+	_show_copy()
+	_sync()
 
 
 func _target(at: Vector2) -> int:
@@ -292,6 +328,9 @@ func _window_rect(i: int, column: int, t: float) -> Rect2:
 
 
 func _paint() -> void:
+	if folding():
+		fold_paint()
+		return
 	panel(Rect2(7, 6, 953, 416), WELL, MINT if complete() else TRIM, 24)
 	words(_instruction(), Rect2(85, 9, 798, 70), 40, MINT if complete() else WHITE)
 	_machine()
@@ -405,17 +444,20 @@ func _meter() -> void:
 	var name_top := ("Dark " if job == SHADE else "Lit ") + part
 	var numeral := MINT if complete() else GOLD if _whole() and job != SHADE else ICE
 	words("Your fraction" if complete() else "So far", Rect2(989, 15, 390, 59), 37)
-	panel(Rect2(995, 78, 375, 210), DECK, TRIM, 21)
-	words(top, Rect2(1005, 76, 111, 106), 78, numeral)
-	words(bottom, Rect2(1005, 182, 111, 106), 78, MINT if _whole() else ICE)
-	draw_line(Vector2(1013, 183), Vector2(1108, 183), WHITE, 6, true)
-	words(name_top, Rect2(1130, 76, 223, 106), 33, numeral, BOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	var h := 82 if complete() else 106
+	panel(Rect2(995, 78, 375, h * 2), DECK, TRIM, 21)
+	words(top, Rect2(1005, 76, 111, h), 70, numeral)
+	words(bottom, Rect2(1005, 76 + h, 111, h), 70, MINT if _whole() else ICE)
+	draw_line(Vector2(1013, 77 + h), Vector2(1108, 77 + h), WHITE, 6, true)
+	words(name_top, Rect2(1130, 76, 223, h), 33, numeral, BOLD, HORIZONTAL_ALIGNMENT_LEFT)
 	words(
 		"All " + part,
-		Rect2(1130, 182, 223, 106),
+		Rect2(1130, 76 + h, 223, h),
 		33,
 		MINT if _whole() else ICE,
 		BOLD,
 		HORIZONTAL_ALIGNMENT_LEFT
 	)
-	key("assist", _button(), SEA if complete() else BLUE, 35, "Repeat" if complete() else "Hand")
+	key("assist", _button(), BLUE, 32, "Repeat" if complete() else "Hand")
+	if complete():
+		key("simplify", _fold_name(), SEA, 32, "Equal")

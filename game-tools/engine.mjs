@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -36,8 +36,21 @@ if (import.meta.main) {
     }
     launch(['--headless', '--import'])
     for (const target of targets) {
-      mkdirSync(join(cwd, '..', 'releases', target), { recursive: true })
+      const dir = join(cwd, '..', 'releases', target)
+      mkdirSync(dir, { recursive: true })
+      const artifacts = {
+        windows: ['StarPaws.exe'],
+        linux: ['StarPaws.x86_64'],
+        web: ['index.html', 'index.pck', 'index.wasm', 'index.js'],
+      }[target].map((name) => join(dir, name))
+      const previous = artifacts.map((file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs)
       launch(['--headless', '--export-release', presets.get(target)])
+      for (const [i, file] of artifacts.entries()) {
+        const stat = statSync(file)
+        if (!stat.isFile() || !stat.size || stat.mtimeMs === previous[i]) {
+          throw new Error('Expected a fresh export at ' + file)
+        }
+      }
     }
   } else {
     process.exitCode = 2

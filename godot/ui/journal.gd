@@ -48,6 +48,8 @@ var adult := false
 var subject := 0
 var cursor := 0
 var group_id := -1
+const LEVELS := ["all", "start", "practise", "stretch"]
+var level := 0
 var content: Control
 var section := ""
 var return_to := ""
@@ -250,16 +252,29 @@ func _shelves(which: int) -> void:
 
 
 func _list(which: int, num: int) -> void:
+	if which != group_id:
+		level = 0
 	group_id = which
 	cursor = num
 	var topic: Dictionary = pilot.atlas.topics[which]
+	var ids: Array = topic.ids
+	if level:
+		ids = ids.filter(func(id: int) -> bool: return pilot.atlas.items[id].level == LEVELS[level])
 	var heading: String = topic.name if adult else CHILD_TITLES.get(topic.name, topic.name)
 	_title("list", "English" if topic.reading else "Maths", heading)
+	var filter_button := UI.button(
+		content, Rect2(72, 146, 352, 77), "Level • " + LEVELS[level].capitalize(),
+		_change_level, "Repeat", "violet", 32
+	)
+	filter_button.name = "Level"
+	var action_title := "Demo three puzzles" if adult else "Play three in a row"
+	if ids.size() < 3:
+		action_title = ("Demo " if adult else "Play ") + ("one puzzle" if ids.size() == 1 else "two puzzles")
 	var pick := UI.button(
 		content,
 		Rect2(465, 146, 670, 77),
-		"Demo three puzzles" if adult else "Play three in a row",
-		_trio.bind(topic.ids),
+		action_title,
+		_trio.bind(ids),
 		"Shuffle",
 		"gold",
 		35
@@ -277,9 +292,9 @@ func _list(which: int, num: int) -> void:
 		)
 	for j in 6:
 		var i := num * 6 + j
-		if i >= topic.ids.size():
+		if i >= ids.size():
 			break
-		var id := int(topic.ids[i])
+		var id := int(ids[i])
 		var item: Dictionary = pilot.atlas.items[id]
 		var icon := "BookOpen" if adult else "Play"
 		var action: String = item.skill if adult else CHILD_TITLES.get(item.skill, item.skill)
@@ -295,7 +310,13 @@ func _list(which: int, num: int) -> void:
 		UI.icon(btn, Rect2(1227, 17, 34, 34), "ChevronRight", UI.PALE)
 		if id == slot:
 			UI.focus(btn)
-	_pager(topic.ids.size(), 6, _flip)
+	_pager(ids.size(), 6, _flip)
+
+
+func _change_level() -> void:
+	level = (level + 1) % LEVELS.size()
+	_list(group_id, 0)
+	UI.focus(content.get_node("Level"))
 
 
 func _flip(next: int) -> void:
@@ -534,9 +555,13 @@ func _card(id: int, seed_index: int, flags: int = 0) -> void:
 		if spec.kind == "clock":
 			chart.size.x = 392
 			chart.position.y = 14
+		elif spec.kind == "fraction":
+			chart.size = Vector2(591, 252)
+			chart.scale = Vector2(.76, .76)
+			chart.position.y = 32
 		else:
 			chart.scale = Vector2(.35, .35)
-		chart.show_model(spec)
+		chart.show_model(spec, id, q.text)
 		chart.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 		chart.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	var key: String = str(q.choices[0])

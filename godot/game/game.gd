@@ -18,6 +18,7 @@ var journal: Control
 var demo := false
 var after_demo := false
 var new_example := false
+var guided_start := false
 var support := 0
 var pack_step := 0
 var seed_index := 0
@@ -186,8 +187,10 @@ func _go(kind: String, arg: int = 0) -> void:
 				_settings(0)
 			else:
 				_deck("settings")
-		"home", "episode", "map", "quick", "adventure", "club":
+		"home", "episode", "map", "quick", "adventure", "club", "build":
 			_deck(kind, arg)
+		"build_first":
+			_practice([arg] as Array[int], false, false, false, true)
 		"project":
 			_project(arg)
 		_:
@@ -362,8 +365,11 @@ func _dismiss() -> void:
 	_enable(activity, true)
 	_enable(pages, station == null)
 	get_tree().paused = station != null
-	if is_instance_valid(prev) and prev.is_inside_tree():
+	if is_instance_valid(prev) and prev.is_visible_in_tree():
 		UI.focus(prev)
+	elif station and station.pip_guide and station.pip_guide.visible:
+		# A voice toggle can hide the speaker that opened the pause menu.
+		station.pip_guide.board.focus_first()
 	prev = null
 
 
@@ -499,7 +505,7 @@ func _escape() -> void:
 					_deck("map")
 				"adult", "topics", "memories":
 					journal.back()
-				"adventure":
+				"adventure", "build":
 					_deck("quick")
 				"cast":
 					_deck("club", 4)
@@ -541,7 +547,7 @@ func _controller() -> void:
 			InputMap.action_add_event(key, action)
 
 
-func _show_task() -> void:
+func _show_task(example := -1) -> void:
 	var practice := screen == "practice"
 	support = 0 if practice else pilot.run.support
 	get_tree().paused = true
@@ -557,12 +563,24 @@ func _show_task() -> void:
 	seed_index = pilot.seed_for(run_index) if practice else pilot.run.seed
 	if practice and new_example:
 		seed_index = (seed_index + 1) % pilot.atlas.items[run_index].variants.size()
+	if practice and example >= 0:
+		seed_index = example
+	elif practice and guided_start:
+		# Match these illustrated lessons even on a returning pilot's save.
+		# Ordinary practice and story keep cycling through every variant.
+		if run_index == 95:
+			seed_index = 2
+		elif run_index == 43:
+			seed_index = 0
+		elif run_index == 111:
+			seed_index = 0
 	station = Puzzle.instantiate()
 	activity.add_child(station)
 	station.won.connect(_correct, CONNECT_ONE_SHOT)
 	station.assisted.connect(_helped)
 	station.onward.connect(_onward, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 	station.command.connect(_assist)
+	station.spell = sound.spell
 	station.sound.connect(sound.fx)
 	station.speech.connect(sound.speak)
 	station.setup(
@@ -576,6 +594,8 @@ func _show_task() -> void:
 		practice
 	)
 	station.set_listening(pilot.options.voice and not pilot.options.mute, sound.reader_ready())
+	if practice and guided_start:
+		station.model_first()
 
 	if practice and demo:
 		_demo_tag()
@@ -891,18 +911,20 @@ func _mix(subject: int) -> void:
 
 
 func _practice(
-	chosen: Array[int], preview: bool = false, change_example: bool = false, handoff: bool = false
+	chosen: Array[int], preview: bool = false, change_example: bool = false, handoff: bool = false,
+	build_first: bool = false, example := -1
 ) -> void:
 	demo = preview
 	after_demo = handoff
 	new_example = change_example
+	guided_start = build_first
 	_blank("practice")
 	pack.assign(chosen)
 	pack_step = 0
 	var ep := floori(pack[0] / 27.0)
 	UI.backdrop(pages, pilot.atlas.books[ep].cover, .32)
 	sound.score(_track(ep))
-	_show_task()
+	_show_task(example)
 
 
 func _summary() -> void:
@@ -952,12 +974,16 @@ func _summary() -> void:
 		return
 	UI.label(box, Rect2(30, 194, 890, 90), "Great work, Captain!", 64, Color.WHITE, UI.TITLE)
 	UI.label(box, Rect2(40, 309, 870, 62), "+%d sparks" % (pack.size() * 3), 42, UI.GOLD, UI.TITLE)
-	UI.focus(UI.button(box, Rect2(59, 440, 397, 95), "Quick play", _go.bind("quick"), "Zap", "blue", 38))
+	UI.focus(UI.button(
+		box, Rect2(59, 440, 397, 95),
+		"Build with Pip" if guided_start else "Quick play", _go.bind("build" if guided_start else "quick"),
+		"Hand" if guided_start else "Zap", "blue", 38
+	))
 	UI.button(
 		box,
 		Rect2(489, 440, 402, 95),
 		"Try another" if pack.size() == 1 else "Fresh puzzles",
-		_practice.bind(pack.duplicate(), false, false, after_demo),
+		_follow_up,
 		"Repeat",
 		"gold",
 		38
@@ -965,6 +991,18 @@ func _summary() -> void:
 	if after_demo:
 		UI.button(box, Rect2(26, 22, 282, 65), "Grown-ups", _go.bind("adult"), "GraduationCap", "dark", 31)
 	UI.sparkle(pages, true)
+
+
+func _follow_up() -> void:
+	# After building "see", offer the other meaning in a new setting.
+	# This is a separate, independent turn with no preselected answer.
+	if guided_start and pack == [111] and seed_index == 0:
+		_practice([148] as Array[int], false, false, false, false, 0)
+	elif guided_start and pack == [43]:
+		# Four groups of five distinguish the group count from the share size.
+		_practice([43] as Array[int], false, false, false, false, 2)
+	else:
+		_practice(pack.duplicate(), false, false, after_demo)
 
 
 func _archive(which: String, arg: int) -> void:
