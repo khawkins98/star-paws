@@ -35,7 +35,18 @@ Cues 19–24 are reserved for the Moon Market story. These six scenes use on-scr
 
 ## Godot adventures
 
-The Godot build includes the original recordings under `godot/assets/audio/pip/` and adds 18 new story recordings with the same voice. Movement reminders are captions.
+The Godot build includes the original recordings under `godot/assets/audio/pip/` and adds 18 story recordings with the same voice. Pip explains where to go on the first landing. Later movement reminders use captions.
+
+### First landing
+
+Pip’s two landing cues continue the Clockwork Sea recording in OpenAI Sound. The [island HUD](../godot/ui/hud.gd) shows each cue in two captions, even with voices off.
+
+| Cue | Adventure | First caption | Second caption |
+|---|---|---|---|
+| [64](../godot/assets/audio/pip/64.mp3) | Star Rescue | We’ve landed in Skygrove! Sunny’s lost in these trees. | Follow the sparks to the gold paw. Solve the puzzle to light the bridge! |
+| [65](../godot/assets/audio/pip/65.mp3) | All other adventures | We’ve landed! Follow the sparks to the gold paw. | Each puzzle opens more of the island. |
+
+### Story scenes
 
 | Cue | Place | Line |
 |---|---|---|

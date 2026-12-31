@@ -20,12 +20,14 @@ const Finale = preload("res://world/finale.gd")
 const Friend = preload("res://world/companion.gd")
 const Walk = preload("res://world/controls.gd")
 const Beacons = preload("res://world/beacons.gd")
+const UI = preload("res://ui/kit.gd")
 const Y = Vector3.UP
 const Z = Vector3.ZERO
 const SPEED = 6.94
 const USE = 2.92
 const STOP = 2.14
 const UP = 7.65
+const SPRING_SPEED = 12.52
 const GRAVITY = 19.8
 const JUMP_BUFFER = .143
 const WALK_RADIUS = 9.77
@@ -49,6 +51,7 @@ var invitation: Node3D
 var friend_spot := Vector3.ZERO
 var friend_jump := 0.
 var at_pad := false
+var clearing := -1
 var config := {}
 var stage := 0
 var active := false
@@ -62,8 +65,11 @@ var aim_from := Vector2.ZERO
 var last_target := 0.
 var assist := true
 var free_walk := false
+var first_trip := false
+var invited_at := -1
 var reduced := false
 var won := false
+var approach := 0.
 var landing := 0.
 var burst := 0
 var clock := 0.
@@ -108,6 +114,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	b.setup(k, self, config)
+	first_trip = not free_walk and b.id == 0 and b.leg == 0
 	geo.build(k, b, self)
 	for i in 2:
 		geo.expand(i, 1. if i < stage else 0.)
@@ -144,7 +151,52 @@ func _ready() -> void:
 func intro() -> void:
 	if is_inside_tree() and not pending and not won:
 		nearby.emit(is_near)
-		tell("Use the gold station." if is_near else "Follow the sparks to the gold paw.")
+		route_hint()
+
+
+func route_hint() -> void:
+	var action := "Press X" if UI.controller else "Tap “Use station”"
+	if first_trip:
+		var goal: String = ["light the bridge", "charge the engine", "launch our rocket"][stage]
+		var start := action if is_near else "Solve the gold paw puzzle"
+		tell("%s to %s." % [start, goal])
+	elif is_near:
+		tell(action + (" to finish the trip." if stage == 2 else " to raise a bridge."))
+	elif stage > 0 and not autopilot and pilot.position.z > geo.centres[stage - 1].z - 9.:
+		tell("Hold A to glide through the blue rings!" if UI.controller else "Tap a blue ring to glide!")
+	elif free_walk:
+		tell("Follow the sparks to the gold paw.")
+	elif stage == 2:
+		tell("Solve the last gold paw puzzle to finish the trip.")
+	else:
+		tell("Solve the gold paw puzzle to raise a bridge.")
+
+
+func idle_hint() -> void:
+	# Give the landing narration and each new goal time to be heard.
+	# Offer one diversion per station. All toys work from the start.
+	var narrated := not free_walk and b.zone == 0 and b.leg == 0 and stage == 0
+	var wait := 14. if narrated else 7.
+	if idle < wait:
+		return
+	if idle >= wait + 5.:
+		tell("Press X to reach the gold paw." if UI.controller else "Choose Guide me to reach the gold paw.")
+		return
+	if invited_at == stage:
+		return
+	invited_at = stage
+	match stage:
+		0:
+			if hidden_friend and invitation.visible:
+				bark("Go to the pink heart to add a friend to your crew!", 5.)
+		1:
+			var i := relay.nearest(pilot.position, stage)
+			if relay.catches == 0 and relay.in_view(cam, i):
+				bark(Discovery.invite(landmarks.scenes[i], b.episode), 5.)
+		2:
+			if not post_opened:
+				var mail := "Press RB" if UI.controller else "Tap the blue whale or press M"
+				bark(mail + " to read sky mail.", 5.)
 
 
 func tell(text: String) -> void:
@@ -253,6 +305,8 @@ func step_towards(screen: Vector2, first := true) -> void:
 		var pad := _spring_target(screen, view.y)
 		if pad >= 0:
 			_walk_to(geo.pads[pad])
+			if items.pickups.has("prism-%d" % pad):
+				bark("Bounce up to the crystal for bonus sparks!", 3.)
 			return
 		var gold := cam.unproject_position(goal + Y * 2.2)
 		var radius := gold.distance_to(cam.unproject_position(goal + Y * 2.2 + Vector3.RIGHT * .75))
@@ -315,6 +369,9 @@ func read_mail() -> void:
 func inspect(index: int) -> void:
 	var reaction := relay.inspect(index, stage, pilot.position)
 	if not reaction.is_empty():
+		if relay.catches == 0 and relay.passes == 1:
+			var play: String = "Press Y" if UI.controller else "Tap the " + Discovery.TOYS[b.episode]
+			reaction = "I’ll catch it! %s to pass again." % play
 		toss_tip = reaction
 		bark(reaction, 3.8)
 		event.emit("clear")
@@ -389,6 +446,8 @@ func solve() -> void:
 	pending = false
 	var position_earned := geo.goals[stage]
 	var outcome := relay.power(stage)
+	if first_trip and stage == 1:
+		outcome = "The engine’s fan is spinning!"
 	items.spray(position_earned + Y * 1.93, 14, Kit.LEMON)
 	is_near = false
 	nearby.emit(false)
@@ -428,7 +487,8 @@ func clamp_safe(v: Vector3) -> Vector3:
 	var best := INF
 	for i in mini(3, stage + 1):
 		var centre := geo.centres[i]
-		var q := centre + (p - centre).limit_length(WALK_RADIUS)
+		var local := (p - centre) / geo.lawn_scale
+		var q := centre + local.limit_length(WALK_RADIUS) * geo.lawn_scale
 		var d := q.distance_squared_to(p)
 		if d < best:
 			result = q
@@ -486,6 +546,22 @@ func path_move(p: Vector3, destination: Vector3) -> Vector3:
 	return delta.normalized()
 
 
+# Small discoveries off the rescue route. A jump inside the mushroom ring
+# gets the same lift as a spring pad. Walking through never takes control.
+func _explore(p: Vector3) -> void:
+	var index := clampi(roundi(-p.z / Ground.SPACING), 0, 2)
+	var centre := geo.clearings[index]
+	var inside := p.distance_squared_to(centre) < (3.1 if index == 0 else 1.7)
+	if inside and clearing != index:
+		if index == 0:
+			items.spray(p + Y * .1, 10, Kit.ICE)
+			event.emit("land")
+		elif index == 2:
+			items.spray(centre + Y * .5, 11, Color("cda4ff"))
+			event.emit("secret")
+	clearing = index if inside else -1
+
+
 func process_move(dt: float, movement: Vector2, held: bool) -> void:
 	var p := pilot.position * Vector3(1., 0., 1.)
 	var moving := movement.length_squared() > .01
@@ -540,17 +616,22 @@ func process_move(dt: float, movement: Vector2, held: bool) -> void:
 	if on_floor and not at_pad and boosted <= 0. and surface_y > .28:
 		at_pad = true
 		body_y = surface_y
-		vertical = 12.52
+		vertical = SPRING_SPEED
 		boosted = 1.61
 		flight_hold = false
 		jump_buffer = 0.
 		event.emit("spring")
 		items.spray(next + Y * .36, 12, Kit.ICE)
+	if not geo.clearings.is_empty() and on_floor:
+		_explore(next)
 	if on_floor and jump_buffer > 0.:
-		vertical = UP
+		var spring := clearing == 1
+		vertical = SPRING_SPEED if spring else UP
+		if spring:
+			items.spray(next + Y * .3, 10, b.bloom)
 		jump_buffer = 0.
 		flight_hold = false
-		event.emit("jump")
+		event.emit("spring" if spring else "jump")
 	jump_buffer -= dt
 	boosted -= dt
 	# The wind only catches an intentional jump or tap on a winged ring.
@@ -585,11 +666,11 @@ func process_move(dt: float, movement: Vector2, held: bool) -> void:
 		is_near = true
 		nearby.emit(true)
 		event.emit("ready")
-		tell("Use the gold station.")
+		route_hint()
 	elif (distance > USE + .24 or body_y > 1.95) and is_near:
 		is_near = false
 		nearby.emit(false)
-		tell("Follow the sparks to the gold paw.")
+		route_hint()
 
 
 func _physics_process(dt: float) -> void:
@@ -639,27 +720,9 @@ func _physics_process(dt: float) -> void:
 		if marker_delay > 0.:
 			marker_delay -= elapsed
 			if marker_delay <= 0.:
-				if is_near:
-					tell("Use the gold station.")
-				elif stage > 0 and not autopilot and pilot.position.z > geo.centres[stage - 1].z - 9.:
-					tell("Tap a blue ring to glide!")
-				else:
-					tell("Follow the sparks to the gold paw.")
-		if not is_near and marker_delay <= 0.:
-			if idle > 7.5:
-				tell("Tap the gold paw and Bit will guide you.")
-			elif idle > 5.2 and not post_opened:
-				tell(
-					(
-						"Sky mail! Press RB to read a letter."
-						if preload("res://ui/kit.gd").controller
-						else "Sky mail! Tap the blue whale or press M."
-					)
-				)
-			elif idle > 3.1 and relay.catches == 0:
-				var i := relay.nearest(pilot.position, stage)
-				if relay.in_view(cam, i):
-					tell(Discovery.invite(landmarks.scenes[i], b.episode))
+				route_hint()
+		if not is_near and not autopilot and marker_delay <= 0.:
+			idle_hint()
 
 
 func _process(dt: float) -> void:
@@ -667,6 +730,19 @@ func _process(dt: float) -> void:
 		return
 	follow(dt)
 	present(dt)
+
+
+# Start just behind the craft the player flew, then settle into the walking view.
+func touch_down() -> void:
+	var ship := preload("res://flight/ship.gd").new()
+	ship.configure(config)
+	ship.position = Vector3(-2.7, .85, 11.1)
+	ship.rotation.y = 1.22
+	ship.scale = Vector3.ONE * .84
+	add_child(ship)
+	if not reduced:
+		approach = 1.
+		follow(0., true)
 
 
 func follow(dt: float, instant := false) -> void:
@@ -690,6 +766,9 @@ func follow(dt: float, instant := false) -> void:
 		offset.x = clampf((focus.x - pilot.position.x) * .47, -3., 3.) * kf
 		offset.y += .72 * kf
 		offset.z += clampf(focus.z - pilot.position.z + 7.61, .91, 4.01) * kf
+	approach = maxf(0., approach - dt / 2.2)
+	var descent := smoothstep(0., 1., approach)
+	offset += Vector3(-1.5, 4.1, 8.7) * descent
 	var wanted := pilot.position + offset
 	wanted.y = offset.y + boost * .67
 	cam.position = cam.position.lerp(wanted, blend)
@@ -697,7 +776,7 @@ func follow(dt: float, instant := false) -> void:
 	if stage < 3 and not reduced:
 		yaw = clampf((pilot.position.x - geo.goals[stage].x) * .016, -.097, .097) * (1. - wide)
 	cam.rotation.y = lerp_angle(cam.rotation.y, yaw, blend * .61)
-	var tilt := -.353 + .028 * boost + .057 * smoothstep(.02, 1.43, landing)
+	var tilt := -.353 - .15 * descent + .028 * boost + .057 * smoothstep(.02, 1.43, landing)
 	if in_wind and not reduced:
 		tilt += .018
 	cam.rotation.x = lerpf(cam.rotation.x, tilt, blend)

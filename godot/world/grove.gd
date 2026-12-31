@@ -101,6 +101,49 @@ func decorate(anchor: Vector3, s: float, tree: bool) -> void:
 			k.orb((p + Y * .13) * s, Vector3(.295, .3, .28) * s, strip.lightened(.042 * j), Z, 0., 6)
 
 
+func mushrooms(p: Vector3) -> void:
+	_mushroom(p, 1.83, Color("f45372"))
+	_mushroom(p + Vector3(.69, 0, .28), 1.1, Color("ff9965"))
+	_mushroom(p + Vector3(-.57, 0, .54), .76, b.bloom)
+
+
+func clearing(p: Vector3, index: int) -> void:
+	if index == 0:
+		_pond(p)
+		return
+	for i in 9:
+		var angle := TAU * i / 9.
+		var at := p + Vector3(cos(angle), 0, sin(angle)) * 1.48
+		var size := .96 + .32 * cos(angle * 3.)
+		if index == 1:
+			_mushroom(at, size, b.bloom if i % 2 else Color("fc536d"))
+		else:
+			var hue := Color("71efff") if i % 2 else Color("b18aff")
+			var tip := at + Y * size
+			k.rod(at, tip, .21, hue, .13, .32, 5)
+			k.rod(tip, tip + Y * .24, .13, hue.lightened(.42), .001, .53, 5)
+			k.shadow(at + Y * .03, .37, .33, .38)
+
+
+func _pond(p: Vector3) -> void:
+	# A shallow pool with a broken stone rim and water lilies.
+	k.pipe(p, .048, 1.9, Color("6ae9dc"), -1, Z, .14, 36)
+	k.pipe(p, .062, 1.67, Color("29b4d7"), -1, Z, .2, 36)
+	for i in 13:
+		var a := i * TAU / 13.
+		var dir := Vector3(cos(a), 0, sin(a))
+		if i % 4:
+			k.orb(p + dir * 1.93, Vector3(.32, .16, .28), b.rock.lightened(.34), Z, 0., 8)
+		if i % 3 == 0:
+			var pad := p + dir * (1.19 if i % 2 else .82) + Y * .06
+			k.pipe(pad, .035, .31, Color("55d974"), -1, Z, .18, 12)
+			if i % 2:
+				for j in 5:
+					var petal := Vector3(.116 * cos(j * 1.257), .066, .116 * sin(j * 1.257))
+					k.ball(pad + petal, .103, Color("ffadd7"), .32, 7)
+				k.ball(pad + Y * .147, .089, Kit.LEMON, .5, 7)
+
+
 func _mushroom(p: Vector3, s: float, c: Color) -> void:
 	var cap := p + Y * .403 * s
 	k.rod(p, cap, .076 * s, Color("95defd"), .051 * s, .45, 6)

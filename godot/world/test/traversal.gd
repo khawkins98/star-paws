@@ -115,6 +115,7 @@ func walk_legs() -> void:
 			expect(("family" in settings) == (id == 8 and leg == 2), "Early family reveal")
 			expect(("boat" in settings) == (id == 11 and leg == 2), "Early paper boat reveal")
 			world.step_towards(world.cam.unproject_position(world.relay.focus(0)))
+			expect(world.last_tip.contains("catch"), "First throw did not explain catch")
 			advance(26)
 			expect(world.relay.tossing == 0, "Opening toy ignored a tap")
 			expect(world.relay.parcel.visible, "Toy did not appear")
@@ -194,6 +195,7 @@ func exploration() -> void:
 			advance(190)
 			expect(friends == [Friend.IDS[id]], "Heart tap did not recruit a friend")
 			world.step_towards(world.cam.unproject_position(world.geo.secret_points[0]))
+			expect(world.last_tip.contains("bonus sparks"), "Crystal tap did not explain the jump")
 			advance(300)
 			expect(events.count("spring") == 1, "Standing on a pad should only launch once")
 			expect(sparks.get("prism-0", 0) == 5, "Pad failed to award the crystal")
@@ -423,9 +425,12 @@ func input_bindings() -> void:
 
 
 func letter_over_station() -> void:
-	prepare(6, 0)
-	advance(211)
+	prepare(6, 0, {"stage": 1})
+	advance(450)
 	expect(world.last_tip.contains("Bit a letter"), "Letter invitation omitted the recipient or toy")
+	await release()
+	# The toy is playable even before Bit introduces it.
+	prepare(6, 0)
 	world.step_towards(world.cam.unproject_position(world.relay.focus(0)))
 	advance(80)
 	var tap := InputEventMouseButton.new()
@@ -448,6 +453,34 @@ func letter_over_station() -> void:
 	await release()
 
 
+func first_landing() -> void:
+	prepare(0, 0)
+	world.intro()
+	var goals := ["bridge", "engine", "rocket"]
+	var activities := ["pink heart", "Bit a comet", "sky mail"]
+	for i in 3:
+		advance(720 if i == 0 else 300)
+		expect(world.last_tip.contains("gold paw") and world.last_tip.contains(goals[i]), "Lost the mission")
+		expect(world.items.badges[i].is_visible_in_tree(), "Missing gold paw")
+		for later in range(i + 1, 3):
+			expect(not world.items.markers[later].visible, "Future station shown before its bridge")
+		advance(150)
+		expect(world.last_tip.contains(activities[i]), "Missing invitation to " + activities[i])
+		advance(330)
+		expect(world.last_tip.contains("gold paw"), "Invitation did not return to the route")
+		expect(questions == i and world.stage == i, "Idle hint changed progress")
+		world.interact()
+		travel()
+		expect(world.pending, "Guide me failed after an invitation")
+		world.solve()
+		expect(goals[i] in world.last_tip.to_lower(), "Missing result of the gold paw puzzle")
+	await release()
+	prepare(0, 0, {"free": true})
+	world.intro()
+	expect(not world.last_tip.contains("puzzle"), "Free exploration promised a puzzle")
+	await release()
+
+
 func approach_on_foot() -> void:
 	prepare(4, 0)
 	var place := world.landmarks.prop_rows[0].position
@@ -455,6 +488,42 @@ func approach_on_foot() -> void:
 	travel()
 	expect(world.relay.catches == 1, "Walking over to the toy should start one catch")
 	expect(not world.pending and world.stage == 0 and questions == 0, "Looking at a toy opens a puzzle")
+	await release()
+
+
+func skygrove() -> void:
+	for i in 3:
+		prepare(0, 0, {"stage": i})
+		var centre := world.geo.centres[i]
+		expect(world.clamp_safe(centre + Vector3.RIGHT * 18.).x > centre.x + 13., "East edge closed")
+		expect(world.clamp_safe(centre + Vector3.LEFT * 18.).x < centre.x - 13., "West edge closed")
+		for j in 3:
+			var code := "grove-%d-%d" % [i, j]
+			var target: Vector3 = world.items.pickups[code].at
+			world._walk_to(world.clamp_safe(target))
+			advance(350)
+			expect(sparks.get(code, 0) == 1, "Missed a clearing spark")
+			clear_view()
+		events.clear()
+		world._walk_to(world.geo.clearings[i])
+		advance(80)
+		expect(world.clearing == i, "Clearing is not reachable")
+		if i == 1:
+			expect(world.vertical == 0., "Walking through the mushrooms forced a jump")
+			world.jump()
+			advance(24)
+			expect(world.body_y > 3. and "spring" in events, "The mushroom ring did not boost a jump")
+			advance(90)
+		else:
+			var cue := "land" if i == 0 else "secret"
+			expect(events.count(cue) == 1, "The clearing should respond once per visit")
+		expect(not world.pending and not questions, "Exploring started a puzzle")
+		world.guide()
+		travel()
+		expect(world.pending and questions == 1, "Could not return from a clearing")
+		await release()
+	prepare(0, 0, {"collected": ["grove-0-1"]})
+	expect(not world.items.pickups.has("grove-0-1"), "A collected clearing spark returned")
 	await release()
 
 
@@ -469,7 +538,8 @@ func navigation() -> void:
 				for start in station + 1:
 					for sample in 24:
 						var angle := TAU * sample / 24.
-						var p := world.geo.centres[start] + Vector3(cos(angle), 0, sin(angle)) * 9.62
+						var edge := Vector3(cos(angle), 0, sin(angle)) * 9.62 * world.geo.lawn_scale
+						var p := world.geo.centres[start] + edge
 						world.pilot.position = p
 						world.vertical = 0.
 						world.body_y = 0.
@@ -486,6 +556,8 @@ func navigation() -> void:
 
 
 func exercise() -> void:
+	await skygrove()
+	await first_landing()
 	await input_bindings()
 	await letter_over_station()
 	await approach_on_foot()

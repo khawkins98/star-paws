@@ -231,6 +231,7 @@ func _free_start(arg: int) -> void:
 
 
 func _travel(flying: bool) -> void:
+	var landing := screen == "flight" and not flying and not free_mode
 	_blank("flight" if flying else "walk")
 	var ep := floori(location / 3.0)
 	var at := (location % 3) * 9 + leg * 3 if free_mode else int(pilot.run.at)
@@ -257,6 +258,7 @@ func _travel(flying: bool) -> void:
 		world.spark.connect(_take)
 		sound.score(1)
 		if not free_mode and run_index == 0:
+			hud.approach_message = "Skygrove ahead! Let’s land and look for Sunny."
 			sound.speak(3)
 	else:
 		config.at_console = not free_mode and pilot.run.phase == "task"
@@ -274,8 +276,23 @@ func _travel(flying: bool) -> void:
 	world.finished.connect(_land.bind(world), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 	world.configure(config)
 	space.add_child(world)
+	if landing:
+		world.touch_down()
+		sound.fx("land")
+		if at == 0:
+			_welcome()
+		else:
+			hud.notice.call_deferred(zone.goals[leg], 5.0)
 	if config.get("at_console", false):
 		world.open()
+
+
+func _welcome() -> void:
+	if overlay == "pause":
+		_dismiss()
+	var rescue := pilot.active == 0
+	sound.speak(64 if rescue else 65)
+	hud.welcome(rescue)
 
 
 func _land(old: Node) -> void:
@@ -402,7 +419,11 @@ func _pause_menu() -> void:
 	if screen == "flight" and not free_mode:
 		UI.button(box, Rect2(112, 398, 652, 81), "Land now", _land.bind(world), "MapPin", "blue", 37)
 	elif not station and screen == "walk":
-		UI.button(box, Rect2(112, 398, 652, 81), "Take me to the station", _skip, "Navigation", "blue", 37)
+		if not free_mode and pilot.run.at == 0:
+			UI.button(box, Rect2(112, 398, 310, 81), "Guide me", _skip, "Navigation", "blue", 33)
+			UI.button(box, Rect2(453, 398, 311, 81), "Replay Pip", _welcome, "Volume2", "blue", 33)
+		else:
+			UI.button(box, Rect2(112, 398, 652, 81), "Take me to the station", _skip, "Navigation", "blue", 37)
 	elif station and screen == "practice":
 		UI.button(
 			box,
@@ -523,6 +544,8 @@ func _escape() -> void:
 
 
 func _station() -> void:
+	sound.speak(0)
+	hud.end_welcome()
 	if pilot.run.phase != "task":
 		pilot.set_phase("task")
 	_show_task()
@@ -1071,6 +1094,8 @@ func _sky_mail(at: int = -1) -> void:
 			if not pilot.replies.has(str(i)):
 				at = i
 				break
+	if screen == "walk":
+		hud.end_welcome()
 	_cover("mail")
 	sound.speak(0)
 	sound.fx("ready")
@@ -1137,6 +1162,8 @@ func _select_friend(id: String) -> void:
 
 
 func _world_event(kind: String) -> void:
+	if screen == "walk" and kind in ["clear", "ready", "secret", "spring"]:
+		hud.end_welcome()
 	if kind in ["squad", "turbo"]:
 		sound.fx("boost" if kind == "turbo" else "secret")
 	if kind == "bridge" and free_mode:

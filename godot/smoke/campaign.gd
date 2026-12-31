@@ -118,6 +118,7 @@ func _board(id: int) -> void:
 		return
 	var board: Control = game.station
 	_check(board.id == id and paused and not game.world.can_process(), "puzzle opens, gameplay frozen")
+	_check(game.hud.greeting == null, "landing directions give way to the puzzle")
 	await _wait(1.8)
 	await _snap("task-%03d" % id)
 	var q: Dictionary = board.q
@@ -191,6 +192,27 @@ func _board(id: int) -> void:
 	await _wait(.6)
 
 
+func _landing_directions(episode: int) -> void:
+	var cue := 64 if episode == 0 else 65
+	var voice: AudioStreamPlayer = game.sound.voice
+	_check(voice.playing and voice.stream.resource_path.ends_with("/%d.mp3" % cue), "Pip explains landing")
+	_check((game.world.approach == 0.) == return_trip, "reduced motion skips the camera move")
+	_key(KEY_ESCAPE)
+	_check(not voice.playing, "pause stops landing voice")
+	game.pilot.options.voice = false
+	game._apply()
+	game._welcome()
+	_check(not paused and not voice.playing and game.hud.greeting != null, "silent replay keeps captions")
+	game.pilot.options.voice = true
+	game._apply()
+	game._pause_menu()
+	for btn: Button in game.modal.find_children("*", "Button", true, false):
+		if btn.accessibility_name == "Replay Pip":
+			btn.pressed.emit()
+			break
+	_check(not paused and voice.playing and game.pilot.run.phase == "walk", "replay on foot")
+
+
 func _route(episode: int, n: int) -> void:
 	var index := 27 * episode + n * 3
 	if n % 3 == 0:
@@ -232,9 +254,15 @@ func _route(episode: int, n: int) -> void:
 				pulses += 1
 			await process_frame
 	else:
+		if index == 0:
+			game.world.progress.emit(.93)
+			_check("Skygrove" in game.hud.tip.text and "Sunny" in game.hud.tip.text, "flight names the rescue")
 		game._land(game.world)
 		await process_frame
 	_check(game.screen == "walk", "landed")
+	_check((game.hud.greeting != null) == (n == 0), "directions only on the first flight of each adventure")
+	if n == 0:
+		_landing_directions(episode)
 	for j in 3:
 		await _board(index + j)
 	var landing := Time.get_ticks_msec()

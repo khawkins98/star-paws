@@ -22,7 +22,10 @@ var k: Kit
 var b: Biome
 var root: Node3D
 var r: RandomNumberGenerator
+# Widen the lawns across the route, keeping bridge spans and travel times intact.
+var lawn_scale := Vector3.ONE
 var centres: Array[Vector3] = []
+var clearings: Array[Vector3] = []
 var goals: Array[Vector3] = []
 var flowers: Array[Node3D] = []
 var bridges: Array[Array] = [[], []]
@@ -49,6 +52,8 @@ func build(kit: Kit, biome: Biome, host: Node3D) -> void:
 	r = k.rng
 	r.seed = 7834 + b.id * 11 + b.leg * 97
 	root = host
+	if b.id == 0:
+		lawn_scale.x = 1.36
 	setup_surface()
 	opposite = 1. if (b.id + b.leg) % 2 == 0 else -1.
 	# A gentle weave. Every new landing area can be seen from its approach.
@@ -65,6 +70,8 @@ func build(kit: Kit, biome: Biome, host: Node3D) -> void:
 		var lane: float = [-1.6, -1.78, -1.94][b.leg] if i < 2 else -1.11
 		pads.append(centre + Vector3(-side * drift, 0, lane))
 		secret_points.append(pads[i] + Y * 3.48)
+		if b.id == 0:
+			clearings.append(centre + Vector3(side * 9.25, 0, .65))
 		floor_isle(i)
 		if i > 0:
 			bridge(i - 1)
@@ -126,6 +133,9 @@ func floor_isle(i: int) -> void:
 		for j in 2:
 			k.ring(Y * .004, 8. + j * .22, .027, b.trim, Z, .4, 68)
 		k.ring(-Y * .609, RADIUS + .143, .066, b.accent, Z, .84, 68)
+	if b.id == 0:
+		k.flush(bed)
+		bed.scale = lawn_scale
 	# A loose path crosses the central green. Individual stepping stones
 	# are flat enough that a player never catches on raised geometry.
 	var from := Vector3(0, 0, 5.44) if i == 0 else (centres[i - 1] - centres[i]).normalized() * 9.22
@@ -145,12 +155,12 @@ func floor_isle(i: int) -> void:
 			p += right * n(-.55, .55)
 			k.pipe(p, .032, n(.42, .84), accent, -1, Vector3(0, n(0, 2.), 0), 0., 7)
 			k.pipe(p + right * 1.05, .031, n(.14, .28), accent, -1, Z, 0., 6)
-	k.flush(bed)
+	k.flush(origin if b.id == 0 else bed)
 	var fine := k.node(origin)
 	detail.append(fine)
 	for j in 65 if k.lite else 165:
 		var a := n(0., TAU)
-		var p := turn(a) * sqrt(r.randf()) * 9.97
+		var p := turn(a) * sqrt(r.randf()) * 9.97 * lawn_scale
 		var c := accent if j % 2 == 0 else b.turf.darkened(.13)
 		if dock:
 			if j % 4 == 0:
@@ -167,10 +177,14 @@ func floor_isle(i: int) -> void:
 		for j in 7:
 			var a := -.96 + .308 * j + n(-.073, .073)
 			var p := Vector3(sign_x * cos(a), 0, sin(a)) * n(8.64, 9.52)
+			p *= lawn_scale
 			var tall := n(.86, 1.53)
 			if j < 4:
-				if sign_x == side and j == 3:
+				if j == 3 and (sign_x == side or b.id == 0):
 					tall *= .47
+					if b.id == 0:
+						# Leave the outer spark clear of the border rocks.
+						p.x = sign_x * 12.8
 				# Keep the tall silhouettes separable. Only the object that
 				# crosses the camera line needs to move out of the picture.
 				var plant := k.node(grove, p)
@@ -195,7 +209,7 @@ func floor_isle(i: int) -> void:
 				rock(p, n(.26, .64))
 			for m in 1 if k.lite else 3:
 				var q := p + turn(a + m * 2.15) * n(1.05, 1.5)
-				if q.length() > 9.81 or absf(q.x) < 4.:
+				if (q / lawn_scale).length() > 9.81 or absf(q.x) < 4.:
 					continue
 				small(q, n(.48, 1.23))
 	for j in 14 if k.lite else 28:
@@ -206,6 +220,11 @@ func floor_isle(i: int) -> void:
 			rock(p, .203)
 		else:
 			small(p, n(.27, .58))
+	if b.id == 0:
+		var spot := clearings[i] - centres[i]
+		fringe.clearing(spot, i)
+		# A second, smaller cluster beyond the spring pad.
+		fringe.mushrooms(Vector3(-spot.x, 0., 1.9))
 	k.flush(fine)
 	spring_pad(i)
 	var flags := k.node(origin, Vector3(0, 0, -8.75))
@@ -460,6 +479,7 @@ func distant_world() -> void:
 			s *= 1.35
 		if i >= (13 if k.lite else 18):
 			p.x *= .77
+		p.x += x * RADIUS * (lawn_scale.x - 1.)
 		var first := i - i % 6
 		var origin := Vector3(x * 20., 0., -13. - floori(first * .5) * (11.6 if k.lite else 8.))
 		k.origin.origin = p - origin
