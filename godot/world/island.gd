@@ -306,6 +306,7 @@ func step_towards(screen: Vector2, first := true) -> void:
 		if pad >= 0:
 			_walk_to(geo.pads[pad])
 			if items.pickups.has("prism-%d" % pad):
+				event.emit("crystal")
 				bark("Bounce up to the crystal for bonus sparks!", 3.)
 			return
 		var gold := cam.unproject_position(goal + Y * 2.2)
@@ -323,8 +324,27 @@ func step_towards(screen: Vector2, first := true) -> void:
 			if score < minf(1., badge_score):
 				meet = true
 				badge_score = score
+		# Compare the clearing and its floating sparks with any ring in front.
+		# Projecting a spark onto the floor can send Pip well past the pickup.
+		var destination := Vector3.INF
+		for i in mini(stage + 1, geo.clearings.size()):
+			var spots := [geo.clearings[i]]
+			for j in 3:
+				var key := "grove-%d-%d" % [i, j]
+				if items.pickups.has(key):
+					spots.append(items.pickups[key].node.global_position)
+			for spot: Vector3 in spots:
+				if cam.is_position_behind(spot):
+					continue
+				var score := screen.distance_to(cam.unproject_position(spot)) / (view.y * .035)
+				if score < minf(1., badge_score):
+					badge_score = score
+					destination = spot
 		if items.ring_touch(screen, cam, badge_score):
 			guide(true)
+			return
+		if destination.is_finite():
+			_walk_to(clamp_safe(destination))
 			return
 		if meet:
 			_walk_to(friend_spot)

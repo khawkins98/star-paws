@@ -1162,7 +1162,10 @@ func _select_friend(id: String) -> void:
 
 
 func _world_event(kind: String) -> void:
-	if screen == "walk" and kind in ["clear", "ready", "secret", "spring"]:
+	# Keep Pip's directions while walking up to the paw. A discovery that
+	# needs the caption space interrupts both the voice and the text.
+	if screen == "walk" and hud.greeting and kind in ["clear", "crystal", "secret", "spring"]:
+		sound.speak(0)
 		hud.end_welcome()
 	if kind in ["squad", "turbo"]:
 		sound.fx("boost" if kind == "turbo" else "secret")

@@ -211,6 +211,14 @@ func _landing_directions(episode: int) -> void:
 			btn.pressed.emit()
 			break
 	_check(not paused and voice.playing and game.pilot.run.phase == "walk", "replay on foot")
+	if episode == 0 and not realtime:
+		var island: Node = game.world
+		island.step_towards(island.cam.unproject_position(island.geo.secret_points[0]))
+		_check(not voice.playing and not game.hud.greeting, "crystal tap interrupts voice and caption together")
+		_check(game.hud.bubble.visible and "bonus sparks" in game.hud.tip.text, "crystal tap shows its hint")
+		game._pause_menu()
+		game._welcome()
+		_check(voice.playing and game.hud.greeting != null, "replay after discovering the crystal")
 
 
 func _route(episode: int, n: int) -> void:

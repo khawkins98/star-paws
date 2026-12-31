@@ -499,13 +499,18 @@ func skygrove() -> void:
 		expect(world.clamp_safe(centre + Vector3.LEFT * 18.).x < centre.x - 13., "West edge closed")
 		for j in 3:
 			var code := "grove-%d-%d" % [i, j]
-			var target: Vector3 = world.items.pickups[code].at
-			world._walk_to(world.clamp_safe(target))
+			world.pilot.position = centre + Vector3(0, 0, 5.1)
+			world.follow(0., true)
+			advance(48)
+			var target: Vector3 = world.items.pickups[code].node.global_position
+			var tap := world.cam.unproject_position(target)
+			expect(root.get_visible_rect().has_point(tap), "Spark outside the view")
+			world.step_towards(tap)
 			advance(350)
 			expect(sparks.get(code, 0) == 1, "Missed a clearing spark")
 			clear_view()
 		events.clear()
-		world._walk_to(world.geo.clearings[i])
+		world.step_towards(world.cam.unproject_position(world.geo.clearings[i]))
 		advance(80)
 		expect(world.clearing == i, "Clearing is not reachable")
 		if i == 1:
@@ -522,6 +527,12 @@ func skygrove() -> void:
 		travel()
 		expect(world.pending and questions == 1, "Could not return from a clearing")
 		await release()
+	prepare(0, 2, {"stage": 1})
+	advance(40)
+	world.step_towards(world.cam.unproject_position(world.geo.clearings[1]))
+	advance(350)
+	expect(world.clearing == 1, "A nearby glide ring intercepted a tap on the mushrooms")
+	await release()
 	prepare(0, 0, {"collected": ["grove-0-1"]})
 	expect(not world.items.pickups.has("grove-0-1"), "A collected clearing spark returned")
 	await release()
