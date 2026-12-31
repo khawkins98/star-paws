@@ -23,12 +23,15 @@ const planets = [
 ]
 
 /** Painted once, on a wider canvas than the screen to allow camera movement. */
-export function paintSky(world: number, leg: number, adventure = 0) {
+export function paintSky(world: number, leg: number, adventure = 0, scale = 1) {
   const rand = randomSequence(world * 2026 + leg)
   const canvas = document.createElement('canvas')
-  const w = (canvas.width = 2880)
-  const h = (canvas.height = 1280)
+  const w = 2880,
+    h = 1280
+  canvas.width = w * scale
+  canvas.height = h * scale
   const c = canvas.getContext('2d')!
+  c.scale(scale, scale)
   const sky = (adventure === 1 ? market : adventure === 2 ? signal : skies)[world]
   const peach = ['#fff2c0', '#ffe7b0', '#94ffdd'][world]
   const bg = c.createLinearGradient(0, 0, 0, h)

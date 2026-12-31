@@ -12,6 +12,12 @@ page.on('request', (req) => {
   if (/^https?:/.test(req.url())) errors.push(req.url())
 })
 await page.addInitScript(() => {
+  window.audioUrls = 0
+  const createUrl = URL.createObjectURL
+  URL.createObjectURL = (blob) => {
+    if (blob.type.startsWith('audio/')) window.audioUrls++
+    return createUrl.call(URL, blob)
+  }
   window.clips = []
   const AudioClass = window.Audio
   window.Audio = class extends AudioClass {
@@ -35,8 +41,10 @@ const checkWidth = async () => {
 }
 try {
   await page.goto(pathToFileURL('dist/Star-Paws.html').href)
+  assert.equal(await page.evaluate(() => window.audioUrls), 0, 'title should not unpack audio')
   await tap('play', 'book0')
   await page.waitForFunction(() => window.clips[0].currentTime > 0.25 && window.clips[1].currentTime > 0.1)
+  assert.equal(await page.evaluate(() => window.audioUrls), 2, 'only the theme and opening cue')
   await shot('intro')
   await tap('next', 'next')
   await page.waitForFunction(() => Number(document.getElementById('amount')?.textContent) > 0)
@@ -44,8 +52,11 @@ try {
     await page.evaluate(() => !!document.querySelector('#air canvas').getContext('webgl2')),
     !!process.env.WEBGL,
   )
+  const firstCanvas = await page.locator('#air canvas').elementHandle()
   await tap('pause')
   const progress = await $('progress').getAttribute('style')
+  assert.match(progress, /scaleX/)
+  assert.equal(await $('progress').evaluate((bar) => bar.style.width), '')
   await page.waitForTimeout(300)
   assert.equal(await $('progress').getAttribute('style'), progress)
   await tap('settings', 's-reduced', 'done', 'resume')
@@ -57,6 +68,8 @@ try {
       await $('air').locator('canvas').waitFor()
       assert.ok(Number(await $('amount').textContent()) >= count)
       if (step === 1) {
+        if (process.env.WEBGL)
+          assert.ok(await firstCanvas.evaluate((canvas) => canvas === document.querySelector('#air canvas')))
         await tap('magnet')
         assert.ok(await $('magnet').isDisabled())
       }

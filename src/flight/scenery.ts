@@ -384,8 +384,16 @@ export function buildScenery(
     shapes.push(geo)
     scene.add(new Mesh(geo, shader))
   }
-  const instances: { mesh: Mesh; full: typeof clouds; far: typeof clouds }[] = []
-  function put(shape: typeof clouds, d: number, x: number, y: number, scale: number, angle = 0) {
+  const instances: { mesh: Mesh; full: typeof clouds; far: typeof clouds; background: boolean }[] = []
+  function put(
+    shape: typeof clouds,
+    d: number,
+    x: number,
+    y: number,
+    scale: number,
+    angle = 0,
+    background = false,
+  ) {
     const mesh = new Mesh(shape, shader)
     mesh.position.set(courseX(d, leg) + x, y, -d)
     mesh.scale.setScalar(scale)
@@ -393,7 +401,7 @@ export function buildScenery(
     mesh.updateMatrix()
     mesh.matrixAutoUpdate = false
     scene.add(mesh)
-    instances.push({ mesh, full: shape, far: distant[islands.indexOf(shape)] ?? shape })
+    instances.push({ mesh, full: shape, far: distant[islands.indexOf(shape)] ?? shape, background })
   }
   for (let d = 0; d < distance + 156; d += 18) {
     for (const side of [-1, 1]) {
@@ -414,8 +422,9 @@ export function buildScenery(
         r() * 29 - 14,
         1 + r() * 2,
         r() * TAU,
+        true,
       )
-      put(clouds, d, side * (8 + r() * 36), -9 - r() * 8, 1.05 + r())
+      put(clouds, d, side * (8 + r() * 36), -9 - r() * 8, 1.05 + r(), 0, true)
     }
     put(clouds, d + 6, r() * 7 - 3.5, -12 - r() * 4, 1.12 + r() * 0.36)
     if (d % 108 === 0) put(gates, d + 38, 0, -0.22, 0.91, 0)
@@ -424,11 +433,15 @@ export function buildScenery(
   // switch to the detailed model, with the same trees and crystal clusters.
   const update = (progress: number, quality: number) => {
     const low = quality < 0.8
-    for (const { mesh, full, far } of instances) {
+    // At the lowest scales keep the trail, gates and both banks of the course.
+    // Omit the second row of islands and clouds beyond them.
+    const sparse = quality < 0.55
+    for (const { mesh, full, far, background } of instances) {
       const z = -mesh.position.z - progress
       const range = low ? (full === clouds ? 52 : 98) : 144
-      mesh.visible = z > -19 && z < range
-      mesh.geometry = Math.hypot(z, mesh.position.x) > (low ? 29 : 64) ? far : full
+      mesh.visible = !(sparse && background) && z > -19 && z < range
+      if (!mesh.visible) continue
+      mesh.geometry = Math.hypot(z, mesh.position.x) > (sparse ? 20 : low ? 29 : 64) ? far : full
     }
   }
   const dispose = () => shapes.forEach((shape) => shape.dispose())

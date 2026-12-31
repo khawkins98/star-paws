@@ -51,6 +51,24 @@ try {
   await el('classic').waitFor()
   await p.locator('#preview canvas').waitFor()
   await p.waitForTimeout(500)
+  if (process.env.WEBGL) {
+    // With Less motion, the hangar only needs a new frame when the ship changes.
+    await p.evaluate(() => {
+      const gl = document.querySelector('#preview canvas').getContext('webgl2')
+      const draw = gl.drawElements.bind(gl)
+      window.draws = 0
+      gl.drawElements = (...args) => {
+        window.draws++
+        draw(...args)
+      }
+    })
+    await tap('paint1')
+    await p.waitForFunction(() => window.draws > 0)
+    const draws = await p.evaluate(() => window.draws)
+    await p.waitForTimeout(250)
+    assert.equal(await p.evaluate(() => window.draws), draws)
+    await tap('paint0')
+  }
   await shot('custom')
   await tap('home', 'shortcuts', 'routes', 'mission0')
   await p.waitForFunction(() => Number(document.querySelector('#amount')?.textContent) > 15)

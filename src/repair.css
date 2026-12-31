@@ -16,8 +16,7 @@
   height: 0.3em;
 }
 .workshop:before {
-  background: #010a2f5c;
-  backdrop-filter: blur(2px);
+  background: #010a2f78;
 }
 #repair {
   width: min(90vw, 850px);

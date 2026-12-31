@@ -1,11 +1,15 @@
-import { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
+import { PerspectiveCamera, Scene } from 'three'
+import { reusableRenderer } from './flight/renderer'
 import { makeShip } from './flight/ship'
+
+const getRenderer = reusableRenderer(true)
+
 export function preview(host: HTMLElement, paint: number, reduced: boolean) {
   const scene = new Scene(),
     camera = new PerspectiveCamera(38, 1, 0.1, 20)
-  const renderer = new WebGLRenderer({ alpha: true, antialias: true })
+  const renderer = getRenderer()
   const canvas = renderer.domElement
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  canvas.style.width = canvas.style.height = '100%'
   host.append(canvas)
   camera.position.set(0, 2.1, 4.6)
   camera.lookAt(0, 0, 0)
@@ -17,12 +21,16 @@ export function preview(host: HTMLElement, paint: number, reduced: boolean) {
     drag: number | undefined
   const resize = new ResizeObserver(() => {
     const { clientWidth: w, clientHeight: h } = host
-    renderer.setSize(w, h)
+    if (!w || !h) return
+    const ratio = Math.min(window.devicePixelRatio, 2, Math.sqrt(1_000_000 / (w * h)))
+    renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
     camera.aspect = w / h
     camera.zoom = Math.min(1.35, camera.aspect * 0.79)
     camera.updateProjectionMatrix()
+    schedule()
   })
   resize.observe(host)
+  canvas.addEventListener('webglcontextrestored', schedule)
   canvas.onpointerdown = (e) => {
     drag = e.clientX
     canvas.setPointerCapture(e.pointerId)
@@ -31,14 +39,20 @@ export function preview(host: HTMLElement, paint: number, reduced: boolean) {
     if (drag !== undefined) {
       angle += (e.clientX - drag) * 0.011
       drag = e.clientX
+      schedule()
     }
   }
   canvas.onlostpointercapture = () => {
     drag = undefined
+    schedule()
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(draw)
   }
   function draw(t: number) {
-    frame = requestAnimationFrame(draw)
+    frame = 0
     if (!reduced && drag === undefined) {
+      schedule()
       angle += Math.min(50, t - last) * 0.00031
       ship.position.y = Math.sin(t * 0.0024) * 0.06
     }
@@ -46,7 +60,6 @@ export function preview(host: HTMLElement, paint: number, reduced: boolean) {
     ship.rotation.y = angle
     renderer.render(scene, camera)
   }
-  draw(0)
   function remove() {
     scene.remove(ship)
     ship.geometry.dispose()
@@ -57,13 +70,16 @@ export function preview(host: HTMLElement, paint: number, reduced: boolean) {
       remove()
       ship = makeShip(i)
       scene.add(ship)
+      schedule()
     },
     dispose: () => {
       cancelAnimationFrame(frame)
       resize.disconnect()
+      canvas.removeEventListener('webglcontextrestored', schedule)
       remove()
-      renderer.dispose()
-      renderer.forceContextLoss()
+      canvas.onpointerdown = canvas.onpointermove = canvas.onlostpointercapture = null
+      renderer.renderLists.dispose()
+      canvas.remove()
     },
   }
 }

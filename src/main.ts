@@ -464,6 +464,9 @@ async function flight(free: boolean, side?: number) {
     true,
   )
   const host = $('air')
+  const bar = $('progress')
+  const magnet = $('magnet')
+  const tip = $('flightTip')
   let earned = 0,
     ended = false
   const finish = () => {
@@ -504,11 +507,13 @@ async function flight(free: boolean, side?: number) {
     },
     onProgress: (fraction: number) => {
       progress = fraction
-      if (magnetUntil && progress >= magnetUntil) $('magnet')?.remove()
-      else if (magnetUntil)
-        $('magnet')?.style.setProperty('--time', ((magnetUntil - progress) * 2500) / pods + '%')
-      $('progress').style.width = progress * 100 + '%'
-      if (progress > 0.29) $('flightTip')?.remove()
+      if (magnetUntil && progress >= magnetUntil) {
+        magnet.remove()
+        magnetUntil = 0
+      } else if (magnetUntil)
+        magnet.style.setProperty('--time', Math.round(((magnetUntil - progress) * 2500) / pods) + '%')
+      bar.style.transform = `scaleX(${progress})`
+      if (progress > 0.29 && tip.isConnected) tip.remove()
     },
     onFinish: finish,
   }

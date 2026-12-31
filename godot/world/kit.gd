@@ -25,9 +25,9 @@ var groups := {}
 var origin := Transform3D.IDENTITY
 
 
-func _init() -> void:
+func _init(low_detail := false) -> void:
 	var device := RenderingServer.get_video_adapter_name().to_lower()
-	lite = "llvmpipe" in device or "swiftshader" in device or "software" in device
+	lite = low_detail or "llvmpipe" in device or "swiftshader" in device or "software" in device
 	opaque.shader = preload("res://world/matte.gdshader") if lite else Plastic
 	soft.shader = Blur
 	soft.render_priority = -4

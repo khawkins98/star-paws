@@ -545,8 +545,7 @@ dialog[open] {
   animation: pop 0.21s both;
 }
 dialog::backdrop {
-  background: #03082ab8;
-  backdrop-filter: blur(7px);
+  background: #03082ad6;
 }
 dialog h2 {
   margin: 0.12em 0 0.6em;

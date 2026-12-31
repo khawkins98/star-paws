@@ -80,9 +80,21 @@ func _run() -> void:
 		_test(craft.distance >= Flight.Route.LENGTH, "arrives")
 		_test(samples.has(2) == (i == Gear.BOTS), "only bots double")
 		_test(pulses > 3, "repeat use")
+		var destination: Node3D = game._destination
+		_test(is_instance_valid(destination) and not destination.is_inside_tree(), "island stays inactive in flight")
+		if i == 0:
+			game._go("home")
+			_test(not is_instance_valid(destination), "abandoning a flight frees its island")
+		elif i == 1:
+			game.pilot.options.reduced = true
+			game._land(craft)
+			_test(not is_instance_valid(destination) and game.world.reduced, "landing uses updated settings")
+			game.pilot.options.reduced = false
 	_test(elapsed[1] < elapsed[0] - 5., "turbo shortens flight")
 	_test(scores[2] > scores[0], "helper robots collect extra light")
 	game._test_flight()
+	game.world.progress.emit(.5)
+	_test(game._destination == null, "hangar test flights do not build an island")
 	_test(game.hud.testing and game.hud.stage_line.text.contains("hangar"), "test flight destination")
 	game.hud.event("fork")
 	_test(game.hud.tip.text.contains("Build ship"), "no false island promise")

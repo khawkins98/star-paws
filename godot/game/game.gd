@@ -34,6 +34,7 @@ const TOGGLES := ["mute", "voice", "music", "effects", "assist", "reduced", "win
 @onready var modal: Control = $Interface/Modal
 @onready var toast: Control = $Interface/Toast
 var pilot := Pilot.new()
+var quality := preload("res://game/render_scale.gd").new()
 var screen := ""
 var previous_place := "club"
 var previous_shelf := ""
@@ -44,6 +45,8 @@ var previous_page := 0
 var overlay := ""
 var detail := 0
 var world: Node3D
+var _destination: Node3D
+var _next_build := .25
 var hud: Control
 var prev: Control
 var free_mode := false
@@ -71,7 +74,19 @@ func _apply() -> void:
 	UI.reduced = pilot.options.reduced
 
 
+func _discard_destination() -> void:
+	if _destination:
+		_destination.free()
+		_destination = null
+	_next_build = .25
+
+
+func _exit_tree() -> void:
+	_discard_destination()
+
+
 func _blank(which: String) -> void:
+	_discard_destination()
 	get_viewport().disable_3d = false
 	tool_states.clear()
 	tool_view = null
@@ -230,8 +245,27 @@ func _free_start(arg: int) -> void:
 	_travel(arg < 18)
 
 
+# Space the build steps out over the route, after the first frame-time sample.
+func _prepare_landing(fraction: float) -> void:
+	if fraction < _next_build:
+		return
+	if not _destination:
+		_destination = Island.instantiate()
+		_destination.quality = quality
+		_destination.configure(pilot.config(pilot.active, int(pilot.run.at)))
+	if _destination.prepare_step():
+		_next_build += .065
+	else:
+		_next_build = 2.
+
+
 func _travel(flying: bool) -> void:
 	var landing := screen == "flight" and not flying and not free_mode
+	var ship: Node3D = world.ship if landing else null
+	var prepared: Node3D
+	if landing:
+		prepared = _destination
+		_destination = null
 	_blank("flight" if flying else "walk")
 	var ep := floori(location / 3.0)
 	var at := (location % 3) * 9 + leg * 3 if free_mode else int(pilot.run.at)
@@ -254,6 +288,8 @@ func _travel(flying: bool) -> void:
 	if flying:
 		world = Flight.instantiate()
 		world.progress.connect(hud.change)
+		if not free_mode:
+			world.progress.connect(_prepare_landing)
 		world.boost.connect(sound.fx.bind("boost"))
 		world.spark.connect(_take)
 		sound.score(1)
@@ -261,8 +297,12 @@ func _travel(flying: bool) -> void:
 			hud.approach_message = "Skygrove ahead! Let’s land and look for Sunny."
 			sound.speak(3)
 	else:
+		# Settings may have changed in the pause menu since the flight began.
+		if prepared and prepared.config != config:
+			prepared.free()
+			prepared = null
 		config.at_console = not free_mode and pilot.run.phase == "task"
-		world = Island.instantiate()
+		world = prepared if prepared else Island.instantiate()
 		world.hint.connect(hud.hint)
 		world.nearby.connect(hud.nearby)
 		world.requested.connect(_station)
@@ -274,10 +314,11 @@ func _travel(flying: bool) -> void:
 	world.event.connect(_world_event)
 	world.event.connect(sound.fx)
 	world.finished.connect(_land.bind(world), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	world.quality = quality
 	world.configure(config)
 	space.add_child(world)
 	if landing:
-		world.touch_down()
+		world.touch_down(ship)
 		sound.fx("land")
 		if at == 0:
 			_welcome()

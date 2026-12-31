@@ -264,8 +264,10 @@ export function fly(host: HTMLElement, opts: FlightOptions) {
     w = host.clientWidth || 1
     h = host.clientHeight || 1
     const ratio = Math.min(devicePixelRatio, 1.5, Math.sqrt(2400000 / (w * h)))
-    canvas.width = w * ratio
-    canvas.height = h * ratio
+    const width = Math.round(w * ratio),
+      height = Math.round(h * ratio)
+    if (canvas.width !== width) canvas.width = width
+    if (canvas.height !== height) canvas.height = height
     c.setTransform(ratio, 0, 0, ratio, 0, 0)
     scale = clamp(Math.min(w / 560, h / 510), 0.54, 1.74)
   }
