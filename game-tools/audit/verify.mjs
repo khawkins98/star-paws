@@ -128,12 +128,14 @@ function rescue(id, q) {
       return choice(q, count * each, [each, each], [...stepsOf, ...product])
     }
     case 'build':
-    case 'pack':
-      assert.match(q.text, /needs \d+ cells\. Each pod adds \d+/)
-      assert.match(q.ask, /Fill pods to make \d+ cells/)
-      assert.deepEqual(numbers(q.ask), [a])
-      assert.deepEqual([a, b], [count * each, each])
-      return choice(q, a / b, [a], [count, b, a, a, b, count], digits, 1)
+    case 'pack': {
+      assert.match(q.text, /^Each pod adds \d+ cells/)
+      assert.deepEqual(numbers(q.text), [each])
+      assert.match(q.ask, /^How many pods make \d+ cells\?$/)
+      const [target] = numbers(q.ask)
+      assert.equal(target, count * each)
+      return choice(q, target / a, [target], [count, a, target, target, a, count], digits, 1)
+    }
     case 'fix':
       assert.match(q.ask, /pod that needs one more/)
       assert.equal(a, each)

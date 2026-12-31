@@ -72,14 +72,26 @@ try {
       assert.equal(await $('hint').textContent(), '2 + 2 + 2 = 6')
       await shot('corrected')
     }
-    if ([2, 4, 7].includes(step)) {
+    const target = { 2: 10, 4: 15, 7: 20 }[step]
+    if (target) {
+      assert.equal(await $('question').textContent(), `How many pods make ${target} cells?`)
+      assert.equal(await $('readout').textContent(), `0 pods · 0 of ${target} cells`)
       await tap('pod0')
       assert.match(await $('readout').textContent(), /1 pod/)
       await tap('charge')
-      for (let i = 1; i < answer; i++) await tap('plus')
+      assert.match(await $('readout').textContent(), /Add a pod/)
+      await tap('plus')
+      assert.match(await $('readout').textContent(), /cells to go/)
+      assert.match(await $('hint').textContent(), /cells per pod/)
+      for (let i = 2; i < answer; i++) await tap('plus')
       if (step === 4) {
-        await tap('plus', 'charge', 'minus')
+        await tap('plus')
+        assert.match(await $('readout').textContent(), /20 cells · 5 cells too many/)
+        await tap('charge')
+        assert.match(await $('readout').textContent(), /Take a pod away/)
+        await tap('minus')
       }
+      assert.match(await $('readout').textContent(), /Tap Charge!/)
       await tap('charge')
     } else {
       if (step === 5) {

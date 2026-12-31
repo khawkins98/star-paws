@@ -23,13 +23,10 @@ export function repair(task: Task, scene: Scene, step: number, done: Advance) {
     solved = false
   const title = demo ? 'Count with Pip' : task.title
   const question = build
-    ? `Make <b>${total} cells</b>. How many pods?`
+    ? `How many pods make <b>${total} cells</b>?`
     : demo
       ? `<b>${groups} pods</b> with <b>${each} cells</b> each`
       : 'How many cells altogether?'
-  const note = build
-    ? `Add pods of ${each} until you have ${total} cells.`
-    : `${groups} pods · ${each} cells each · Tap a pod to count.`
   $('repair').innerHTML = `
     <div class="console">
       <div class="comms">${img('pip')}<div><small>${lab ? 'Power lab' : demo ? 'Pip’s tip' : 'Power pods'}</small><h2>${title}</h2></div>${replayBtn()}</div>
@@ -128,7 +125,7 @@ export function repair(task: Task, scene: Scene, step: number, done: Advance) {
     expression('support')
     if (build) {
       help = true
-      $('hint').textContent = `Count by ${each}s. Each tap adds one whole pod.`
+      $('hint').textContent = `${each} cells per pod · Count by ${each}s.`
       if (!lit) change(1)
       speak(6)
     } else {
@@ -139,19 +136,24 @@ export function repair(task: Task, scene: Scene, step: number, done: Advance) {
       if (!lit) togglePod()
     }
   }
+  function showTotal(retry = false) {
+    const cells = lit * each
+    const diff = total - cells
+    const progress = `${lit} ${lit === 1 ? 'pod' : 'pods'} · ${diff < 0 ? cells : cells + ' of ' + total} cells`
+    let tip = ''
+    if (retry) tip = diff > 0 ? 'Add a pod.' : 'Take a pod away.'
+    else if (!diff) tip = 'Tap Charge!'
+    else if (diff < 0) tip = `${-diff} cells too many`
+    else if (lit) tip = `${diff} cells to go`
+    $('readout').innerHTML = `<b>${progress}</b>${tip ? ' · ' + tip : ''}`
+  }
   function change(n: number) {
     light(n)
-    const diff = total - lit * each
-    $('readout').innerHTML =
-      `<b>${lit} ${lit === 1 ? 'pod' : 'pods'} · ${lit * each} cells</b>${diff === 0 ? ' · Ready!' : diff < 0 ? ' · Take one off.' : ''}`
+    showTotal()
     $<HTMLButtonElement>('minus').disabled = lit === 0
     $<HTMLButtonElement>('plus').disabled = lit === 5
-    $('charge').classList.toggle('ready', diff === 0)
-    if (diff === 0) {
-      speak()
-      $('hint').textContent = 'Tap Charge to send the power!'
-    } else if (!$('help'))
-      $('hint').textContent = diff > 0 ? each + ' cells per pod · Tap + Pod.' : 'Tap minus to take a pod off.'
+    $('charge').classList.toggle('ready', lit === groups)
+    if (lit === groups) speak()
   }
   if (scene === 'charged') {
     success()
@@ -181,13 +183,12 @@ export function repair(task: Task, scene: Scene, step: number, done: Advance) {
       on('charge', () => {
         if (lit === groups) return success()
         miss = true
-        $('readout').textContent =
-          `${lit * each} cells. ${lit < groups ? 'Add' : 'Remove'} a pod to get closer to ${total}.`
+        showTotal(true)
         if (lit < groups) speak(6)
         else speak()
       })
     } else {
-      $('readout').textContent = note
+      $('readout').textContent = `${groups} pods · ${each} cells each · Tap a pod to count.`
       for (let i = 0; i < groups; i++) on('pod' + i, togglePod)
       const choices = options(task)
       $('actions').innerHTML = choices.map((n) => btn('answer' + n, String(n), 'blue answer')).join('')

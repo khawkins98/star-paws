@@ -41,6 +41,7 @@ func exercise() -> void:
 			station.won.connect(_count)
 			station.setup(pilot.atlas, id, i, false, false, id % 3)
 			assert(gui_focus() != null)
+			assert(station.tips == null and station.feedback == null, "Help starts closed")
 			var q: Dictionary = station.q
 			var mode: String = q.get("visual", {}).get("mode", "")
 			var demo: bool = i == 0
@@ -55,13 +56,25 @@ func exercise() -> void:
 					assert(not px or px == actual, "Typography mismatch on %d.%d" % [id, i])
 					px = actual
 			if mode in ["build", "pack"]:
+				var goal := int(q.visual.count) * int(q.visual.each)
+				assert(station.level.text == "0 pods · 0 of %d cells" % goal)
 				if demo:
 					station._charge()
 					assert(station.helped)
 					station._charge()
 				for n in int(q.visual.count):
 					station._change(1)
+					if n == 0:
+						assert(station.level.text == "1 pod · %d of %d cells" % [q.visual.each, goal])
 				assert(station.model.lit == q.visual.count)
+				if q.visual.count < station.model.capacity:
+					station._change(1)
+					assert("too many" in station.tips.text and not station.done)
+					assert(station.level.text.ends_with("· %d cells" % (goal + q.visual.each)))
+					station._change(-1)
+				assert(station.tips == null and not station.done)
+				assert(station.charge.theme_type_variation == &"MintDeck")
+				assert(station.level.text == "%d pods · %d of %d cells" % [q.visual.count, goal, goal])
 				station._charge()
 			elif mode == "fix":
 				if demo:

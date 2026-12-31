@@ -14,7 +14,7 @@ func _initialize() -> void:
 
 func _entry() -> void:
 	if not TUTORIALS.has(station.id):
-		_heard("ask")
+		_heard("read" if station.charge else "ask")
 		return
 	var cue := "res://assets/audio/pip/%d.mp3" % TUTORIALS[station.id]
 	_check(voice.playing and voice.stream and voice.stream.resource_path == cue, "timed pod count " + cue)

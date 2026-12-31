@@ -103,7 +103,7 @@ With **Crew voices** on, **Read to me** plays the saved question and instruction
 
 Pip gives short instructions, models a strategy and demonstrates sounds. These are [224 new Sound recordings](../godot/assets/audio/lessons/), in addition to the earlier cast and spelling clips. Performances were recorded in batches and trimmed by hand. The character can sound slightly different between sessions.
 
-A second narrator reads the changing text. The recordings were made offline with Kokoro-82M, using the British English voice `bm_george`. The [7,634 entries](../godot/data/readings.json) include full English passages, reusable maths sentences, hints, explanations, completed spelling messages, place-value steps and Sky Mail dialogue. The game uses saved audio on Windows, Linux and the web. It has no speech model or device speech dependency at runtime. See [production and editing](../game-tools/narration/README.md).
+A second narrator reads the changing text. The recordings were made offline with Kokoro-82M, using the British English voice `bm_george`. The [indexed recordings](../godot/data/readings.json) include full English passages, reusable maths sentences, hints, explanations, completed spelling messages, place-value steps and Sky Mail dialogue. The game uses saved audio on Windows, Linux and the web. It has no speech model or device speech dependency at runtime. See [production and editing](../game-tools/narration/README.md).
 
 | Try this | Expected behaviour |
 | --- | --- |

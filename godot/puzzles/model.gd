@@ -171,8 +171,9 @@ func _pod(box: Rect2, index: int) -> void:
 	var on := index < lit
 	var edge := TEAL if on else BLUE
 	var centre := box.get_center()
-	var show_me := help and index == fault
-	if show_me:
+	# Mark the stopping point only once the player has counted that far.
+	var at_goal := on and mode in ["build", "pack"] and index + 1 == count
+	if at_goal or (help and index == fault):
 		edge = UI.GOLD
 	_pill(box, Color("082458") if on else Color("102b6b"), 30, edge, 4)
 	_pill(Rect2(centre.x - 29, 3, 58, 14), edge, 6)
@@ -208,6 +209,8 @@ func _pod(box: Rect2, index: int) -> void:
 	var plate := Rect2(centre.x - 77, 160, 154, 44)
 	_pill(plate, edge if on else Color("213e7f"), 17)
 	var caption := str((index + 1) * each) if on else "·"
+	if at_goal:
+		caption = "Goal " + caption
 	if mode == "fix" and not finished:
 		caption = "Pod %d" % (index + 1)
 	if mode in ["build", "pack"] and not on:

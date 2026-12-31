@@ -23,11 +23,11 @@ const titles = [
   ['Fix the last lamp', 'Power the tractor beam', 'Lift Mint into the sky'],
 ]
 const payloads = [
-  ['bridge', 'launch pad', 'landing lamp'],
+  ['bridge', 'engine', 'launch pads'],
   ['radar', 'satellite', 'antenna'],
   ['trail', 'beam', 'basket'],
   ['cooler', 'fan', 'vent'],
-  ['lift', 'winch', 'toolbox'],
+  ['lift', 'lift', 'toolbox'],
   ['beacon', 'tracker', 'basket'],
   ['heater', 'lantern', 'ice gate'],
   ['signal', 'scanner', 'trail'],
@@ -106,8 +106,8 @@ export function rescue(index, seed) {
   if (kind === 'pack' || kind === 'build') {
     return make(
       'How many groups of ' + each + '?',
-      'The ' + hardware + ' needs ' + total + ' cells. Each pod adds ' + each + '.',
-      'Fill pods to make ' + total + ' cells. Then press Charge.',
+      'Each pod adds ' + each + ' cells to the ' + hardware + '.',
+      'How many pods make ' + total + ' cells?',
       [groups],
       'Fill the pods one by one. Stop when the lit cells add up to ' + total + '.',
       groups +
@@ -140,7 +140,7 @@ export function rescue(index, seed) {
   return make(
     'Count in ' + size,
     kind === 'model'
-      ? 'A pod is a box. A cell is a yellow light. Each box has ' + each + ' lights.'
+      ? 'Each pod has ' + each + ' cells. Count in ' + (each === 2 ? 'twos' : size) + '.'
       : groups + ' pods. ' + each + ' cells in each pod. Tap to count along.',
     'How many cells altogether?',
     options({ groups, each }, () => 0.99).sort((a, b) => (a === total ? -1 : b === total ? 1 : a - b)),
