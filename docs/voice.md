@@ -35,7 +35,20 @@ Cues 19–24 are reserved for the Moon Market story. These six scenes use on-scr
 
 ## Godot adventures
 
-The Godot build includes the original recordings under `godot/assets/audio/pip/` and adds 18 new story recordings with the same voice. Movement reminders are captions.
+The Godot build includes the original recordings under `godot/assets/audio/pip/` and adds 18 story recordings with the same voice. Pip explains where to go on the first landing. Later movement reminders use captions.
+
+The first puzzle powers a bridge. Godot’s [cue 4](../godot/assets/audio/pip/4.mp3) starts at “See those pods?” and the first pod lights at 4.2 seconds. The browser edition keeps the engine introduction and its original timing.
+
+### First landing
+
+Pip’s two landing cues continue the Clockwork Sea recording in OpenAI Sound. The [island HUD](../godot/ui/hud.gd) shows each cue in two captions, even with voices off.
+
+| Cue | Adventure | First caption | Second caption |
+|---|---|---|---|
+| [64](../godot/assets/audio/pip/64.mp3) | Star Rescue | We’ve landed in Skygrove! Sunny’s lost in these trees. | Follow the sparks to the gold paw. Solve the puzzle to light the bridge! |
+| [65](../godot/assets/audio/pip/65.mp3) | All other adventures | We’ve landed! Follow the sparks to the gold paw. | Each puzzle opens more of the island. |
+
+### Story scenes
 
 | Cue | Place | Line |
 |---|---|---|
@@ -97,13 +110,13 @@ In **Build with Pip → Sound-alikes**, **Spell** plays a short example in conte
 
 With **Crew voices** on, **Read to me** plays the saved question and instruction. Press the same button to stop. Listening and replaying leave the player’s independent credit intact. **Example** opens Pip’s worked example and records a request for help.
 
-**Automatic reading** is off by default. Switch it on in **Settings** to start with the full question. The three counting tutorials use their original timed performances so that each spoken count matches the lights. The speaker button repeats the short instruction. All platforms use the bundled recordings. The game doesn’t use a microphone.
+**Automatic reading** is off by default. Switch it on in **Settings** to start with the full question. The speaker button repeats the short instruction. On cards with a **Charge** button, the narrator reads the full question on entry and replay so the player hears the target. The three counting tutorials time the lights to the spoken counts. All platforms use the bundled recordings. The game doesn’t use a microphone.
 
 ### Which voice does what
 
 Pip gives short instructions, models a strategy and demonstrates sounds. These are [224 new Sound recordings](../godot/assets/audio/lessons/), in addition to the earlier cast and spelling clips. Performances were recorded in batches and trimmed by hand. The character can sound slightly different between sessions.
 
-A second narrator reads the changing text. The recordings were made offline with Kokoro-82M, using the British English voice `bm_george`. The [7,634 entries](../godot/data/readings.json) include full English passages, reusable maths sentences, hints, explanations, completed spelling messages, place-value steps and Sky Mail dialogue. The game uses saved audio on Windows, Linux and the web. It has no speech model or device speech dependency at runtime. See [production and editing](../game-tools/narration/README.md).
+A second narrator reads the changing text. The recordings were made offline with Kokoro-82M, using the British English voice `bm_george`. The [indexed recordings](../godot/data/readings.json) include full English passages, reusable maths sentences, hints, explanations, completed spelling messages, place-value steps and Sky Mail dialogue. The game uses saved audio on Windows, Linux and the web. It has no speech model or device speech dependency at runtime. See [production and editing](../game-tools/narration/README.md).
 
 | Try this | Expected behaviour |
 | --- | --- |

@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Gold marks the live station, blue marks destinations further ahead.
+## Each bridge reveals the next gold station. Finished paws turn green.
 const Kit = preload("res://world/kit.gd")
 const Ground = preload("res://world/ground.gd")
 const Biome = preload("res://world/biome.gd")
@@ -24,7 +24,6 @@ var markers: Array[Node3D] = []
 var badges: Array[Node3D] = []
 var checked: Array[Node3D] = []
 var busy: Array[Node3D] = []
-var locks: Array[Node3D] = []
 var pulse: Array[Node3D] = []
 var path: Array[Node3D] = []
 var pickups := {}
@@ -112,6 +111,14 @@ func build(kit: Kit, biome: Biome, ground: Ground, host: Node3D, collected: Arra
 				p.x = lerpf(p.x, lerpf(origin.x, target.x, ratio), curve)
 			if not key in collected:
 				pickup(key, p + Y * .758, 1, i)
+		if not geo.clearings.is_empty():
+			var spot := geo.clearings[i]
+			var side := signf(spot.x - geo.centres[i].x)
+			for j in 3:
+				var code := "grove-%d-%d" % [i, j]
+				if not code in collected:
+					var offset := Vector3(side * (2.03 if j == 1 else -.83), .78, (1 - j) * 2.45)
+					pickup(code, spot + offset, 1, i)
 		var gem_id := "prism-%d" % i
 		if not gem_id in collected:
 			pickup(gem_id, geo.secret_points[i], 5, i)
@@ -140,12 +147,6 @@ func station(i: int) -> void:
 		k.orb(Vector3(x * .772, .49, .198), Vector3(.073, .168, .068), C, Z, .83)
 	k.paw(Vector3(0, .564, .633), .922, Kit.WHITE, .74)
 	k.flush(node)
-	var panel := k.node(node)
-	locks.append(panel)
-	k.ring(Y * .21, 1.084, .034, S)
-	k.ring(Y * 1.094, .672, .045, C, Z, .61)
-	k.ball(Y * 1.198, .221, S)
-	k.flush(panel)
 	var active := k.node(node)
 	busy.append(active)
 	k.ring(Y * .21, 1.084, .034, H, Z, .96)
@@ -215,7 +216,6 @@ func change(stage: int) -> void:
 	for i in 3:
 		busy[i].visible = i == stage
 		checked[i].visible = i < stage
-		locks[i].visible = i > stage
 		path[i].visible = i <= stage
 
 
@@ -271,7 +271,7 @@ func tick(dt: float, t: float, cam: Camera3D, hero: Vector3) -> void:
 		var p := geo.goals[i]
 		var distance := cam.global_position.distance_to(p)
 		var clear := p.z < hero.z + .04 or Ground.sight(cam.position, hero, p, .84, 2.24) > .07
-		markers[i].visible = clear and (i >= next or p.z < cam.position.z - 4.)
+		markers[i].visible = clear and i <= next and (i == next or p.z < cam.position.z - 4.)
 		if i != next:
 			continue
 		var wave := 0. if b.reduced else sin(t * 2.93)

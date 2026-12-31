@@ -111,9 +111,8 @@ func setup(
 		)
 		if i == progress:
 			current_star = star
-	if total == 1:
-		UI.label(main, Rect2(176, 23, 100, 66), "1 of 1", 27, UI.PALE, UI.BOLD)
-	heading = UI.label(main, Rect2(280, 8, 830, 94), item.title, 51, Color.WHITE, UI.TITLE)
+	var title_x := 190 if total == 1 else 280
+	heading = UI.label(main, Rect2(title_x, 8, 830, 94), item.title, 51, Color.WHITE, UI.TITLE)
 	if clips.get("example_text"):
 		example = UI.button(main, Rect2(0, 22, 198, 66), "Example", _open_example, "BookOpenText", "blue", 28)
 	set_listening(voice, automatic_reading)
@@ -152,7 +151,7 @@ func setup(
 		UI.focus(roster.front())
 	else:
 		_choices()
-	_note("Tap a piece to start." if order else "", false)
+	_note("", false)
 	if automatic_reading and cue not in TIMED_COUNTS and _voiced("read"):
 		if model:
 			model.play(0)
@@ -198,7 +197,7 @@ func set_listening(cast: bool, automatic: bool = false) -> void:
 	if example and not done:
 		edge -= 219
 		example.position.x = edge
-	heading.size.x = mini(830, edge - 300)
+	heading.size.x = minf(830, edge - heading.position.x - 20)
 	if pip_guide:
 		_sync_guide_voice()
 
@@ -322,8 +321,10 @@ func _play() -> void:
 	_stop_reading()
 	if model:
 		model.play(cue if auto_speak else 0)
-	# Pip counts in sync with three animated tutorials in the first story.
-	if _voiced("ask") and cue not in TIMED_COUNTS:
+	# The shared Charge instruction doesn't name this puzzle's target.
+	if charge and _voiced("read"):
+		_start_reading("read", read_text)
+	elif _voiced("ask") and cue not in TIMED_COUNTS:
 		narrate.call(clips.ask)
 	elif auto_speak and cue:
 		speech.emit(cue)
@@ -587,12 +588,14 @@ func _input(event: InputEvent) -> void:
 
 
 func _builder() -> void:
-	UI.button(main, Rect2(172, 522, 114, 89), "", _change.bind(-1), "Minus", "blue", 49, "Remove a pod")
-	level = UI.label(main, Rect2(301, 522, 367, 88), "0 cells", 47, UI.MINT, UI.TITLE)
+	UI.button(main, Rect2(100, 522, 114, 89), "", _change.bind(-1), "Minus", "blue", 49, "Remove a pod")
+	level = UI.label(main, Rect2(232, 522, 480, 88), "", 43, UI.MINT, UI.TITLE)
+	level.accessibility_live = AccessibilityServer.LIVE_POLITE
 	var plus := UI.button(
-		main, Rect2(687, 522, 114, 89), "", _change.bind(1), "Plus", "blue", 49, "Add a pod"
+		main, Rect2(730, 522, 114, 89), "", _change.bind(1), "Plus", "blue", 49, "Add a pod"
 	)
-	charge = UI.button(main, Rect2(872, 522, 385, 89), "Charge", _charge, "Zap", "gold", 45)
+	charge = UI.button(main, Rect2(942, 522, 385, 89), "Charge", _charge, "Zap", "gold", 45)
+	_count(0)
 	UI.focus(plus)
 
 
@@ -615,14 +618,17 @@ func _charge() -> void:
 
 
 func _count(value: int) -> void:
-	if done:
+	if done or not level:
 		return
-	if level:
-		level.text = "%d cells" % value
-		if value == int(model.count) * int(model.each):
-			_note("The total matches. Press Charge!", false)
-		else:
-			_note("Add or remove a pod until the total matches.", false)
+	var target := int(model.count) * int(model.each)
+	var pods := "1 pod" if model.lit == 1 else "%d pods" % model.lit
+	var cells := str(value) if value > target else "%d of %d" % [value, target]
+	level.text = "%s · %s cells" % [pods, cells]
+	charge.theme_type_variation = &"MintDeck" if value == target else &"GoldDeck"
+	if value > target:
+		_note("%d cells too many. Take a pod away." % (value - target), false)
+	elif tips:
+		_note("", false)
 
 
 func _fix(index: int) -> void:
@@ -684,8 +690,6 @@ func _update_order() -> void:
 	UI.clear(assembled)
 	if guessed.is_empty():
 		UI.label(assembled, Rect2(21, 3, 1138, 79), "Build here", 35, UI.PALE, UI.BOLD)
-		if not hints:
-			tips.text = "Tap a piece to start."
 		return
 	var between := 7 if letter else 47
 	var gaps := between * (guessed.size() - 1)
@@ -718,8 +722,6 @@ func _update_order() -> void:
 		if not letter and j != guessed.size() - 1:
 			UI.icon(assembled, Rect2(at + 7, 27, 32, 31), "ArrowRight", UI.MINT)
 		at += between
-	if not hints:
-		tips.text = "Tap a piece in the top row to take it back."
 
 
 func _unpick(slot: int) -> void:
@@ -782,8 +784,8 @@ func _back() -> void:
 		return
 	repairing = false
 	_unpick(guessed.size() - 1)
-	_retire_feedback()
-	tips.text = "Tap a piece in the top row to take it back."
+	if tips:
+		_note("", false)
 
 
 func _focus_remaining() -> void:
@@ -857,11 +859,17 @@ func _support(text: String, requested: bool = false) -> void:
 func _note(text: String, help: bool) -> void:
 	_retire_feedback()
 	UI.clear(footer)
-	var strip := UI.panel(footer, Rect2(40, 649, 1348, 120), Color("102960"), Color("34589c"), 27, 2)
-	var portrait := Rect2(-42, -10, 137, 137) if help else Rect2(-35, -16, 151, 151)
-	UI.art(strip, portrait, "support" if help else "bit")
+	tips = null
+	var strip: Control
+	var bounds := Rect2(40, 649, 1348, 120)
 	if text.is_empty():
-		text = "Take your time. You can ask Pip for a clue."
+		# Keep help within reach without a second prompt competing with the question.
+		strip = Control.new()
+		UI.mount(footer, strip, bounds)
+	else:
+		strip = UI.panel(footer, bounds, Color("102960"), Color("34589c"), 27, 2)
+		var portrait := Rect2(-42, -10, 137, 137) if help else Rect2(-35, -16, 151, 151)
+		UI.art(strip, portrait, "support" if help else "bit")
 	var guide := PipGuide.for_station(id, q)
 	var available := reading_passage != null and not reading_passage.clues.is_empty()
 	var both := guide != null and available
@@ -869,12 +877,6 @@ func _note(text: String, help: bool) -> void:
 		var title := "Try with Pip"
 		if guide == PipGuide.Spelling:
 			title = "Build word"
-		if not help and guide == PipGuide.Spelling:
-			text = "Try the word or build it with Pip."
-		elif not help and guide == PipGuide.Ordering:
-			text = "Tap a piece or compare them with Pip."
-		elif not help:
-			text = "Try it yourself or build it with Pip."
 		try_with_pip = UI.button(
 			strip, Rect2(640, 22, 222, 72) if both else Rect2(777, 22, 262, 72),
 			title, _open_guide.bind(guide), "Hand", "mint", 29 if both else 31
@@ -885,18 +887,19 @@ func _note(text: String, help: bool) -> void:
 			"Show clues", _toggle_clues, "Highlighter", "blue", 28 if both else 31
 		)
 		_clue_caption()
-	tips = UI.label(
-		strip,
-		Rect2(136, 7, 492 if both else 622 if guide or available else 899, 106),
-		text,
-		28,
-		Color.WHITE,
-		UI.BODY,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		true
-	)
-	if help and text == q.hint:
-		_feedback_button(strip)
+	if not text.is_empty():
+		tips = UI.label(
+			strip,
+			Rect2(136, 7, 492 if both else 622 if guide or available else 899, 106),
+			text,
+			28,
+			Color.WHITE,
+			UI.BODY,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			true
+		)
+		if help and text == q.hint:
+			_feedback_button(strip)
 	var tip := UI.button(
 		strip,
 		Rect2(1116, 22, 209, 72) if both else Rect2(1060, 22, 259, 72),
@@ -907,6 +910,11 @@ func _note(text: String, help: bool) -> void:
 		28 if both else 33
 	)
 
+	if text.is_empty():
+		var first := try_with_pip if guide else (find_clues if available else tip)
+		var offset := (first.position.x + tip.position.x + tip.size.x - bounds.size.x) * .5
+		for button: Button in strip.get_children():
+			button.position.x -= offset
 	if help and not get_viewport().gui_get_focus_owner():
 		UI.focus(try_with_pip if guide else (find_clues if available else tip))
 
@@ -933,12 +941,6 @@ func _toggle_clues() -> void:
 		return
 	reading_passage.reveal(not reading_passage.showing)
 	_clue_caption()
-	if not hints and not order:
-		tips.text = (
-			"What do the clues tell you?"
-			if reading_passage.showing
-			else "Take your time. You can ask Pip for a clue."
-		)
 	if not used_clues:
 		used_clues = true
 		helped = true

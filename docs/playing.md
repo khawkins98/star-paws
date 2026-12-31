@@ -4,7 +4,7 @@ All six adventures and the Clubhouse are open from the start. Once you’ve [sta
 
 ## Pick a first activity
 
-- Choose **Play** on a first visit to start Star Rescue. Pick a magnet, Rainbow rush or Wing bots before take-off. Look for Sprig’s pink heart on the first island. After three stations the ship takes off again. On a later visit, **Continue** resumes the adventure.
+- Choose **Play** on a first visit to start Star Rescue. Pick a magnet, Rainbow rush or Wing bots before take-off. In Skygrove, follow the sparks to the gold paw. Solve the puzzle to light a bridge, then cross to the next paw. After three puzzles you can fly again. On a later visit, **Continue** resumes the adventure.
 - Choose **Build ship** to make a craft and fly it. In **Pip’s locker**, choose an outfit and hat or [draw a badge](screens/game/crew.jpg). Lucian can save three badges.
 - Choose **More games → Make a play → Crumb** to meet a biscuit with a mind of its own. Audition both words with **Try**, choose an ending and draw a trick. **New ending** keeps the first two lines. **My plays** remembers up to eight scripts per puppet and a different trick for each.
 - Choose **Adventures → The Ghost Signal** to read clues and track down a caller. For a shorter turn, **Quick play → Build with Pip → Sound-alikes** lets Lucian hear and spell *see* and *sea*.
@@ -54,9 +54,13 @@ Each adventure visits three places. Each place has three trips of three stations
 | Choose or go back | Select a button | Arrows and Enter, Escape to go back | D-pad and A, B to go back |
 | Pause | Pause icon | Escape | Start |
 
-**Settings** includes route help, less motion and separate controls for music, voices and effects. **Take me to the station** in the pause menu lets Lucian get straight to a job. **Guide me** is available on foot. The game uses [six pieces of original music](music.md) and [recorded narration](voice.md).
+On the first landing, choose **Pause → Replay Pip** to hear the directions again or read them with voices off. **Guide me** takes Pip straight to the gold paw. Later, the pause menu calls this **Take me to the station**.
 
-With **Crew voices** on, select **Read to me** to hear the full question. Press the same button to stop. Listening doesn’t count as asking for help. To hear each question as it opens, turn on **Settings → Automatic reading**. This option is off by default. The three timed counting tutorials keep their own narration.
+In Skygrove, look for extra sparks by the lily pond, the mushroom ring and the crystals. Try jumping inside the mushroom ring. The pink heart marks a friend who can join the crew. These detours are optional.
+
+**Settings** includes route help, less motion and separate controls for music, voices and effects. The game uses [six pieces of original music](music.md) and [recorded narration](voice.md).
+
+Choose **Hint** for a clue when you need one. With **Crew voices** on, select **Read to me** to hear the full question. Press the same button to stop. Listening doesn’t count as asking for help. To hear each question as it opens, turn on **Settings → Automatic reading**. This option is off by default. The three timed counting tutorials keep their own narration.
 
 ## For a grown-up
 

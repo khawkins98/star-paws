@@ -65,7 +65,8 @@ test('all response types retain exact answers, reject plausible wrong moves and 
           assert.equal(card.visual.capacity, 5)
           assert.ok(!('count' in card.visual))
           assert.ok(n >= 1 && n <= card.visual.capacity)
-          assert.equal(n * card.visual.each, Number(src.text.match(/\d+/)[0]))
+          assert.equal(card.visual.each, Number(card.text.match(/\d+/)[0]))
+          assert.equal(n * card.visual.each, Number(card.ask.match(/\d+/)[0]))
         } else {
           assert.equal(card.kind, 'repair')
           assert.equal(card.visual.cells.length, src.visual.count)

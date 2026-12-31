@@ -7,6 +7,7 @@ var amount: Label
 var progress: Panel
 var tip: Label
 var bubble: Panel
+var greeting: Panel
 var close: Button
 var route: Button
 var near := false
@@ -22,6 +23,7 @@ var gadget_label := ""
 const Gadget := preload("res://flight/gadget.gd")
 var free := false
 var testing := false
+var approach_message := ""
 
 
 func key(kind: String) -> Callable:
@@ -51,6 +53,8 @@ func setup(
 	amount = UI.label(wallet, Rect2(75, 0, 96, 72), str(total), 37, Color.WHITE, UI.TITLE)
 	UI.button(self, Rect2(1480, 26, 80, 74), "", key("pause"), "Pause", "dark", 35, "Pause").focus_mode = FOCUS_NONE
 	if flight:
+		if not free:
+			approach_message = "Coming in to land at %s!" % where
 		var frame := UI.panel(self, Rect2(540, 45, 521, 22), Color("081738cc"), Color("6b96d0"), 11, 2)
 		progress = UI.panel(frame, Rect2(4, 4, 13, 14), UI.MINT, Color.TRANSPARENT, 8, 0)
 		UI.icon(frame, Rect2(500, -14, 50, 50), "Flag", UI.GOLD)
@@ -113,22 +117,59 @@ func nearby(enabled: bool) -> void:
 	route.focus_mode = FOCUS_NONE
 
 
+# Keep Bit’s hint current underneath Pip’s two short captions.
+func welcome(rescue: bool) -> void:
+	end_welcome()
+	bubble.hide()
+	greeting = UI.panel(self, bubble.get_rect(), UI.NAVY, UI.GOLD, 31, 2)
+	UI.art(greeting, Rect2(-20, -20, 113, 113), "pip")
+	var first := (
+		"We’ve landed in Skygrove! Sunny’s lost in these trees."
+		if rescue else "We’ve landed! Follow the sparks to the gold paw."
+	)
+	var next := (
+		"Follow the sparks to the gold paw.\nSolve the puzzle to light the bridge!"
+		if rescue else "Each puzzle opens more of the island."
+	)
+	var line := UI.label(
+		greeting, tip.get_rect(), first, 29, Color.WHITE, UI.BODY, HORIZONTAL_ALIGNMENT_LEFT, true
+	)
+	var sequence := greeting.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	sequence.tween_interval(4.35)
+	sequence.tween_callback(line.set_text.bind(next))
+	sequence.tween_interval(5.65 if rescue else 3.65)
+	sequence.tween_callback(end_welcome)
+
+
+func end_welcome() -> void:
+	if greeting:
+		greeting.hide()
+		greeting.queue_free()
+		greeting = null
+		bubble.show()
+
+
 func hint(text: String) -> void:
 	msg = text
 	if tip:
 		tip.text = text
-		bubble.show()
+		if not greeting:
+			bubble.show()
 
 
 func notice(text: String, duration: float = 3.2) -> void:
 	if tip:
 		tip.text = text
-		bubble.show()
+		if not greeting:
+			bubble.show()
 		ttl = duration
 
 
 func change(value: float) -> void:
 	progress.size.x = clampf(value * 513, 12.0, 513.0)
+	if value >= .92 and approach_message:
+		notice(approach_message, 6.)
+		approach_message = ""
 
 
 func gain(total: int) -> void:
@@ -156,7 +197,8 @@ func event(kind: String) -> void:
 				)
 			)
 		"arrival":
-			notice("Test complete! Back to Build ship." if testing else "Nice flying! Coming in to land.")
+			if free:
+				notice("Test complete! Back to Build ship." if testing else "Nice flying! Free flight complete.")
 		"magnet":
 			seconds = 4.0
 			notice("The magnet pulls in nearby sparks.", 3.1)
