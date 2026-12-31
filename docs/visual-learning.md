@@ -2,7 +2,7 @@
 
 **Try one question together, change the example, then let Lucian show you how he knew.** A child can pick the picture of eyes without ever noticing how to spell the word. The same issue arises when four counters are sitting in four trays. A correct answer could mean “four trays” or “four in one tray”.
 
-Start with **Quick play → Build with Pip** in Godot. The [six illustrated activities](screens/learning/start.jpg) open the model before the question. **Show puzzle** leaves the model at any time. A child who starts in the story can use **Try with Pip** or **Build word** and return to the same choices. Use **See why** on supported spelling and light-panel questions after solving. The [45-second local demonstration](../releases/Visual-Learning.mp4) includes the recorded letter names.
+Start with **Quick play → Build with Pip** in Godot. The [six illustrated activities](screens/learning/start.jpg) open the model before the question. **Show puzzle** leaves the model at any time. A child who starts in the story can use **Try with Pip** or **Build word** and return to the same choices. Use **See why** on supported spelling and light-panel questions after solving. The local recording `releases/Visual-Learning.mp4` includes the spoken letter names. In a fresh checkout, use the [illustrated spelling example](#from-seeing-a-picture-to-spelling-the-word) below.
 
 ## From seeing a picture to spelling the word
 

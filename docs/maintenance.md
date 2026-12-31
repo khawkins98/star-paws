@@ -1,6 +1,6 @@
 # Maintaining Star Paws
 
-Start from [the setup and export commands](../README.md#running-and-exporting). You can play from a fresh checkout in Godot 4.8. Regenerating content takes Node.js 24.2 or newer. The optional recording tools are needed only when a sentence changes.
+Start with [setup and export](../README.md#running-and-exporting) for the Godot game or [the portable browser guide](browser-edition.md#develop-and-verify) for the original edition. The game already includes the audio. Use the recording tools only when changing spoken material.
 
 ## Pick the smallest change
 
@@ -39,7 +39,7 @@ The first extra story at station 54 asks where the gold print is. Find it at `gh
 
 ## Routine checks
 
-Run from the repository root. Start the engine with a temporary profile through the test runner.
+For changes to the question bank or teaching controls, run these checks from the repository root. The Godot test runner creates a temporary player profile. To check a smaller change, name just the relevant [suites](../game-tools/check.mjs), for example `npm run game:check -- mail plays voices family finder`. If you change a generator shared with the original browser game, run `npm test` too.
 
 ```sh
 npm run game:data
@@ -49,14 +49,23 @@ npm run game:english
 npm run game:check -- archive lessons words spelling guidance regroup family saves revisions
 ```
 
-For a release, run `npm run game:check -- --full` and [build the exports](../README.md#running-and-exporting). Run `npm run bank:pack` with Python 3.9 or newer available as `python3` to create and check the portable ZIP. Run the [practice example](../question-bank/README.md) from an empty directory containing only the extracted files. Test the exported game with a fresh profile and listen on the actual device where possible. Record what you checked and any limits in [release checks](release-checks.md).
-
-To check the browser example automatically, install the project dependencies with `npm ci` and the matching browser with `npx playwright install chromium`. From the project root, run `npm run bank:browser` against `releases/questions` or `npm run bank:browser -- /path/to/extracted-folder` against a fresh extraction. The test listens for playback events and checks the MP3 paths, the retry, the filled text, and the next card at a narrow viewport. Listen by ear as well. A valid path says nothing about pronunciation.
+For a release, run `npm run game:check -- --full` and [build the exports](../README.md#running-and-exporting). Try the exported game with a fresh profile and listen on the intended device where possible. Record what you checked and any limits in [release checks](release-checks.md).
 
 ## Starting a different game
 
-Take the ZIP as a versioned input. A small host needs a way to select a question, display the interaction, compare an attempt, offer support and switch off any voice still playing when the player leaves. The [browser example](../question-bank/PLAYBACK.md) implements a complete choice turn. Other engines can follow the same data contract with their own UI and audio player. Progress, rewards, attempts, accessibility settings and the choice of when to show help belong to that game.
+Use Node.js 24.2 or newer, npm and Python 3.9 or newer available as `python3`. From the repository root, install dependencies with `npm ci`, then run `npm run bank:pack`. This builds and verifies `releases/Star-Paws-Questions.zip`. You can also use the unpacked files in `releases/questions/`.
 
-Keep the question ID in the learner’s history and use the bank content version for its audio cache. Upgrade the bank as a unit. The game-specific story, saving, level map and narration production tools stay here. If your new game needs new stories or subjects, the portable ZIP gives you a runtime contract. Authoring still lives in this repository and assumes six episodes of 27 stations.
+Extract the ZIP to an empty folder. Try [three practice questions](../question-bank/README.md#try-three-questions) or open the [browser spelling example](../question-bank/PLAYBACK.md). The example shows how to check an answer, offer a hint and stop the previous voice. Other engines can read the JSON and MP3s directly.
 
-Use [visual learning](visual-learning.md) for the teaching rationale, [the voice guide](voice.md) for player controls, and [the Godot skills assessment](skills-review.md) for the checks the tools cannot perform. The [original browser game](../README.md#original-portable-browser-edition) has its own release commands. Its shared question generators still need `npm test` after edits.
+Keep the question ID in the learner’s history. Use the bank content version for the audio cache and upgrade the JSON and audio together. Your game owns progress, rewards, accessibility settings and when to offer help. The [bank format](../question-bank/README.md#using-the-data) travels with the ZIP. Authoring still lives in this repository and assumes six episodes of 27 stations.
+
+For an automated playback check, install Chromium with `npx playwright install chromium`. From the repository root, run `npm run bank:browser` against `releases/questions` or `npm run bank:browser -- /path/to/extracted-folder` against a fresh extraction. The test checks playback events, file paths, retry, the filled sentence and the next card at a narrow viewport. Listen by ear to check pronunciation.
+
+## Before committing
+
+- Keep one change together. For a lesson, include its source, independent checks, changed game data and recordings. Leave local exports in `releases/` and `dist/` out of Git.
+- Put instructions where the reader uses them. Keep first play in the [README](../README.md), controls in the [family guide](playing.md), teaching decisions in [visual learning](visual-learning.md) and build results in [release checks](release-checks.md). Try changed instructions from a clean checkout or the actual ZIP.
+- Use Conventional Commits for new work. Choose the type by the result, for example `fix(spelling): read the completed sentence after a correct answer` or `docs(play): explain how to start a practice round`. Include the reason in the body when the title needs context.
+- Preserve authorship, [production credits](../godot/ui/credits.gd) and third-party notices. Document tools used for code, artwork, voices or music where the work is credited. Label simulated playtests as simulations. Omit automatic AI co-author trailers, tool signatures and generated-by lines from commits.
+
+For design context, see the [Godot brief](godot-brief.md), [simulated sessions](godot-journeys.md) and [assessment of EL4CTEO’s Godot skills](skills-review.md).
