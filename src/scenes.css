@@ -91,8 +91,7 @@
   padding: calc(var(--gap) + clamp(58px, 5vw, 85px)) 12px 32px;
 }
 .centered:before {
-  background: #041144a1;
-  backdrop-filter: blur(4px);
+  background: #041144b8;
 }
 .card {
   padding: 1.6em;
@@ -324,7 +323,9 @@
 }
 .distance i {
   display: block;
-  width: 0;
+  transform-origin: left;
+  transform: scaleX(0);
+  will-change: transform;
   height: clamp(6px, 0.78vw, 14px);
   border-radius: 22px;
   background: linear-gradient(#bffefa, #1be7ff);

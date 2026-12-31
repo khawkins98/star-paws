@@ -74,8 +74,9 @@ const icons = {
   Gamepad2,
 }
 export type Icon = keyof typeof icons
+const markup: Partial<Record<Icon, string>> = {}
 export const icon = (name: Icon) =>
-  createElement(icons[name], { 'aria-hidden': 'true', 'stroke-width': 2.65 }).outerHTML
+  (markup[name] ??= createElement(icons[name], { 'aria-hidden': 'true', 'stroke-width': 2.65 }).outerHTML)
 export const img = (name: string, cls = name, alt = '') =>
   `<img draggable="false" class="${cls}" src="${asset('/art/' + name + '.webp')}" alt="${alt}">`
 export const btn = (id: string, label: string, cls = 'blue') =>

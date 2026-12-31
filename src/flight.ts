@@ -1,4 +1,5 @@
-import { Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { Mesh, PerspectiveCamera, Scene, Vector3 } from 'three'
+import { reusableRenderer } from './flight/renderer'
 import { boostShape, makeEffects, sparkShape } from './flight/effects'
 import { clamp, paintShader, randomSequence, TAU } from './flight/geometry'
 import { buildScenery, courseX } from './flight/scenery'
@@ -18,6 +19,9 @@ export type FlightOptions = {
   onFinish: () => void
 }
 
+const getRenderer = reusableRenderer()
+// Keep the measured scale between legs so a slow device only has to settle once.
+let quality = 1
 const distance = 378
 const duration = 24
 const rangeX = 5.2
@@ -28,12 +32,12 @@ export function fly(host: HTMLElement, opts: FlightOptions) {
   const { world, leg, paint, reduced, adventure = 0 } = opts
   const scene = new Scene()
   const camera = new PerspectiveCamera(60, 1, 0.2, 182)
-  const renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+  const renderer = getRenderer()
   const canvas = renderer.domElement
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;user-select:none'
   canvas.setAttribute('aria-label', 'Fly with your mouse, touch, arrow keys or W A S D')
   host.appendChild(canvas)
-  const sky = paintSky(world, leg, adventure)
+  const sky = paintSky(world, leg, adventure, quality < 0.8 ? 0.5 : 1)
   scene.background = sky
   const ship = makeShip(paint)
   const shader = paintShader(world, 1, adventure)
@@ -83,19 +87,19 @@ export function fly(host: HTMLElement, opts: FlightOptions) {
 
   // Cap the drawing buffer on dense displays. Keep visual coordinates in CSS pixels.
   let aspect = 1
-  let quality = 1
   let frameCount = 0
   let seconds = 0
   function resize() {
     const width = Math.max(host.clientWidth, 1)
     const height = Math.max(host.clientHeight, 1)
     aspect = camera.aspect = width / height
-    const dpr = Math.min(
-      Math.min(window.devicePixelRatio || 1, 1.65) * quality,
-      Math.sqrt(2_250_000 / (width * height)),
-    )
-    renderer.setPixelRatio(dpr)
-    renderer.setSize(width, height, false)
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(2_250_000 / (width * height)))
+    // Scale below the pixel cap even on a 4K screen, down to roughly 640 × 360.
+    const minimum = Math.min(dpr, Math.sqrt(230_400 / (width * height)))
+    const scale = Math.max(minimum, dpr * quality)
+    const w = Math.max(1, Math.round(width * scale))
+    const h = Math.max(1, Math.round(height * scale))
+    if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false)
     camera.updateProjectionMatrix()
     sky.repeat.set(Math.min(0.97, (aspect * 0.895) / 2.25), Math.min(0.895, (0.97 * 2.25) / aspect))
   }
@@ -436,7 +440,8 @@ export function fly(host: HTMLElement, opts: FlightOptions) {
   let lastTime = 0
   function tick(now: number) {
     if (disposed || paused || done) return
-    const dt = lastTime && !document.hidden ? clamp((now - lastTime) / 1000, 0, 0.14) : 0
+    const interval = lastTime && !document.hidden ? (now - lastTime) / 1000 : 0
+    const dt = clamp(interval, 0, 0.14)
     lastTime = now
     if (sizeDirty) {
       resize()
@@ -466,12 +471,12 @@ export function fly(host: HTMLElement, opts: FlightOptions) {
     // Software WebGL benefits from trading a little resolution for smoother input.
     if (dt) {
       frameCount++
-      seconds += dt
-      if (seconds > 0.94) {
+      seconds += interval
+      if (seconds >= 0.75 && frameCount >= 4) {
         const fps = frameCount / seconds
         const before = quality
-        if (fps < 22) quality = Math.max(0.69, quality - 0.28)
-        else if (fps > 52) quality = Math.min(1.42, quality + 0.24)
+        if (fps < 27) quality = Math.max(0.35, quality * (fps < 18 ? 0.6 : 0.85))
+        else if (fps > 52) quality = Math.min(1, quality + 0.1)
         if (before !== quality) sizeDirty = true
         frameCount = 0
         seconds = 0
@@ -505,8 +510,9 @@ export function fly(host: HTMLElement, opts: FlightOptions) {
         }
       })
       resources.forEach((item) => item.dispose())
-      renderer.dispose()
-      renderer.forceContextLoss()
+      // Three keeps the last background in its cached shader uniforms.
+      sky.image.width = 0
+      renderer.renderLists.dispose()
       canvas.remove()
     },
   }

@@ -8,6 +8,10 @@ const browser = await chromium.launch({ args: ['--disable-webgl'] })
 const p = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 const errors = []
 p.on('pageerror', (err) => errors.push(err.message))
+// Exercise the offline decoder on older browsers without Uint8Array.fromBase64.
+await p.addInitScript(() => {
+  delete Uint8Array.fromBase64
+})
 await p.goto(pathToFileURL('dist/Star-Paws.html').href)
 const tap = async (...ids) =>
   p.evaluate((list) => {
