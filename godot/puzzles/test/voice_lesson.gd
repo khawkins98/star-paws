@@ -345,7 +345,6 @@ func exercise() -> void:
 	await _interruption()
 	await _automatic()
 	await _natural_end()
-	game.queue_free()
-	await process_frame
+	await preload("res://smoke/teardown.gd").close(game)
 	print("Lesson voices. %d checks, %d failures." % [checks, failed])
 	quit(1 if failed else 0)

@@ -67,9 +67,7 @@ func _run() -> void:
 		_check(game.sound.voice.playing, "resume and count")
 		game._dismiss()
 		_check(not game.sound.voice.playing, "Back cancels the last prompt")
-	game.queue_free()
-	await process_frame
-	await create_timer(0.25).timeout
+	await preload("res://smoke/teardown.gd").close(game)
 	print("Six workbench overlays tested. Failures: ", failures)
 	quit(1 if failures else 0)
 

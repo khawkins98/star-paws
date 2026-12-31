@@ -227,8 +227,7 @@ func _integration() -> void:
 			game._practice([i] as Array[int])
 			await _capture("story-%d" % i)
 	game._blank("home")
-	game.queue_free()
-	await process_frame
+	await preload("res://smoke/teardown.gd").close(game)
 
 
 func run() -> void:

@@ -314,9 +314,7 @@ func exercise() -> void:
 			await _route(e, i)
 	_read_back()
 	_check(completed == 27 * limit, "all stations recorded")
-	game.queue_free()
-	await process_frame
-	await create_timer(.25).timeout
+	await preload("res://smoke/teardown.gd").close(game)
 	for ext: String in ["", ".new", ".bak"]:
 		if FileAccess.file_exists(file + ext):
 			DirAccess.remove_absolute(file + ext)

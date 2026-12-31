@@ -155,9 +155,7 @@ func exercise() -> void:
 	room.tab_patch.pressed.emit()
 	await process_frame
 	_test(room.preview.resting, "gentle mode")
-	game.queue_free()
-	await process_frame
-	await create_timer(.23).timeout
+	await preload("res://smoke/teardown.gd").close(game)
 	for ext: String in ["", ".new", ".bak"]:
 		if FileAccess.file_exists(profile + ext):
 			DirAccess.remove_absolute(profile + ext)

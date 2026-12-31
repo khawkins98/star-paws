@@ -88,8 +88,6 @@ func _run() -> void:
 	_test(game.hud.tip.text.contains("Build ship"), "no false island promise")
 	game._land(game.world)
 	_test(game.screen == "hangar", "return to hangar")
-	game.queue_free()
-	await process_frame
-	await create_timer(.23).timeout
+	await preload("res://smoke/teardown.gd").close(game)
 	print("POWERS ", checks, " checks, ", scores, " sparks, ", elapsed, " seconds, ", problems, " failures")
 	quit(1 if problems else 0)

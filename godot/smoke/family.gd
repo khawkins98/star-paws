@@ -250,8 +250,6 @@ func exercise() -> void:
 	game._escape()
 	game._escape()
 	_check(game.station != null and game.overlay == "" and game.screen == "practice", "back to puzzle")
-	game.queue_free()
-	await process_frame
-	await create_timer(.2).timeout
+	await preload("res://smoke/teardown.gd").close(game)
 	print("FAMILY ", checks, " checks, ", failed, " failures.")
 	quit(1 if failed else 0)

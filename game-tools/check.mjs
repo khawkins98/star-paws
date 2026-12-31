@@ -63,7 +63,8 @@ function engine(args, timeout = 600000) {
     .replace(/\x1b\[[0-9;]*m/g, '')
     .trim()
   if (res.error) throw res.error
-  if (res.status !== 0 || /^\s*(?:SCRIPT )?ERROR:|Leaked instance:|Assertion failed/m.test(lines)) {
+  const leak = /Leaked instance:|ObjectDB instances (?:were )?leaked at exit/
+  if (res.status !== 0 || leak.test(lines) || /^\s*(?:SCRIPT )?ERROR:|Assertion failed/m.test(lines)) {
     console.error(lines.slice(-2800))
     throw new Error('Godot failed: ' + args.join(' '))
   }
