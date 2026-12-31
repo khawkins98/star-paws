@@ -45,6 +45,8 @@ To export, install the matching Godot 4.8 export templates. Run `npm run game:ex
 
 After exporting the web build, run `npm run game:preview` and open [the local game](http://127.0.0.1:5189/index.html). Keep the server running while you play. The game loads its offline voices at startup. The [tested web build](docs/release-checks.md) was about 299 MB uncompressed.
 
+GitHub Actions builds and tests all three targets on each published release. See [check a release](docs/maintenance.md#check-a-release) to run the checks early or download the Windows build.
+
 ## Original portable browser edition
 
 For a single HTML file that opens offline, follow the [three-adventure browser guide](docs/browser-edition.md). This earlier edition has story voices and written questions. It uses a separate save.

@@ -1,0 +1,112 @@
+name: Release checks
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  game:
+    name: Godot campaigns and lessons
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - run: npm ci
+      - &godot
+        name: Install Godot 4.8 standard
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 4 -o editor.zip \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  editor.zip' | sha256sum --check
+          unzip -q editor.zip
+          chmod +x Godot_v4.8-stable_linux.x86_64
+          echo "GODOT_EXE=$RUNNER_TEMP/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - run: npm run game:maths
+      - run: npm run game:english
+      - name: Play both campaigns and check every question
+        run: npm run game:check -- --full
+
+  build:
+    name: Exports, browser game and question bank
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - *checkout
+      - *node
+      - run: npm ci
+      - name: Rebuild the question bank and check the committed game data
+        run: |
+          npm run bank:pack
+          git diff --exit-code --stat -- godot/data
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Test spelling and audio from the extracted ZIP
+        run: |
+          unzip -q releases/Star-Paws-Questions.zip -d "$RUNNER_TEMP/bank"
+          npm run bank:browser -- "$RUNNER_TEMP/bank"
+      - run: npm run test:browser
+      - *godot
+      - name: Install matching Linux, Windows and single-threaded web templates
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 4 -o templates.tpz \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          echo 'b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  templates.tpz' | sha256sum --check
+          dest="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$dest"
+          unzip -qj templates.tpz -d "$dest" templates/version.txt \
+            'templates/linux_*.x86_64' 'templates/windows_*_x86_64*.exe' 'templates/web_nothreads_*.zip'
+      - run: npm run game:export
+      - name: Launch the Linux export
+        timeout-minutes: 3
+        run: |
+          export XDG_DATA_HOME="$RUNNER_TEMP/profile"
+          releases/linux/StarPaws.x86_64 --headless --quit-after 120 --log-file "$RUNNER_TEMP/linux.log"
+          grep -F 'Godot Engine' "$RUNNER_TEMP/linux.log"
+          if grep -E 'ERROR:|Assertion failed' "$RUNNER_TEMP/linux.log"; then exit 1; fi
+      - run: npm run game:web-smoke
+      - name: Pass the Windows build to the Windows runner
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Star-Paws-Windows-x64
+          path: releases/windows/StarPaws.exe
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  windows:
+    name: Launch the Windows export
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Star-Paws-Windows-x64
+      - name: Run 120 frames with a fresh profile
+        shell: pwsh
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'profile'
+          $logPath = Join-Path $env:RUNNER_TEMP 'smoke.log'
+          $game = Start-Process -FilePath .\StarPaws.exe -Wait -PassThru `
+            -ArgumentList "--headless --quit-after 120 --log-file `"$logPath`""
+          if ($game.ExitCode -ne 0) { throw "Game exited with code $($game.ExitCode)" }
+          $log = Get-Content -Raw $logPath
+          Write-Output $log
+          if ($log -notmatch 'Godot Engine' -or $log -match 'ERROR:|Assertion failed') {
+            throw 'Windows startup failed. See the Godot log above.'
+          }

@@ -49,7 +49,23 @@ npm run game:english
 npm run game:check -- archive lessons words spelling guidance regroup family saves revisions
 ```
 
-For a release, run `npm run game:check -- --full` and [build the exports](../README.md#running-and-exporting). Try the exported game with a fresh profile and listen on the intended device where possible. Record what you checked and any limits in [release checks](release-checks.md).
+## Check a release
+
+To check a branch **before publishing**, open [Actions → Release checks](https://github.com/khawkins98/star-paws/actions/workflows/release.yml), choose **Run workflow** and select the branch. Publishing a GitHub release or prerelease starts the [same workflow](../.github/workflows/release.yml) on the tagged commit. A failed check leaves the release published.
+
+Open the run and check all three jobs.
+
+| Job | What it checks |
+| --- | --- |
+| Godot campaigns and lessons | The maths and English audits, every question and both campaign routes in `npm run game:check -- --full`. |
+| Exports, browser game and question bank | Regenerated data matches Git, the extracted ZIP plays its spelling audio and the original browser game passes its tests. Godot builds all three exports. Linux starts headlessly and Chromium opens Quick play in the WebGL build. |
+| Launch the Windows export | A Windows runner downloads the unsigned executable and runs it headlessly for 120 frames. |
+
+After all three pass, download **Star-Paws-Windows-x64** from **Artifacts** on the run page. GitHub keeps this ZIP for three days. Extract it before opening `StarPaws.exe`. The other builds stay on the temporary runner. The workflow leaves release attachments unchanged.
+
+To reproduce a failure, check out the commit shown on the run and repeat the failing step from the repository root. If the generated data differs, run `npm run game:data` and review the changes in `godot/data`. For the WebGL check, [export the game](../README.md#running-and-exporting), then run `npx playwright install chromium` and `npm run game:web-smoke`.
+
+Try the exported game with a fresh profile and listen on the intended device where possible. Record what you checked and any limits in [release checks](release-checks.md).
 
 ## Starting a different game
 
