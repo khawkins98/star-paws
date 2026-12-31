@@ -8,6 +8,8 @@ Star Paws was made for a nine-year-old who loves building and exploring. All six
 
 ## Play the Godot edition
 
+**[Play Star Paws in a desktop browser](https://khawkins98.github.io/star-paws/)** with WebGL 2. The first load includes about 300 MB of game files and recorded voices.
+
 **From a Git checkout**, open Godot 4.8 standard, import [godot/project.godot](godot/project.godot) and press **F5**. The artwork, questions and recorded voices are included.
 
 **Already have a build?** On Windows x64, copy the unsigned `StarPaws.exe` to a Windows folder and open it. On Linux x64, run `./StarPaws.x86_64` from its folder. To make a build or play in a desktop browser, see [running and exporting](#running-and-exporting).

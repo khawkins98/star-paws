@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       web_zip:
-        description: Include a private WebGL download without publishing
+        description: Include a WebGL ZIP without deploying to Pages
         type: boolean
         default: false
 
@@ -88,8 +88,8 @@ jobs:
           grep -F 'Godot Engine' "$RUNNER_TEMP/linux.log"
           if grep -E 'ERROR:|Assertion failed' "$RUNNER_TEMP/linux.log"; then exit 1; fi
       - run: npm run game:web-smoke
-      - name: Save a private web build when Pages is unavailable or requested
-        if: (github.event_name == 'push' && !github.event.repository.has_pages) || inputs.web_zip
+      - name: Save the requested web build
+        if: inputs.web_zip
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Star-Paws-Web
@@ -98,7 +98,7 @@ jobs:
           retention-days: 3
           overwrite: true
       - name: Package the tested web build for GitHub Pages
-        if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.repository.has_pages
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: releases/web/
@@ -137,7 +137,7 @@ jobs:
   pages:
     name: Publish the tested tag to GitHub Pages
     needs: [game, build, windows]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.repository.has_pages
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
