@@ -18,6 +18,9 @@ func _entry() -> void:
 		return
 	var cue := "res://assets/audio/pip/%d.mp3" % TUTORIALS[station.id]
 	_check(voice.playing and voice.stream and voice.stream.resource_path == cue, "timed pod count " + cue)
+	if station.id == 0:
+		_check(absf(voice.stream.get_length() - 7.79) < .1, "bridge tutorial starts at the pods")
+		_check(absf(station.model.demo - 4.2) < .1, "first pod lights on the spoken two")
 
 
 func _station(id: int) -> void:
@@ -32,6 +35,10 @@ func _station(id: int) -> void:
 	_check(station.read_text != null, "full reading offered at station %d" % id)
 	if not station.read_text:
 		return
+	if station.charge:
+		_check(station.read_text.accessibility_name == "Stop reading", "target narration can be stopped")
+		_play(station.read_text, false)
+		_check(not voice.playing, "stop the target without restarting it")
 	_play(station.read_text, false)
 	_heard("read")
 	_check(station.read_text.accessibility_name == "Stop reading", "stop control")

@@ -37,6 +37,8 @@ Cues 19–24 are reserved for the Moon Market story. These six scenes use on-scr
 
 The Godot build includes the original recordings under `godot/assets/audio/pip/` and adds 18 story recordings with the same voice. Pip explains where to go on the first landing. Later movement reminders use captions.
 
+The first puzzle powers a bridge. Godot’s [cue 4](../godot/assets/audio/pip/4.mp3) starts at “See those pods?” and the first pod lights at 4.2 seconds. The browser edition keeps the engine introduction and its original timing.
+
 ### First landing
 
 Pip’s two landing cues continue the Clockwork Sea recording in OpenAI Sound. The [island HUD](../godot/ui/hud.gd) shows each cue in two captions, even with voices off.
@@ -108,7 +110,7 @@ In **Build with Pip → Sound-alikes**, **Spell** plays a short example in conte
 
 With **Crew voices** on, **Read to me** plays the saved question and instruction. Press the same button to stop. Listening and replaying leave the player’s independent credit intact. **Example** opens Pip’s worked example and records a request for help.
 
-**Automatic reading** is off by default. Switch it on in **Settings** to start with the full question. The three counting tutorials use their original timed performances so that each spoken count matches the lights. The speaker button repeats the short instruction. All platforms use the bundled recordings. The game doesn’t use a microphone.
+**Automatic reading** is off by default. Switch it on in **Settings** to start with the full question. The speaker button repeats the short instruction. On cards with a **Charge** button, the narrator reads the full question on entry and replay so the player hears the target. The three counting tutorials time the lights to the spoken counts. All platforms use the bundled recordings. The game doesn’t use a microphone.
 
 ### Which voice does what
 

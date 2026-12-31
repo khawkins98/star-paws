@@ -79,7 +79,7 @@ func show_model(spec: Dictionary, card := -1, text := "") -> void:
 func play(cue: int) -> void:
 	if mode == "model" and not finished:
 		lit = 0
-		demo = float({4: 5.7, 8: 4.7, 10: 3.45}.get(cue, 0.44))
+		demo = float({4: 4.2, 8: 4.7, 10: 3.45}.get(cue, 0.44))
 		step = 0.74 if cue else .62
 		queue_redraw()
 

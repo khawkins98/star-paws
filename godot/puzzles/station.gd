@@ -323,7 +323,7 @@ func _play() -> void:
 		model.play(cue if auto_speak else 0)
 	# The shared Charge instruction doesn't name this puzzle's target.
 	if charge and _voiced("read"):
-		narrate.call(clips.read)
+		_start_reading("read", read_text)
 	elif _voiced("ask") and cue not in TIMED_COUNTS:
 		narrate.call(clips.ask)
 	elif auto_speak and cue:
