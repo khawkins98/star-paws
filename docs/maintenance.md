@@ -61,11 +61,21 @@ Open the run and check all three jobs.
 | Exports, browser game and question bank | Regenerated data matches Git, the extracted ZIP plays its spelling audio and the original browser game passes its tests. Godot builds all three exports. Linux starts headlessly and Chromium opens Quick play in the WebGL build. |
 | Launch the Windows export | A Windows runner downloads the unsigned executable and runs it headlessly for 120 frames. |
 
-After all three pass, download **Star-Paws-Windows-x64** from **Artifacts** on the run page. GitHub keeps this ZIP for three days. Extract it before opening `StarPaws.exe`. The other builds stay on the temporary runner. The workflow leaves release attachments unchanged.
+After all three pass, download **Star-Paws-Windows-x64** from **Artifacts** on the run page. GitHub keeps this ZIP for three days. Extract it before opening `StarPaws.exe`. To get the WebGL build too, select **Include a private WebGL download without publishing** when starting a manual run. The workflow leaves release attachments unchanged.
 
 To reproduce a failure, check out the commit shown on the run and repeat the failing step from the repository root. If the generated data differs, run `npm run game:data` and review the changes in `godot/data`. For the WebGL check, [export the game](../README.md#running-and-exporting), then run `npx playwright install chromium` and `npm run game:web-smoke`.
 
 Try the exported game with a fresh profile and listen on the intended device where possible. Record what you checked and any limits in [release checks](release-checks.md).
+
+## Publish the web game from a tag
+
+Push one tag at a time. Each tag push starts the release checks. While Pages is off, the run saves **Star-Paws-Web** as a private download for three days. Extract that ZIP and run `python3 -m http.server 5189 --bind 127.0.0.1` in the folder containing `index.html`. Open [the local game](http://127.0.0.1:5189/) in a WebGL 2 browser.
+
+**Enabling Pages makes the game public**, including the player name, dialogue and downloadable game assets. The source repository can stay private on a [plan that supports private repositories for Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
+
+1. In [Settings → Pages](https://github.com/khawkins98/star-paws/settings/pages), choose **GitHub Actions** as the source. If the `github-pages` environment restricts deployments, allow the intended tags in [Settings → Environments](https://github.com/khawkins98/star-paws/settings/environments).
+2. Push a new tag on a commit containing the workflow. After all three checks pass, the Pages job replaces the site with the tested contents of `releases/web/`. Open the site link on the deployment job.
+3. Manual runs and publishing a release for an existing tag leave the site alone. To restore an earlier build, push a new tag on that earlier commit.
 
 ## Starting a different game
 

@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 
 const server = await preview({
+  base: '/star-paws/',
   configFile: false,
   appType: 'mpa',
   build: { outDir: 'releases/web' },
@@ -19,7 +20,7 @@ try {
     if (msg.type() === 'error' || /(?:SCRIPT )?ERROR:/.test(msg.text())) errors.push(msg.text())
   })
   try {
-    await page.goto(server.resolvedUrls.local[0] + 'index.html')
+    await page.goto(server.resolvedUrls.local[0])
     await page.locator('#status').waitFor({ state: 'detached', timeout: 180_000 })
     const canvas = page.locator('#canvas')
     await canvas.waitFor()

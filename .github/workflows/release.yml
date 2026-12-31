@@ -1,9 +1,16 @@
 name: Release checks
 
 on:
+  push:
+    tags: ['**']
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      web_zip:
+        description: Include a private WebGL download without publishing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,6 +18,7 @@ permissions:
 jobs:
   game:
     name: Godot campaigns and lessons
+    if: github.event.deleted != true
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -41,6 +49,7 @@ jobs:
 
   build:
     name: Exports, browser game and question bank
+    if: github.event.deleted != true
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -79,6 +88,20 @@ jobs:
           grep -F 'Godot Engine' "$RUNNER_TEMP/linux.log"
           if grep -E 'ERROR:|Assertion failed' "$RUNNER_TEMP/linux.log"; then exit 1; fi
       - run: npm run game:web-smoke
+      - name: Save a private web build when Pages is unavailable or requested
+        if: (github.event_name == 'push' && !github.event.repository.has_pages) || inputs.web_zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Star-Paws-Web
+          path: releases/web/
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+      - name: Package the tested web build for GitHub Pages
+        if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.repository.has_pages
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: releases/web/
       - name: Pass the Windows build to the Windows runner
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -110,3 +133,20 @@ jobs:
           if ($log -notmatch 'Godot Engine' -or $log -match 'ERROR:|Assertion failed') {
             throw 'Windows startup failed. See the Godot log above.'
           }
+
+  pages:
+    name: Publish the tested tag to GitHub Pages
+    needs: [game, build, windows]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.repository.has_pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
