@@ -249,6 +249,8 @@ func _route(episode: int, n: int) -> void:
 		await _wait(.5)
 		_key(KEY_ESCAPE)
 		_check(not paused and game.overlay == "", "return to flight")
+	var craft: Node3D = game.world.ship
+	var expected_island: Node3D
 	var began := Time.get_ticks_msec()
 	if realtime:
 		await _wait(4.5)
@@ -262,12 +264,21 @@ func _route(episode: int, n: int) -> void:
 				pulses += 1
 			await process_frame
 	else:
+		# Exercise a completed build, a mid-flight skip and an immediate skip.
+		for step in [10, 4, 0][n % 3]:
+			game.world.progress.emit(.25 + .07 * step)
+		expected_island = game._destination
+		if n % 3 == 2:
+			_check(expected_island == null, "immediate skip starts without a prepared island")
 		if index == 0:
 			game.world.progress.emit(.93)
 			_check("Skygrove" in game.hud.tip.text and "Sunny" in game.hud.tip.text, "flight names the rescue")
 		game._land(game.world)
 		await process_frame
 	_check(game.screen == "walk", "landed")
+	if not realtime and n % 3 != 2:
+		_check(is_instance_valid(expected_island) and game.world == expected_island, "used the prepared island")
+	_check(is_instance_valid(craft) and craft.get_parent() == game.world, "parked the flight ship")
 	_check((game.hud.greeting != null) == (n == 0), "directions only on the first flight of each adventure")
 	if n == 0:
 		_landing_directions(episode)

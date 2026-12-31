@@ -45,7 +45,7 @@ var obstacles: Array[Dictionary] = []
 var fringe := Fringe.new()
 
 
-func build(kit: Kit, biome: Biome, host: Node3D) -> void:
+func layout(kit: Kit, biome: Biome, host: Node3D) -> void:
 	k = kit
 	b = biome
 	fringe.configure(kit, biome)
@@ -72,10 +72,6 @@ func build(kit: Kit, biome: Biome, host: Node3D) -> void:
 		secret_points.append(pads[i] + Y * 3.48)
 		if b.id == 0:
 			clearings.append(centre + Vector3(side * 9.25, 0, .65))
-		floor_isle(i)
-		if i > 0:
-			bridge(i - 1)
-	distant_world()
 
 
 func n(minimum: float, maximum: float) -> float:

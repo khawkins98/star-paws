@@ -96,7 +96,28 @@ func _controls(play: Flight) -> void:
 	_check(play._target.is_equal_approx(star.lane), "click a reward")
 
 
+func _render_scale() -> void:
+	var quality := preload("res://game/render_scale.gd").new()
+	var original := root.scaling_3d_scale
+	_check(quality.light_island(12.), "a slow browser can resume on a lightweight island")
+	_check(not quality.light_island(0.) and not quality.light_island(60.), "unknown or fast browser")
+	quality._enabled = true
+	quality.begin(root)
+	for i in 40:
+		quality.update(root, .1)
+	_check(quality.light_island(60.) and quality.scale < 1., "slow flight guides landing detail")
+	quality.restore(root)
+	_check(is_equal_approx(root.scaling_3d_scale, original), "leaving flight restores the viewport")
+	quality.begin(root)
+	_check(root.scaling_3d_scale < original, "island starts at the measured scale")
+	for i in 400:
+		quality.update(root, 1. / 60.)
+	_check(not quality.light_island(12.) and quality.scale == 1., "fast frames restore full detail")
+	quality.restore(root)
+
+
 func _run() -> void:
+	_render_scale()
 	var max_duration := 0.0
 	var min_duration := INF
 	var combos := {}

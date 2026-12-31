@@ -13,6 +13,7 @@ const Kit = preload("res://world/kit.gd")
 const Biome = preload("res://world/biome.gd")
 const Ground = preload("res://world/ground.gd")
 const Pip = preload("res://world/pip.gd")
+const Courier := preload("res://sky/mallow.gd")
 const Landmarks = preload("res://world/attractions.gd")
 const Discovery = preload("res://world/discovery.gd")
 const Relay = preload("res://world/relay.gd")
@@ -35,16 +36,17 @@ const PLAYER_RADIUS = .32
 const PATH_WIDTH = Ground.WIDTH - PLAYER_RADIUS
 const WARM = Color("ffe8a3")
 
-var k := preload("res://world/assembly.gd").new()
+var quality := preload("res://game/render_scale.gd").new()
+var k: Kit
 var b := Biome.new()
 var geo := Ground.new()
 var landmarks := Landmarks.new()
 var relay := Relay.new()
 var finale := Finale.new()
 var items := Beacons.new()
-var pilot := Pip.new()
+var pilot: Pip
 var travelling: Friend
-var courier := preload("res://sky/mallow.gd").new()
+var courier: Courier
 var post_opened := false
 var hidden_friend: Friend
 var invitation: Node3D
@@ -94,6 +96,7 @@ var cam: Camera3D
 var shade: Node3D
 var anim_time := 0.
 var collected_ids: Array = []
+var _built := 0
 
 
 func configure(cfg: Dictionary) -> void:
@@ -105,24 +108,55 @@ func configure(cfg: Dictionary) -> void:
 	collected_ids = Array(cfg.get("collected", [])).duplicate()
 
 
+# Build off the scene tree. Camera, input and gameplay only start on landing.
+func prepare_step() -> bool:
+	match _built:
+		0:
+			var fps := Engine.get_frames_per_second() if OS.has_feature("web") else 0.
+			k = preload("res://world/assembly.gd").new(quality.light_island(fps))
+			b.setup(k, self, config)
+			geo.layout(k, b, self)
+		1, 2, 3:
+			var i := _built - 1
+			geo.floor_isle(i)
+			if i > 0:
+				geo.bridge(i - 1)
+		4:
+			geo.distant_world()
+			for i in 2:
+				geo.expand(i, 1. if i < stage else 0.)
+		5:
+			items.build(k, b, geo, self, collected_ids)
+		6:
+			landmarks.setup(k, b, geo, self, stage)
+		7:
+			pilot = Pip.new()
+			add_child(pilot)
+			pilot.assemble(k, reduced, config.get("outfit", {}))
+		8:
+			courier = Courier.new()
+			add_child(courier)
+			courier.build()
+		_:
+			return false
+	_built += 1
+	return true
+
+
 func _ready() -> void:
 	Walk.install()
+	quality.begin(get_viewport())
 	cam = Camera3D.new()
 	cam.fov = 58.
 	cam.near = .12
 	cam.far = 114.
 	add_child(cam)
 	cam.make_current()
-	b.setup(k, self, config)
+	# A skip, a saved walk or free exploration can arrive at any build step.
+	while prepare_step():
+		pass
 	first_trip = not free_walk and b.id == 0 and b.leg == 0
-	geo.build(k, b, self)
-	for i in 2:
-		geo.expand(i, 1. if i < stage else 0.)
-	items.build(k, b, geo, self, collected_ids)
-	landmarks.setup(k, b, geo, self, stage)
 	items.change(stage)
-	add_child(pilot)
-	pilot.assemble(k, reduced, config.get("outfit", {}))
 	pilot.position = Vector3(0, .11, 5.1) if stage == 0 else geo.goals[stage - 1] + Vector3(0, 0, -1.55)
 	if config.get("at_console", false):
 		pilot.position = geo.goals[stage] + Vector3.BACK * STOP
@@ -135,8 +169,6 @@ func _ready() -> void:
 	pilot.bit.global_position = pilot.position + Vector3(1.11, 1.65, -.42)
 	relay.setup(landmarks, items, pilot.bit)
 	finale.setup(landmarks)
-	add_child(courier)
-	courier.build()
 	shade = k.node(self)
 	k.shadow(Z, .796, .489, .59)
 	k.shadow(Vector3(0, 0, .048), .339, .229, .46)
@@ -748,18 +780,21 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void:
 	if not active or pending:
 		return
+	quality.update(get_viewport(), dt)
 	follow(dt)
 	present(dt)
 
 
+func _exit_tree() -> void:
+	quality.restore(get_viewport())
+
+
 # Start just behind the craft the player flew, then settle into the walking view.
-func touch_down() -> void:
-	var ship := preload("res://flight/ship.gd").new()
-	ship.configure(config)
+func touch_down(ship: Node3D) -> void:
+	ship.reparent(self, false)
 	ship.position = Vector3(-2.7, .85, 11.1)
-	ship.rotation.y = 1.22
+	ship.rotation = Vector3(0., 1.22, 0.)
 	ship.scale = Vector3.ONE * .84
-	add_child(ship)
 	if not reduced:
 		approach = 1.
 		follow(0., true)

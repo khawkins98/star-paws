@@ -59,10 +59,7 @@ var _chosen := -1
 var _friends: Array[MeshInstance3D] = []
 var _met := PackedFloat32Array()
 var _done := false
-var _starting_resolution := 1.0
-var _measure_seconds := 0.0
-var _frames := 0
-var _adapt := true
+var quality := preload("res://game/render_scale.gd").new()
 
 
 func configure(config: Dictionary) -> void:
@@ -76,8 +73,8 @@ func _ready() -> void:
 	if not route:
 		configure({})
 	_install_controls()
-	_starting_resolution = get_viewport().scaling_3d_scale
-	_adapt = DisplayServer.get_name() != "headless"
+	quality.begin(get_viewport())
+	scenery.low_detail = quality.low_detail
 	scenery.configure(route)
 	add_child(scenery)
 	add_child(ship)
@@ -99,8 +96,7 @@ func _exit_tree() -> void:
 	for action in _actions:
 		InputMap.erase_action(action)
 	_actions.clear()
-	if is_instance_valid(get_viewport()):
-		get_viewport().scaling_3d_scale = _starting_resolution
+	quality.restore(get_viewport())
 
 
 func _install_controls() -> void:
@@ -437,33 +433,12 @@ func _draw_effects(dt: float) -> void:
 	)
 
 
-func _adapt_resolution(dt: float) -> void:
-	if not _adapt or elapsed < 0.8:
-		return
-	_frames += 1
-	_measure_seconds += dt
-	if _measure_seconds < 1.45:
-		return
-	var fps := _frames / _measure_seconds
-	var viewport := get_viewport()
-	var scale_3d := viewport.scaling_3d_scale
-	if fps < 25:
-		scenery.low_detail = true
-	elif fps > 52:
-		scenery.low_detail = false
-	if fps < 22 and scale_3d > 0.72:
-		viewport.scaling_3d_scale = maxf(0.72, scale_3d - 0.16)
-	elif fps > 55 and scale_3d < _starting_resolution:
-		viewport.scaling_3d_scale = minf(_starting_resolution, scale_3d + 0.14)
-	_frames = 0
-	_measure_seconds = 0.0
-
-
 func _process(delta: float) -> void:
 	if _done:
 		return
 	var dt := minf(delta, 0.2)
-	_adapt_resolution(dt)
+	quality.update(get_viewport(), delta)
+	scenery.low_detail = quality.low_detail
 	var previous := distance
 	elapsed += dt
 	_charge = move_toward(_charge, 1.0 if elapsed - _activated < MAGNET_TIME else 0.0, dt * 4.73)

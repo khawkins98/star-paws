@@ -29,11 +29,12 @@ func display(config: Dictionary) -> void:
 	quiet = config.reduced
 	index = config.gadget
 	ship.configure(config)
-	ship.in_flight = false
-	var dims := Vector2i(962, 580)
+	ship.in_flight = OS.has_feature("web")
 	view.transparent_bg = true
-	view.size = dims
-	view.msaa_3d = Viewport.MSAA_2X
+	_fit_preview()
+	get_viewport().size_changed.connect(_fit_preview)
+	if not OS.has_feature("web"):
+		view.msaa_3d = Viewport.MSAA_2X
 	view.own_world_3d = true
 	add_child(view)
 	view.add_child(lens)
@@ -80,6 +81,14 @@ func display(config: Dictionary) -> void:
 	_highlight()
 	_pose(0.)
 	UI.arrive(fit, 0., 21.)
+
+
+func _fit_preview() -> void:
+	# The layout uses 1600 × 900 design units even in small browser windows.
+	var factor := clampf(get_screen_transform().get_scale().x, .35, 1.)
+	view.size = Vector2i(Vector2(962, 580) * factor)
+	if quiet:
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _deck() -> void:
